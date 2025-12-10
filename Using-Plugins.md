@@ -86,7 +86,7 @@ Plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
 
 | Plugin | Description | Download |
 |--------|-------------|----------|
-| [Flowchart View](Flowchart-View) | ChatMapper-style visualization | [Releases](https://github.com/LordOfMyatar/Radoub/releases?q=flowchart-view) |
+| [Flowchart View](Flowchart-View) | Visual flowchart for dialog structure | [Releases](https://github.com/LordOfMyatar/Radoub/releases?q=flowchart-view) |
 
 ---
 
@@ -131,6 +131,7 @@ Plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
 ## See Also
 
 - [Flowchart View](Flowchart-View) - Visualization plugin
+- [Plugin Development](Plugin-Development) - Create your own plugins
 - [Settings](Settings) - Plugin management
 - [Troubleshooting](Troubleshooting) - General issues
 

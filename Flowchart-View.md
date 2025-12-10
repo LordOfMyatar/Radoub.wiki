@@ -1,6 +1,6 @@
 # Flowchart View
 
-ChatMapper-style visualization plugin for dialog structure.
+Visual flowchart plugin for dialog structure.
 
 ---
 

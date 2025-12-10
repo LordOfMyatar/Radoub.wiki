@@ -14,7 +14,7 @@ Alphabetical listing of all wiki pages.
 
 ## F-G
 
-- [Flowchart View](Flowchart-View) - ChatMapper-style visualization plugin
+- [Flowchart View](Flowchart-View) - Visual flowchart plugin
 - [Getting Started](Getting-Started) - Installation and setup
 
 ## H-K
