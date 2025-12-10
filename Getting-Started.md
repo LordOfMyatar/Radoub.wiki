@@ -22,6 +22,16 @@ Download from [GitHub Releases](https://github.com/LordOfMyatar/Radoub/releases)
 
 Files with `-fd` suffix: `Parley-win-x64-fd.zip`, etc.
 
+### Windows SmartScreen Warning
+
+On first launch, Windows may show a blue "Windows protected your PC" warning. This is expected for unsigned alpha software.
+
+**To proceed:**
+1. Click **"More info"**
+2. Click **"Run anyway"**
+
+This warning appears because Parley is not code-signed. Code signing is planned for future releases.
+
 ### From Source
 
 ```bash
