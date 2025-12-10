@@ -2,6 +2,8 @@
 
 Modding tools for Neverwinter Nights.
 
+> *Radoub* (French, "careening") - The process of repairing a ship's hull. Like undead pirates maintaining their vessel for eternal voyages, these tools help keep your NWN modules shipshape.
+
 ---
 
 ## Tools
@@ -25,6 +27,18 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
 
 ---
 
+## Project Philosophy
+
+**Modern Tools, Classic Respect**
+
+- Cross-platform support (Windows, Linux, macOS)
+- Aurora Engine format compatibility
+- Accessibility features (dark mode, font scaling)
+- Clean, maintainable codebase
+- Open development process
+
+---
+
 ## Parley User Guide
 
 | Page | Description |
@@ -45,6 +59,12 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
 | [Color-Coded NPCs](Color-Coded-NPCs) | Speaker visual customization |
 | [Themes](Themes) | Available themes |
 
+## For Developers
+
+| Page | Description |
+|------|-------------|
+| [Plugin Development](Plugin-Development) | Create Python plugins |
+
 ---
 
 ## Resources
@@ -54,3 +74,9 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
 - [GitHub Issues](https://github.com/LordOfMyatar/Radoub/issues)
 - [Source Code](https://github.com/LordOfMyatar/Radoub)
 - [Index](Index) - Full page listing
+
+---
+
+## About
+
+This toolset is developed through AI-human collaboration. See [About/](https://github.com/LordOfMyatar/Radoub/tree/main/About) for development history.
