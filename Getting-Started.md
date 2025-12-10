@@ -49,6 +49,8 @@ Requires [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
 
 Configure paths in **Settings → Resource Paths**:
 
+![Settings - Resource Paths](images/SettingsUI_Resources.png)
+
 | Setting | Purpose | Default Location |
 |---------|---------|------------------|
 | Module Directory | Script/sound browsing | `~/Documents/Neverwinter Nights/modules` |
@@ -64,6 +66,8 @@ Configure paths in **Settings → Resource Paths**:
 
 For dialogs using Talk Table (StrRef) strings:
 
+![Settings - TLK Language](images/SettingsUI_TlkLanguage.png)
+
 1. **Settings → Resource Paths → TLK Language Settings**
 2. Select language (English, German, French, Spanish, Italian, Polish)
 3. Optionally enable female text variant
@@ -72,6 +76,8 @@ For dialogs using Talk Table (StrRef) strings:
 ### UI Customization
 
 In **Settings → UI Settings**:
+
+![Settings - UI](images/SettingsUI_UISettings.png)
 
 - **Theme**: Standard, Dark, or accessibility themes
 - **Font Size**: Adjust for readability
@@ -82,6 +88,8 @@ In **Settings → UI Settings**:
 ### Auto-Save
 
 In **Settings → Auto-Save**:
+
+![Settings - Auto-Save](images/SettingsUI_AutoSave.png)
 
 - Enable/disable automatic saving
 - Set interval (minutes)

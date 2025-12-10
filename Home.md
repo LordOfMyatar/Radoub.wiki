@@ -10,6 +10,8 @@ Modding tools for Neverwinter Nights.
 
 A modern conversation editor for `.dlg` files.
 
+![Parley Main Window](images/Parley.png)
+
 - [Getting Started](Getting-Started) - Installation and setup
 - [User Guide](#parley-user-guide) - Full documentation
 - [Troubleshooting](Troubleshooting) - Common issues

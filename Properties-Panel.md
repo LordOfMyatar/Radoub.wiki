@@ -8,6 +8,8 @@ Edit node details: text, scripts, sounds, and metadata.
 
 Basic node properties:
 
+![Node Tab](images/Tab_Node.png)
+
 | Field | Description |
 |-------|-------------|
 | Comment | Internal notes (not shown in-game) |
@@ -21,6 +23,8 @@ Basic node properties:
 ## Scripts Tab
 
 Manage conditional and action scripts.
+
+![Scripts Tab](images/Tab_Scripts.png)
 
 ### Conditional Scripts (Appears When)
 

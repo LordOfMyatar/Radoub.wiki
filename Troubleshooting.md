@@ -6,6 +6,8 @@ Common issues and solutions.
 
 ## Reporting Issues
 
+![Export Logs Menu](images/Menu_ExportLogs.png)
+
 1. **Enable Debug Logging**: Settings → Logging → Set to DEBUG
 2. **Reproduce the issue**
 3. **Export logs**: File → Export Logs

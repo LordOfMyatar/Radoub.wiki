@@ -11,6 +11,8 @@ Parley color-codes dialog nodes by speaker:
 - Consistent colors per speaker tag
 - Customizable per-NPC preferences
 
+![Color-coded conversation](images/Conversation_Cont_Lista_Becky.png)
+
 ---
 
 ## Default Colors
@@ -31,6 +33,8 @@ Named NPCs get consistent colors within a session based on their tag.
 2. In **Node Text Panel**, click the speaker icon
 3. Choose color and shape
 4. Preference saved for that tag
+
+![Setting speaker tag](images/Conversation_Speaker_Tag.png)
 
 ### Available Shapes
 

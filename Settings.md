@@ -10,6 +10,8 @@ Open: **Settings → Preferences** or `Ctrl+,`
 
 Configure game and module directories.
 
+![Settings - Resources](images/SettingsUI_Resources.png)
+
 | Setting | Purpose |
 |---------|---------|
 | Module Directory | Script/sound browser default location |
@@ -17,6 +19,8 @@ Configure game and module directories.
 | External Editor | Program for editing scripts |
 
 ### TLK Language
+
+![Settings - TLK Language](images/SettingsUI_TlkLanguage.png)
 
 | Setting | Purpose |
 |---------|---------|
@@ -31,6 +35,8 @@ Supported: English, German, French, Spanish, Italian, Polish.
 
 Customize appearance.
 
+![Settings - UI](images/SettingsUI_UISettings.png)
+
 | Setting | Options |
 |---------|---------|
 | Theme | Standard, Dark, accessibility variants |
@@ -39,11 +45,17 @@ Customize appearance.
 | Scrollbar Behavior | Always visible / Auto-hide |
 | NPC Speaker Coloring | Enable/disable color coding |
 
+### Themes
+
+![Settings - Themes](images/SettingsUI_Themes.png)
+
 See [Themes](Themes) for available themes.
 
 ---
 
 ## Auto-Save
+
+![Settings - Auto-Save](images/SettingsUI_AutoSave.png)
 
 | Setting | Description |
 |---------|-------------|
@@ -58,6 +70,8 @@ Status bar shows last save time.
 
 Script parameter system configuration.
 
+![Settings - Parameters](images/SettingsUI_Parameters.png)
+
 | Setting | Description |
 |---------|-------------|
 | Cache location | Where parameter data is stored |
@@ -68,6 +82,8 @@ Script parameter system configuration.
 ## Logging
 
 Debug and troubleshooting options.
+
+![Settings - Logging](images/SettingsUI_Logging.png)
 
 | Setting | Description |
 |---------|-------------|
@@ -88,6 +104,8 @@ See [Troubleshooting](Troubleshooting) for using logs.
 ## Plugins
 
 Manage Python-based plugins.
+
+![Settings - Plugins](images/SettingsUI_Plugins.png)
 
 | Action | Description |
 |--------|-------------|
