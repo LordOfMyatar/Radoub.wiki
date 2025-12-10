@@ -6,7 +6,7 @@ Create, navigate, and modify conversation trees.
 
 ## Opening Files
 
-![File Menu](images/Menu_File.png)
+<img src="images/Menu_File.png" alt="File Menu" width="60%">
 
 - **File → New** (`Ctrl+N`): Create new dialog
 - **File → Open** (`Ctrl+O`): Open existing `.dlg` file
@@ -36,7 +36,7 @@ The tree shows your conversation structure:
 
 ## Adding Nodes
 
-![Edit Menu](images/Menu_Edit.png)
+<img src="images/Menu_Edit.png" alt="Edit Menu" width="60%">
 
 | Action | Shortcut | Description |
 |--------|----------|-------------|

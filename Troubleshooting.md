@@ -6,7 +6,7 @@ Common issues and solutions.
 
 ## Reporting Issues
 
-![Export Logs Menu](images/Menu_ExportLogs.png)
+<img src="images/Menu_ExportLogs.png" alt="Export Logs Menu" width="60%">
 
 1. **Enable Debug Logging**: Settings → Logging → Set to DEBUG
 2. **Reproduce the issue**

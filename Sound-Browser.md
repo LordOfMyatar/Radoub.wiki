@@ -10,7 +10,7 @@ Find and assign audio files to dialog nodes.
 2. Go to **Properties Panel → Node Tab**
 3. Click browse (`...`) next to Sound field
 
-![Sound Browser](images/SoundBrowser.png)
+<img src="images/SoundBrowser.png" alt="Sound Browser" width="60%">
 
 ---
 

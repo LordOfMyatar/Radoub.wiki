@@ -8,7 +8,7 @@ Edit node details: text, scripts, sounds, and metadata.
 
 Basic node properties:
 
-![Node Tab](images/Tab_Node.png)
+<img src="images/Tab_Node.png" alt="Node Tab" width="60%">
 
 | Field | Description |
 |-------|-------------|
@@ -24,7 +24,7 @@ Basic node properties:
 
 Manage conditional and action scripts.
 
-![Scripts Tab](images/Tab_Scripts.png)
+<img src="images/Tab_Scripts.png" alt="Scripts Tab" width="60%">
 
 ### Conditional Scripts (Appears When)
 

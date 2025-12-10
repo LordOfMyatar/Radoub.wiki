@@ -10,7 +10,7 @@ Open: **Settings → Preferences** or `Ctrl+,`
 
 Configure game and module directories.
 
-![Settings - Resources](images/SettingsUI_Resources.png)
+<img src="images/SettingsUI_Resources.png" alt="Settings - Resources" width="60%">
 
 | Setting | Purpose |
 |---------|---------|
@@ -20,7 +20,7 @@ Configure game and module directories.
 
 ### TLK Language
 
-![Settings - TLK Language](images/SettingsUI_TlkLanguage.png)
+<img src="images/SettingsUI_TlkLanguage.png" alt="Settings - TLK Language" width="60%">
 
 | Setting | Purpose |
 |---------|---------|
@@ -35,7 +35,7 @@ Supported: English, German, French, Spanish, Italian, Polish.
 
 Customize appearance.
 
-![Settings - UI](images/SettingsUI_UISettings.png)
+<img src="images/SettingsUI_UISettings.png" alt="Settings - UI" width="60%">
 
 | Setting | Options |
 |---------|---------|
@@ -47,7 +47,7 @@ Customize appearance.
 
 ### Themes
 
-![Settings - Themes](images/SettingsUI_Themes.png)
+<img src="images/SettingsUI_Themes.png" alt="Settings - Themes" width="60%">
 
 See [Themes](Themes) for available themes.
 
@@ -55,7 +55,7 @@ See [Themes](Themes) for available themes.
 
 ## Auto-Save
 
-![Settings - Auto-Save](images/SettingsUI_AutoSave.png)
+<img src="images/SettingsUI_AutoSave.png" alt="Settings - Auto-Save" width="60%">
 
 | Setting | Description |
 |---------|-------------|
@@ -70,7 +70,7 @@ Status bar shows last save time.
 
 Script parameter system configuration.
 
-![Settings - Parameters](images/SettingsUI_Parameters.png)
+<img src="images/SettingsUI_Parameters.png" alt="Settings - Parameters" width="60%">
 
 | Setting | Description |
 |---------|-------------|
@@ -83,7 +83,7 @@ Script parameter system configuration.
 
 Debug and troubleshooting options.
 
-![Settings - Logging](images/SettingsUI_Logging.png)
+<img src="images/SettingsUI_Logging.png" alt="Settings - Logging" width="60%">
 
 | Setting | Description |
 |---------|-------------|
@@ -105,7 +105,7 @@ See [Troubleshooting](Troubleshooting) for using logs.
 
 Manage Python-based plugins.
 
-![Settings - Plugins](images/SettingsUI_Plugins.png)
+<img src="images/SettingsUI_Plugins.png" alt="Settings - Plugins" width="60%">
 
 | Action | Description |
 |--------|-------------|

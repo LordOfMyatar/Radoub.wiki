@@ -49,7 +49,7 @@ Requires [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
 
 Configure paths in **Settings → Resource Paths**:
 
-![Settings - Resource Paths](images/SettingsUI_Resources.png)
+<img src="images/SettingsUI_Resources.png" alt="Settings - Resource Paths" width="60%">
 
 | Setting | Purpose | Default Location |
 |---------|---------|------------------|
@@ -66,7 +66,7 @@ Configure paths in **Settings → Resource Paths**:
 
 For dialogs using Talk Table (StrRef) strings:
 
-![Settings - TLK Language](images/SettingsUI_TlkLanguage.png)
+<img src="images/SettingsUI_TlkLanguage.png" alt="Settings - TLK Language" width="60%">
 
 1. **Settings → Resource Paths → TLK Language Settings**
 2. Select language (English, German, French, Spanish, Italian, Polish)
@@ -77,7 +77,7 @@ For dialogs using Talk Table (StrRef) strings:
 
 In **Settings → UI Settings**:
 
-![Settings - UI](images/SettingsUI_UISettings.png)
+<img src="images/SettingsUI_UISettings.png" alt="Settings - UI" width="60%">
 
 - **Theme**: Standard, Dark, or accessibility themes
 - **Font Size**: Adjust for readability
@@ -89,7 +89,7 @@ In **Settings → UI Settings**:
 
 In **Settings → Auto-Save**:
 
-![Settings - Auto-Save](images/SettingsUI_AutoSave.png)
+<img src="images/SettingsUI_AutoSave.png" alt="Settings - Auto-Save" width="60%">
 
 - Enable/disable automatic saving
 - Set interval (minutes)
