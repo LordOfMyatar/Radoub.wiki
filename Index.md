@@ -24,6 +24,7 @@ Alphabetical listing of all wiki pages.
 
 ## L-P
 
+- [Plugin Development](Plugin-Development) - Create Python plugins
 - [Properties Panel](Properties-Panel) - Node details, scripts, sounds
 
 ## Q-S
@@ -58,6 +59,10 @@ Alphabetical listing of all wiki pages.
 - [Flowchart View](Flowchart-View)
 - [Color-Coded NPCs](Color-Coded-NPCs)
 - [Themes](Themes)
+
+### For Developers
+
+- [Plugin Development](Plugin-Development)
 
 ### Help
 
