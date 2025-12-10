@@ -16,21 +16,28 @@ Visual themes for Parley.
 
 ### Standard Themes
 
+| Theme | Base | Description |
+|-------|------|-------------|
+| Light | Light | Clean, professional light theme (default) |
+| Dark | Dark | Professional dark theme, easy on the eyes |
+| Fluent Light | Light | Microsoft Fluent Design style |
+| VSCode Dark | Dark | Visual Studio Code dark theme |
+
+### Colorblind Accessibility Themes
+
+> **Note**: Colorblind themes currently use Light backgrounds only. Dark variants are planned for a future release.
+
+| Theme | Color Vision | Description |
+|-------|--------------|-------------|
+| Deuteranopia | Red-green (common) | Optimized for deuteranopia |
+| Protanopia | Red | Optimized for protanopia |
+| Tritanopia | Blue-yellow | Optimized for tritanopia |
+
+### Easter Egg
+
 | Theme | Description |
 |-------|-------------|
-| Standard | Default light theme |
-| Dark | Dark background, light text |
-
-### Accessibility Themes
-
-| Theme | Description |
-|-------|-------------|
-| High Contrast Light | Maximum contrast, light background |
-| High Contrast Dark | Maximum contrast, dark background |
-| Deuteranopia Light | Red-green colorblind friendly (light) |
-| Deuteranopia Dark | Red-green colorblind friendly (dark) |
-| Protanopia Light | Red colorblind friendly (light) |
-| Protanopia Dark | Red colorblind friendly (dark) |
+| Angry Fruit Salad | Intentionally terrible. Use at your own risk. |
 
 ---
 
