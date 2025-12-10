@@ -1,5 +1,7 @@
 # Radoub Wiki
 
+<img src="images/parley.ico" alt="Parley" width="64" align="right">
+
 Modding tools for Neverwinter Nights.
 
 > *Radoub* (French, "careening") - The process of repairing a ship's hull. Like undead pirates maintaining their vessel for eternal voyages, these tools help keep your NWN modules shipshape.
