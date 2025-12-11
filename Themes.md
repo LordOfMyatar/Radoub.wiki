@@ -69,7 +69,7 @@ Custom speaker colors (per-tag) adapt to theme brightness.
 
 Plugins like [Flowchart View](Flowchart-View) inherit theme colors.
 
-**Known issue**: Plugin panels may not auto-refresh on theme change. Close and reopen the panel to see new theme.
+> **Note**: Plugin panels may require closing and reopening to see theme changes. The upcoming native Flowchart ([Epic #325](https://github.com/LordOfMyatar/Radoub/issues/325)) will update automatically.
 
 ---
 

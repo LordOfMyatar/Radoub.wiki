@@ -4,6 +4,14 @@ Common issues and solutions.
 
 ---
 
+## Known Issues & Bugs
+
+For the current list of known issues and bugs, see:
+- [Open bugs](https://github.com/LordOfMyatar/Radoub/issues?q=is%3Aissue+is%3Aopen+label%3Abug)
+- [All open issues](https://github.com/LordOfMyatar/Radoub/issues?q=is%3Aissue+is%3Aopen)
+
+---
+
 ## Reporting Issues
 
 <img src="images/Menu_ExportLogs.png" alt="Export Logs Menu" width="60%">
@@ -59,8 +67,7 @@ Include:
 
 ### Flowchart Not Displaying
 
-- **Windows/macOS**: Usually works
-- **Linux**: Known issue [#321](https://github.com/LordOfMyatar/Radoub/issues/321)
+The Flowchart View plugin currently only works on Windows. A native cross-platform implementation is planned (see [Epic #325](https://github.com/LordOfMyatar/Radoub/issues/325)).
 
 ### Plugin Crashes Repeatedly
 
@@ -104,7 +111,7 @@ BIF scanning is slow on large installs.
 ### Linux
 
 - **Missing libraries**: Install `libice6`, `libsm6`, `libx11-6`
-- **Flowchart plugin**: May not load (WebView issue)
+- **Flowchart plugin**: Not supported (use upcoming native version)
 
 ---
 
