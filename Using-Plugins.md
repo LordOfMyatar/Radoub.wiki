@@ -84,9 +84,9 @@ Plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
 
 ## Available Plugins
 
-| Plugin | Description | Download |
-|--------|-------------|----------|
-| [Flowchart View](Flowchart-View) | Visual flowchart for dialog structure | [Releases](https://github.com/LordOfMyatar/Radoub/releases?q=flowchart-view) |
+| Plugin | Description | Platform | Download |
+|--------|-------------|----------|----------|
+| [Flowchart View](Flowchart-View) | Visual flowchart for dialog structure | Windows only | [Releases](https://github.com/LordOfMyatar/Radoub/releases?q=flowchart-view) |
 
 ---
 
@@ -130,7 +130,7 @@ Plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
 
 ## See Also
 
-- [Flowchart View](Flowchart-View) - Visualization plugin
+- [Flowchart View](Flowchart-View) - Visualization plugin (Windows only)
 - [Plugin Development](Plugin-Development) - Create your own plugins
 - [Settings](Settings) - Plugin management
 - [Troubleshooting](Troubleshooting) - General issues

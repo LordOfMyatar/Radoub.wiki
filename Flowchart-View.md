@@ -2,6 +2,8 @@
 
 Visual flowchart plugin for dialog structure.
 
+> **⚠️ Windows Only**: Flowchart View currently only works on Windows. Linux/macOS support is blocked by WebView2 dependency issues. See [Platform Support](#platform-support) below.
+
 ---
 
 ## Overview
@@ -14,7 +16,21 @@ Displays your dialog as a flowchart with:
 
 ---
 
+## Platform Support
+
+| Platform | Status |
+|----------|--------|
+| Windows | ✅ Fully supported |
+| Linux | ❌ Not working (dependency issues) |
+| macOS | ❌ Not tested |
+
+**Why?** The flowchart uses WebView2/CEF for rendering. Ubuntu 24 LTS and other modern Linux distributions have incompatible library versions. This is tracked in [GitHub Issue #321](https://github.com/LordOfMyatar/Radoub/issues/321).
+
+---
+
 ## Installation
+
+**Windows only:**
 
 1. Download from [Releases](https://github.com/LordOfMyatar/Radoub/releases?q=flowchart-view)
 2. Extract to `~/Parley/`
@@ -117,7 +133,10 @@ Exports use current theme colors.
 
 - Check plugin is enabled in Settings
 - Check logs: `~/Parley/Logs/Session_*/Plugin_*.log`
-- Linux: See [GitHub Issue #321](https://github.com/LordOfMyatar/Radoub/issues/321)
+
+### Not Working on Linux/macOS
+
+Flowchart View requires WebView2 which has dependency issues on Linux. There is no workaround at this time. Track progress: [GitHub Issue #321](https://github.com/LordOfMyatar/Radoub/issues/321).
 
 ### Slow Performance
 

@@ -57,7 +57,7 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
 
 | Page | Description |
 |------|-------------|
-| [Flowchart View](Flowchart-View) | Visual flowchart for dialog structure |
+| [Flowchart View](Flowchart-View) | Visual flowchart (Windows only) |
 | [Color-Coded NPCs](Color-Coded-NPCs) | Speaker visual customization |
 | [Themes](Themes) | Available themes |
 
