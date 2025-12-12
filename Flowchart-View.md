@@ -1,52 +1,45 @@
 # Flowchart View
 
-Visual flowchart plugin for dialog structure.
+Visual flowchart for dialog structure using native Avalonia controls.
 
-> **⚠️ Windows Only**: Flowchart View currently only works on Windows. Linux/macOS support is blocked by WebView2 dependency issues. See [Platform Support](#platform-support) below.
+> **Cross-Platform**: Flowchart View works on Windows, Linux, and macOS. As of v0.1.53, it uses native Avalonia controls instead of WebView.
 
 ---
 
 ## Overview
 
 Displays your dialog as a flowchart with:
-- Hierarchical node layout
+- Hierarchical node layout (Sugiyama algorithm)
 - Color-coded speakers
 - Script indicators
 - Bidirectional selection sync
+- Multiple layout modes
 
 ---
 
-## Platform Support
+## Opening the Flowchart
 
-| Platform | Status |
-|----------|--------|
-| Windows | ✅ Fully supported |
-| Linux | ❌ Not working (dependency issues) |
-| macOS | ❌ Not tested |
+### Keyboard Shortcut
 
-**Why?** The flowchart uses WebView2/CEF for rendering. Ubuntu 24 LTS and other modern Linux distributions have incompatible library versions. This is tracked in [GitHub Issue #321](https://github.com/LordOfMyatar/Radoub/issues/321).
+Press **F5** to open the flowchart (uses current layout mode).
 
----
+### Menu
 
-## Installation
-
-**Windows only:**
-
-1. Download from [Releases](https://github.com/LordOfMyatar/Radoub/releases?q=flowchart-view)
-2. Extract to `~/Parley/`
-3. Enable in Settings → Plugins
-4. Restart Parley
-
-See [Using Plugins](Using-Plugins) for detailed steps.
+**View → Flowchart → Open** (or F5)
 
 ---
 
-## Opening the Panel
+## Layout Modes
 
-1. Load a dialog file
-2. **View → Plugin Panels → Flowchart View**
+Choose your preferred layout from **View → Flowchart → Layout**:
 
-Or the panel may open automatically on dialog load.
+| Mode | Description |
+|------|-------------|
+| **Floating Window** | Opens flowchart in separate window (default) |
+| **Side-by-Side** | Embeds flowchart panel in resizable column beside tree |
+| **Tabbed** | Adds flowchart as tab in left pane with Dialog Tree |
+
+Your layout preference is saved and restored on next launch.
 
 ---
 
@@ -56,17 +49,29 @@ Or the panel may open automatically on dialog load.
 
 Click a node in the flowchart to select it in the tree view (and vice versa).
 
-Toggle sync: Use the checkbox in the flowchart toolbar.
+### Zoom Controls
 
-### Pan and Zoom
+| Control | Action |
+|---------|--------|
+| **+** button | Zoom in |
+| **-** button | Zoom out |
+| **Reset** button | Return to 100% |
+| **Fit** button | Fit graph to window |
+| **Ctrl + Mouse Wheel** | Zoom in/out |
+| **Ctrl + Plus/Minus** | Zoom in/out |
+| **Ctrl + 0** | Reset zoom |
 
-- **Scroll**: Pan the view
-- **Mouse wheel**: Zoom in/out
-- **Click + drag**: Pan
+### Scrolling
+
+Use scrollbars to navigate large flowcharts.
 
 ---
 
 ## Node Appearance
+
+### ROOT Node
+
+The flowchart shows a ROOT node at the top displaying the dialog filename. All starting entries branch from ROOT.
 
 ### Colors
 
@@ -74,10 +79,6 @@ Nodes use speaker colors from Parley preferences:
 - **PC**: Blue
 - **Owner**: Orange
 - **Named NPCs**: Custom or hash-assigned
-
-### Shapes
-
-Speaker shapes appear as icons on nodes.
 
 ### Script Indicators
 
@@ -89,73 +90,71 @@ Speaker shapes appear as icons on nodes.
 ### Link Nodes
 
 Referenced nodes (links) show:
-- Dashed border
-- Reduced opacity
+- Reduced opacity (70%)
+- Gray background
 - Point to original node
-
----
-
-## Toolbar
-
-| Button | Function |
-|--------|----------|
-| ⟳ | Manual refresh |
-| ⏸/▶ | Toggle auto-refresh |
-| Sync checkbox | Toggle selection sync |
-| SVG | Export as SVG |
-| PNG | Export as PNG |
 
 ---
 
 ## Export
 
-### SVG Export
-
-Vector format, scalable:
-1. Click **SVG** button
-2. Choose save location
-3. Opens in any vector editor or browser
-
 ### PNG Export
 
-Raster format at 2x resolution:
-1. Click **PNG** button
-2. Choose save location
-3. High quality for documentation
+**View → Flowchart → Export → PNG**
 
-Exports use current theme colors.
+Exports the current flowchart view as a PNG image at 96 DPI. The export captures the actual rendered graph with proper hierarchical layout.
+
+### SVG Export
+
+**View → Flowchart → Export → SVG**
+
+Exports as SVG vector format. Note: SVG uses a simplified grid layout and may not reflect the exact visual hierarchy shown in the viewer.
+
+---
+
+## Toolbar (Floating/Side-by-Side)
+
+| Button | Function |
+|--------|----------|
+| **+** | Zoom in |
+| **-** | Zoom out |
+| **Reset** | Reset to 100% zoom |
+| **Fit** | Fit to window |
+
+---
+
+## Known Limitations
+
+- **Scrollbars**: Don't update automatically when zooming (use scrollbar after zoom)
+- **Panning**: Use scrollbars to navigate; mouse drag panning not yet supported
+- **SVG Layout**: SVG export uses simplified grid layout
 
 ---
 
 ## Troubleshooting
 
-### Panel Not Loading
+### Flowchart Not Updating
 
-- Check plugin is enabled in Settings
-- Check logs: `~/Parley/Logs/Session_*/Plugin_*.log`
+If the flowchart doesn't update after editing:
+1. Close and reopen the flowchart (F5)
+2. Or switch layout modes to force refresh
 
-### Not Working on Linux/macOS
+### Nodes Not Clickable
 
-Flowchart View requires WebView2 which has dependency issues on Linux. There is no workaround at this time. Track progress: [GitHub Issue #321](https://github.com/LordOfMyatar/Radoub/issues/321).
-
-### Slow Performance
-
-Large dialogs may be slow to render. Try:
-- Disable auto-refresh (⏸ button)
-- Use manual refresh (⟳) when needed
+Ensure you're clicking directly on a node border/background, not empty space.
 
 ### Selection Not Syncing
 
-- Check sync checkbox is enabled
-- Try manual refresh
+Selection sync should work automatically. If a node seems not selected, try clicking it again.
 
 ---
 
 ## See Also
 
-- [Using Plugins](Using-Plugins) - Plugin installation
+- [Keyboard Shortcuts](Keyboard-Shortcuts) - F5 and zoom shortcuts
 - [Color-Coded NPCs](Color-Coded-NPCs) - Speaker colors
 - [Editing Dialogs](Editing-Dialogs) - Tree view editing
+- [Settings](Settings) - UI preferences
 
 ---
 

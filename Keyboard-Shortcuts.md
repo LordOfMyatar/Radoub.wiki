@@ -48,6 +48,17 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
+## View
+
+| Shortcut | Action |
+|----------|--------|
+| `F5` | Open Flowchart (⚠️ [#339](https://github.com/LordOfMyatar/Radoub/issues/339)) |
+| `Ctrl+Mouse Wheel` | Zoom flowchart in/out |
+| `Ctrl++`/`Ctrl+-` | Zoom flowchart in/out |
+| `Ctrl+0` | Reset flowchart zoom |
+
+---
+
 ## Application
 
 | Shortcut | Action |
@@ -59,6 +70,7 @@ Quick reference for all keyboard shortcuts.
 
 ## See Also
 
+- [Flowchart View](Flowchart-View) - Flowchart navigation and zoom
 - [Editing Dialogs](Editing-Dialogs) - Detailed editing guide
 - [Settings](Settings) - Keyboard shortcut configuration (planned)
 
