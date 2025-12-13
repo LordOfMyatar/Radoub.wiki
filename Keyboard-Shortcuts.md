@@ -56,6 +56,8 @@ Quick reference for all keyboard shortcuts.
 | `Ctrl+Mouse Wheel` | Zoom flowchart in/out |
 | `Ctrl++`/`Ctrl+-` | Zoom flowchart in/out |
 | `Ctrl+0` | Reset flowchart zoom |
+| `Middle Mouse Drag` | Pan flowchart |
+| `Shift+Left Mouse Drag` | Pan flowchart (alternative) |
 
 ---
 

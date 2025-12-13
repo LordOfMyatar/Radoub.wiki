@@ -61,9 +61,16 @@ Click a node in the flowchart to select it in the tree view (and vice versa).
 | **Ctrl + Plus/Minus** | Zoom in/out |
 | **Ctrl + 0** | Reset zoom |
 
+### Panning
+
+| Control | Action |
+|---------|--------|
+| **Middle Mouse Drag** | Pan the flowchart |
+| **Shift + Left Mouse Drag** | Pan the flowchart (alternative) |
+
 ### Scrolling
 
-Use scrollbars to navigate large flowcharts.
+Scrollbars update automatically when zooming.
 
 ---
 
@@ -75,10 +82,11 @@ The flowchart shows a ROOT node at the top displaying the dialog filename. All s
 
 ### Colors
 
-Nodes use speaker colors from Parley preferences:
-- **PC**: Blue
-- **Owner**: Orange
-- **Named NPCs**: Custom or hash-assigned
+Nodes have theme-aware backgrounds for text readability, with thick colored borders showing speaker identity:
+- **ROOT**: Neutral gray (structural node)
+- **PC (Reply)**: Blue border
+- **Owner**: Orange border
+- **Named NPCs**: Custom or hash-assigned border colors
 
 ### Script Indicators
 
@@ -108,7 +116,7 @@ Exports the current flowchart view as a PNG image at 96 DPI. The export captures
 
 **View → Flowchart → Export → SVG**
 
-Exports as SVG vector format. Note: SVG uses a simplified grid layout and may not reflect the exact visual hierarchy shown in the viewer.
+Exports as SVG vector format. Uses hierarchical tree layout with subtree width balancing for readable output.
 
 ---
 
@@ -125,9 +133,7 @@ Exports as SVG vector format. Note: SVG uses a simplified grid layout and may no
 
 ## Known Limitations
 
-- **Scrollbars**: Don't update automatically when zooming (use scrollbar after zoom)
-- **Panning**: Use scrollbars to navigate; mouse drag panning not yet supported
-- **SVG Layout**: SVG export uses simplified grid layout
+- **SVG Layout**: SVG export uses hierarchical tree layout which may differ slightly from the Sugiyama layout shown in the viewer
 
 ---
 
