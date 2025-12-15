@@ -151,98 +151,58 @@ dialog.LinkRegistry.RegisterLink(linkPtr);
 
 ## Deep Cloning
 
-### Two-Phase Approach
+### Cloning Approach
 
-**Phase 1: Shallow clone WITHOUT Pointers**
+The `NodeCloningService.CloneNode()` method creates deep clones:
 
 ```csharp
-var shallowClone = new DialogNode
+var clone = CloningHelper.CreateShallowNodeClone(original);
+
+// Recursively clone all child pointers
+foreach (var ptr in original.Pointers)
 {
-    Type = original.Type,
-    Text = CloneLocString(original.Text),
-    Speaker = original.Speaker ?? string.Empty,
-    Sound = original.Sound ?? string.Empty,
-    ScriptAction = original.ScriptAction ?? string.Empty,
-    // ... other properties
-    Pointers = new List<DialogPtr>()  // Empty - Phase 2
-};
-```
-
-**Phase 2: Recursively rebuild Pointers**
-
-```csharp
-CloneChildNodes(original, shallowClone, cloneMap, depth: 0);
-```
-
-### Circular Reference Handling
-
-```mermaid
-graph LR
-    A[Original A] --> B[Original B]
-    B --> C[Original C]
-    C --> A
-
-    A2[Clone A] --> B2[Clone B]
-    B2 --> C2[Clone C]
-    C2 --> A2
-```
-
-**CloneMap Pattern**:
-
-```csharp
-private void CloneChildNodes(DialogNode original, DialogNode clone,
-    Dictionary<DialogNode, DialogNode> cloneMap, int depth)
-{
-    if (depth >= 100) return; // Depth protection
-
-    foreach (var ptr in original.Pointers)
-    {
-        DialogNode clonedChild;
-
-        if (cloneMap.ContainsKey(ptr.Node))
-        {
-            // Already cloned - reuse
-            clonedChild = cloneMap[ptr.Node];
-        }
-        else
-        {
-            // Create new clone
-            clonedChild = new DialogNode { /* ... */ };
-            cloneMap[ptr.Node] = clonedChild;
-            CloneChildNodes(ptr.Node, clonedChild, cloneMap, depth + 1);
-        }
-
-        clone.Pointers.Add(new DialogPtr { Node = clonedChild, /* ... */ });
-    }
+    var clonedChild = CloneNodeWithDepth(ptr.Node, dialog, depth + 1, visited);
+    dialog.AddNodeInternal(clonedChild, clonedChild.Type);
+    // ... create pointer to cloned child
 }
 ```
 
-**Key Points**:
-- `cloneMap` prevents infinite loops
-- Each unique node cloned exactly once
-- Nodes referenced multiple times share cloned instance
-- MAX_DEPTH=100 prevents stack overflow
+### Recursion Protection
+
+Two safety mechanisms prevent infinite recursion:
+
+1. **Visited Set**: Tracks already-cloned nodes in current path
+2. **MAX_DEPTH=100**: Hard limit on recursion depth
+
+```csharp
+if (!visited.Add(original))
+{
+    // Already visited - create shallow clone to break cycle
+    var circularClone = CloningHelper.CreateShallowNodeClone(original);
+    circularClone.Comment += " [CIRCULAR REF]";
+    return circularClone;
+}
+```
+
+**Note**: True circular references in dialogs are rare. The primary protection comes from link handling (below).
 
 ---
 
 ## Link Handling
 
-### Display in Tree View
+### Child Links Are Terminal
 
-Links display differently from regular nodes:
+**Key Principle**: `IsLink=true` pointers are back-references that do NOT expand in the TreeView.
+
+This is the primary mechanism for preventing infinite expansion:
 
 ```csharp
 foreach (var pointer in node.Pointers)
 {
     if (pointer.IsLink)
     {
-        // Gray, no expansion
+        // TERMINAL - gray, no children, no expansion
         var linkNode = new TreeViewSafeLinkNode(pointer.Node, depth, "Link", pointer);
-    }
-    else if (ancestorNodes.Contains(pointer.Node))
-    {
-        // Circular reference
-        var linkNode = new TreeViewSafeLinkNode(pointer.Node, depth, "Circular");
     }
     else
     {
@@ -254,15 +214,30 @@ foreach (var pointer in node.Pointers)
 
 **Link Characteristics**:
 - Gray color
-- No expansion (Children = null)
+- No children (`Children = null`)
 - No expand arrow
+- Click navigates to original node
 
-### Link vs Circular Reference
+### Why Links Are Terminal
 
-| Type | Description |
-|------|-------------|
-| **Link** (`IsLink=true`) | User-created via Paste as Link |
-| **Circular Reference** | Detected via ancestor chain tracking |
+Links (`IsLink=true`) are references TO existing nodes, not children OF them:
+- Created via Paste as Link
+- Point back to a shared node elsewhere in the dialog
+- Expanding them would duplicate the entire subtree
+
+### Ancestor Chain Protection
+
+For non-link pointers, the TreeView also checks ancestor chains to prevent infinite loops from malformed data:
+
+```csharp
+if (ancestorNodes.Contains(pointer.Node))
+{
+    // Would create infinite expansion - show as link instead
+    var linkNode = new TreeViewSafeLinkNode(pointer.Node, depth, "Circular");
+}
+```
+
+This is a fallback safety net, not the primary protection mechanism.
 
 ---
 

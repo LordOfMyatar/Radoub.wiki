@@ -1,17 +1,14 @@
 # Parley Developer: Scrap System
 
-Orphan detection and scrap storage for deleted nodes.
+Scrap storage for deleted nodes.
 
 ---
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [What Are Orphans](#what-are-orphans)
 - [Scrap Storage](#scrap-storage)
 - [Deletion Process](#deletion-process)
-- [Orphan Detection](#orphan-detection)
-- [Link Preservation](#link-preservation)
 - [ScrapManager API](#scrapmanager-api)
 - [Restoration Process](#restoration-process)
 
@@ -32,43 +29,6 @@ Complex dialog trees have non-obvious dependencies. The scrap system gives users
 | Scope | Most recent operations | Any past deletion |
 | Structure | Exact original hierarchy | Choose target parent |
 | Persistence | Session only | Across restarts |
-
----
-
-## What Are Orphans
-
-**Orphaned Nodes** are nodes that become unreachable after deletion:
-
-### Simple Orphan
-
-```mermaid
-graph TB
-    subgraph Before
-        A1[Entry A - START] --> B1[Reply B]
-        B1 --> C1[Entry C]
-    end
-
-    subgraph After["After Delete Reply B"]
-        A2[Entry A - START]
-        C2[Entry C - ORPHANED]
-    end
-```
-
-Entry C is still in `dialog.Entries` but has no incoming pointers → **ORPHANED**
-
-### Shared Node (NOT Orphaned)
-
-```mermaid
-graph TB
-    A[Entry A - START] --> B[Reply B]
-    B --> C[Entry C]
-    A --> D[Reply D]
-    D --> C
-
-    style C fill:#51cf66
-```
-
-Delete Reply B → Entry C preserved (still linked from Reply D)
 
 ---
 
@@ -117,129 +77,33 @@ sequenceDiagram
     participant VM as MainViewModel
     participant NOM as NodeOperationsManager
     participant SM as ScrapManager
-    participant ONM as OrphanNodeManager
 
     VM->>NOM: DeleteNode(X)
-    NOM->>NOM: CheckForIncomingLinks
     NOM->>NOM: CollectNodeAndChildren
     NOM->>SM: AddToScrap (BEFORE delete)
     NOM->>NOM: DeleteNodeRecursive
     NOM->>NOM: RecalculatePointerIndices
-    NOM->>ONM: RemoveOrphanedPointers
-    NOM->>ONM: RemoveOrphanedNodes
-    ONM->>SM: AddToScrap (orphaned nodes)
 ```
 
 ### CollectNodeAndChildren
 
-Recursively collects node and descendants:
+Recursively collects node and descendants for scrap:
 
 ```csharp
-private void CollectNodeAndChildren(DialogNode node, List<DialogNode> collected,
-    Dictionary<DialogNode, (int level, DialogNode? parent)>? hierarchyInfo)
+private void CollectNodeAndChildren(DialogNode node, List<DialogNode> collected, ...)
 {
     collected.Add(node);
 
-    // Store hierarchy metadata for scrap display
-    if (hierarchyInfo != null)
-        hierarchyInfo[node] = (level, parent);
-
-    // Recurse into children (skip links)
+    // Recurse into children (skip links - they're terminal)
     foreach (var ptr in node.Pointers)
     {
         if (ptr.Node != null && !ptr.IsLink && !collected.Contains(ptr.Node))
-            CollectNodeAndChildren(ptr.Node, collected, hierarchyInfo, level + 1, node);
+            CollectNodeAndChildren(ptr.Node, collected, ...);
     }
 }
 ```
 
-**Key Points**:
-- Links (`IsLink=true`) are NOT collected
-- Hierarchy info tracks nesting level and parent
-- Prevents duplicates
-
----
-
-## Orphan Detection
-
-### DeleteNodeRecursive
-
-```csharp
-private void DeleteNodeRecursive(DialogNode node)
-{
-    foreach (var ptr in node.Pointers.ToList())
-    {
-        if (ptr.Node != null)
-        {
-            var incomingLinks = LinkRegistry.GetLinksTo(ptr.Node);
-
-            // Count links from OTHER parents
-            var otherIncomingLinks = incomingLinks
-                .Where(link => FindParentNode(link) != node)
-                .Count();
-
-            // Check if child is parent in IsLink=true
-            var hasChildLinks = incomingLinks.Any(link => link.IsLink);
-
-            if (otherIncomingLinks == 0 && !hasChildLinks)
-            {
-                // Safe to delete
-                DeleteNodeRecursive(ptr.Node);
-            }
-            else
-            {
-                // PRESERVE - becomes orphaned
-            }
-        }
-    }
-
-    // Remove node from dialog lists
-    dialog.Entries.Remove(node);
-    // or dialog.Replies.Remove(node);
-}
-```
-
-### Preservation Rules
-
-| Condition | Action |
-|-----------|--------|
-| Multiple incoming links | PRESERVE (shared) |
-| Has `IsLink=true` pointing to it | PRESERVE (parent) |
-| No other references | DELETE |
-
----
-
-## Link Preservation
-
-### Parent-Child Link Detection
-
-```csharp
-var hasChildLinks = incomingLinks.Any(link => link.IsLink);
-
-if (hasChildLinks)
-{
-    // PRESERVE - this node is a parent in link relationship
-}
-```
-
-**Why Preserve Parents?**
-
-Parent-child links (`IsLink=true`) represent "this node exists elsewhere". The parent must remain intact.
-
-### Example
-
-```
-Conversation 1:
-  Entry A → Reply B → Entry C (original)
-
-Conversation 2:
-  Entry D → Reply E (IsLink=true → Entry C)
-```
-
-If user deletes Entry D:
-- Reply E is deleted
-- Entry C is PRESERVED (parent in link)
-- Entry C becomes orphaned but exists for restoration
+**Key Point**: Links (`IsLink=true`) are NOT collected - they're back-references, not children.
 
 ---
 
@@ -327,62 +191,6 @@ Node only removed from scrap AFTER successful restoration:
 1. Validation runs BEFORE changes
 2. If validation fails, scrap entry preserved
 3. Only on success: `RemoveFromScrap(entryId)`
-
----
-
-## RemoveOrphanedPointers
-
-Cleanup step after deletion:
-
-```csharp
-private void RemoveOrphanedPointers()
-{
-    // Clean Start pointers
-    foreach (var start in dialog.Starts.ToList())
-    {
-        if (start.Node != null && !dialog.Entries.Contains(start.Node))
-        {
-            dialog.Starts.Remove(start);
-        }
-    }
-
-    // Clean Entry pointers
-    foreach (var entry in dialog.Entries)
-    {
-        foreach (var ptr in entry.Pointers.ToList())
-        {
-            var list = ptr.Type == Entry ? dialog.Entries : dialog.Replies;
-            if (!list.Contains(ptr.Node))
-            {
-                entry.Pointers.Remove(ptr);
-            }
-        }
-    }
-
-    // Same for Reply pointers...
-}
-```
-
-**Why Separate Step?**
-
-Deletion can create orphaned pointers when:
-- Shared node deleted from one branch
-- Link target is deleted
-- Parent-child link child is deleted
-
----
-
-## Known Issues
-
-### Scrap Persists Across "Save As"
-
-When you "Save As" over the same filename, old scrap entries remain.
-
-**Why**: Scrap keyed by file path, not file content.
-
-**Workaround**: Click "Clear All" in Scrap Tab.
-
-**Impact**: Low - primarily affects testing workflows.
 
 ---
 
