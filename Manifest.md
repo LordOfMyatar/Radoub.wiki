@@ -2,6 +2,8 @@
 
 A journal editor for Neverwinter Nights `.jrl` files.
 
+![Manifest Screenshot](images/manifest.png)
+
 ---
 
 ## Overview
