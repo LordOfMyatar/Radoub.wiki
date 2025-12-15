@@ -25,6 +25,12 @@ Alphabetical listing of all wiki pages.
 ## L-P
 
 - [Manifest](Manifest) - Journal editor for JRL files
+- [Manifest-Developer-Architecture](Manifest-Developer-Architecture) - Manifest code architecture
+- [Parley-Developer-Architecture](Parley-Developer-Architecture) - Parley code architecture
+- [Parley-Developer-CopyPaste](Parley-Developer-CopyPaste) - Clipboard operations
+- [Parley-Developer-Delete-Behavior](Parley-Developer-Delete-Behavior) - Delete and orphan handling
+- [Parley-Developer-Scrap-System](Parley-Developer-Scrap-System) - Scrap and restoration
+- [Parley-Developer-Testing](Parley-Developer-Testing) - Testing guide
 - [Plugin Development](Plugin-Development) - Create Python plugins
 - [Properties Panel](Properties-Panel) - Node details, scripts, sounds
 
@@ -67,7 +73,18 @@ Alphabetical listing of all wiki pages.
 
 ### For Developers
 
+**Plugin Development**
 - [Plugin Development](Plugin-Development)
+
+**Parley Internals**
+- [Parley-Developer-Architecture](Parley-Developer-Architecture)
+- [Parley-Developer-Testing](Parley-Developer-Testing)
+- [Parley-Developer-Delete-Behavior](Parley-Developer-Delete-Behavior)
+- [Parley-Developer-CopyPaste](Parley-Developer-CopyPaste)
+- [Parley-Developer-Scrap-System](Parley-Developer-Scrap-System)
+
+**Manifest Internals**
+- [Manifest-Developer-Architecture](Manifest-Developer-Architecture)
 
 ### Help
 

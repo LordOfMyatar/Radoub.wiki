@@ -36,7 +36,18 @@
 
 ### Developers
 
+**Plugin Development**
 - [Plugin Development](Plugin-Development)
+
+**Parley Internals**
+- [Architecture](Parley-Developer-Architecture)
+- [Testing](Parley-Developer-Testing)
+- [Delete Behavior](Parley-Developer-Delete-Behavior)
+- [Copy/Paste System](Parley-Developer-CopyPaste)
+- [Scrap System](Parley-Developer-Scrap-System)
+
+**Manifest Internals**
+- [Architecture](Manifest-Developer-Architecture)
 
 ---
 

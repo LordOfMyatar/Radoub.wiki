@@ -75,6 +75,9 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
 | Page | Description |
 |------|-------------|
 | [Plugin Development](Plugin-Development) | Create Python plugins |
+| [Parley-Developer-Architecture](Parley-Developer-Architecture) | Code organization and data flow |
+| [Parley-Developer-Testing](Parley-Developer-Testing) | Testing guide |
+| [Manifest-Developer-Architecture](Manifest-Developer-Architecture) | Manifest code architecture |
 
 ---
 

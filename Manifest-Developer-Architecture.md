@@ -1,0 +1,392 @@
+# Manifest Developer: Architecture
+
+Code organization and data flow for the Manifest journal editor.
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Architecture](#architecture)
+- [Services](#services)
+- [Data Flow: Open JRL](#data-flow-open-jrl)
+- [Data Flow: Save JRL](#data-flow-save-jrl)
+- [Data Flow: Add Category](#data-flow-add-category)
+- [Data Flow: Add Entry](#data-flow-add-entry)
+- [Data Flow: Delete](#data-flow-delete)
+- [Data Flow: Property Edit](#data-flow-property-edit)
+- [TLK Resolution](#tlk-resolution)
+
+---
+
+## Overview
+
+Manifest is a journal editor for Neverwinter Nights `.jrl` files. It uses the Radoub.Formats library for JRL parsing and TLK resolution.
+
+**Key Characteristics**:
+- Single-window application (no ViewModel separation)
+- Direct data binding to JrlFile model
+- TLK integration for StrRef resolution
+- Theme support via shared ThemeManager
+
+---
+
+## Architecture
+
+```mermaid
+graph TB
+    subgraph UI["UI Layer"]
+        MW[MainWindow.axaml.cs]
+        PW[PreferencesWindow.axaml.cs]
+    end
+
+    subgraph Services["Service Layer"]
+        TS[TlkService]
+        TM[ThemeManager]
+        SS[SettingsService]
+        UL[UnifiedLogger]
+    end
+
+    subgraph Formats["Radoub.Formats"]
+        JR[JrlReader]
+        JW[JrlWriter]
+        JF[JrlFile]
+        TR[TlkReader]
+        TF[TlkFile]
+    end
+
+    MW --> TS
+    MW --> TM
+    MW --> SS
+    MW --> UL
+    MW --> JR
+    MW --> JW
+    TS --> TR
+    PW --> SS
+    PW --> TM
+```
+
+---
+
+## Services
+
+| Service | Purpose |
+|---------|---------|
+| **TlkService** | TLK loading and StrRef resolution (singleton) |
+| **ThemeManager** | Theme loading and application |
+| **SettingsService** | Application settings persistence |
+| **UnifiedLogger** | Session-based logging with path sanitization |
+
+### TlkService
+
+Singleton service for TLK string resolution:
+
+```csharp
+// Resolve StrRef to text
+string? text = TlkService.Instance.ResolveStrRef(strRef);
+
+// Resolve JrlLocString (embedded + StrRef fallback)
+string display = TlkService.Instance.ResolveLocString(locString, language);
+
+// Get all translations
+var translations = TlkService.Instance.GetAllTranslations(locString);
+
+// Get source info (Embedded, TLK, Custom TLK)
+var info = TlkService.Instance.GetLocStringInfo(locString);
+```
+
+**Resolution Order**:
+1. Exact match (language + gender)
+2. Language without gender preference
+3. StrRef from TLK
+4. Fallback languages in embedded strings
+5. Any embedded string
+
+### SettingsService
+
+Persists user preferences to `~/Manifest/settings.json`:
+- Window position and size
+- Tree panel width
+- Theme preference
+- Game path configuration
+
+---
+
+## Data Flow: Open JRL
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow
+    participant JR as JrlReader
+    participant TS as TlkService
+
+    User->>MW: File → Open
+    MW->>MW: OpenFilePickerAsync
+    MW->>JR: JrlReader.Read(filePath)
+    JR-->>MW: JrlFile
+    MW->>MW: _currentJrl = jrlFile
+    MW->>MW: UpdateTree()
+    MW->>TS: ResolveLocString (for display)
+    MW->>MW: UpdatePropertyPanel()
+    MW->>MW: UpdateTlkStatus()
+```
+
+**Key Steps**:
+1. User selects .jrl file via file picker
+2. `JrlReader.Read()` parses binary JRL
+3. Tree populated with CategoryTreeItem/EntryTreeItem wrappers
+4. Display text resolved via TlkService
+
+---
+
+## Data Flow: Save JRL
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow
+    participant JW as JrlWriter
+
+    User->>MW: File → Save (Ctrl+S)
+    MW->>MW: Check _currentJrl not null
+    MW->>JW: JrlWriter.Write(jrl, filePath)
+    JW-->>MW: Success
+    MW->>MW: _isDirty = false
+    MW->>MW: UpdateTitle()
+    MW->>MW: UpdateStatus("Saved")
+```
+
+**Key Points**:
+- No pre-save validation (yet)
+- Dirty flag cleared on success
+- Title updated to remove asterisk
+
+---
+
+## Data Flow: Add Category
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow
+    participant JRL as JrlFile
+
+    User->>MW: Edit → Add Category
+    MW->>MW: Generate unique tag
+    MW->>MW: Create JournalCategory
+    MW->>JRL: Categories.Add(newCategory)
+    MW->>MW: MarkDirty()
+    MW->>MW: UpdateTree()
+    MW->>MW: SelectNewCategory()
+    MW->>MW: Focus CategoryNameBox
+```
+
+**Tag Generation**:
+```csharp
+// Try base tag first
+if (!existingTags.Contains("new_category"))
+    return "new_category";
+
+// Find next available suffix
+for (int i = 1; i < 1000; i++)
+{
+    var candidate = $"new_category_{i:D3}";
+    if (!existingTags.Contains(candidate))
+        return candidate;
+}
+```
+
+---
+
+## Data Flow: Add Entry
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow
+    participant Cat as JournalCategory
+
+    User->>MW: Edit → Add Entry
+    MW->>MW: Get selected category
+    MW->>MW: Calculate next ID (auto-increment by 100)
+    MW->>MW: Create JournalEntry
+    MW->>Cat: Entries.Add(newEntry)
+    MW->>MW: MarkDirty()
+    MW->>MW: UpdateTree()
+    MW->>MW: SelectNewEntry()
+    MW->>MW: Focus EntryTextBox
+```
+
+**ID Auto-Increment**:
+```csharp
+// Auto-increment by 100 (allows inserting entries between)
+uint nextId = category.Entries.Count > 0
+    ? ((category.Entries.Max(e => e.ID) / 100) + 1) * 100
+    : 100;
+```
+
+---
+
+## Data Flow: Delete
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow
+    participant JRL as JrlFile
+
+    User->>MW: Delete key or Edit → Delete
+    MW->>MW: Check _selectedItem type
+    alt Category selected
+        MW->>JRL: Categories.Remove(category)
+    else Entry selected
+        MW->>MW: Get parent category
+        MW->>MW: ParentCategory.Entries.Remove(entry)
+    end
+    MW->>MW: _selectedItem = null
+    MW->>MW: MarkDirty()
+    MW->>MW: UpdateTree()
+    MW->>MW: UpdatePropertyPanel()
+```
+
+---
+
+## Data Flow: Property Edit
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow
+    participant Item as TreeItem
+
+    User->>MW: Edit property field
+    MW->>MW: OnPropertyChanged (LostFocus)
+    MW->>MW: Check _isUpdatingPanel (prevent loops)
+    MW->>Item: Update property value
+    MW->>MW: MarkDirty()
+    MW->>MW: UpdateTreeItemHeader() (if display changed)
+```
+
+**Property Change Flow**:
+1. User edits field in property panel
+2. LostFocus event fires
+3. Check `_isUpdatingPanel` to prevent feedback loops
+4. Compare old vs new value
+5. Update model if changed
+6. Mark dirty and update tree display
+
+**Handler Example**:
+```csharp
+private void OnCategoryNameChanged(object? sender, RoutedEventArgs e)
+{
+    if (_isUpdatingPanel || _selectedItem is not CategoryTreeItem catItem)
+        return;
+
+    var newName = CategoryNameBox.Text ?? "";
+    if (catItem.Category.Name.GetDefault() != newName)
+    {
+        catItem.Category.Name.SetString(0, newName);
+        MarkDirty();
+        UpdateTreeItemHeader(catItem);
+    }
+}
+```
+
+---
+
+## TLK Resolution
+
+### Resolution Flow
+
+```mermaid
+graph TD
+    LS[JrlLocString] --> E{Has Embedded?}
+    E -->|Yes| EM[Check exact language+gender]
+    E -->|No| SR{Has StrRef?}
+    EM -->|Found| RET[Return text]
+    EM -->|Not found| DG[Check language only]
+    DG -->|Found| RET
+    DG -->|Not found| SR
+    SR -->|Yes| TLK[Query TlkService]
+    SR -->|No| FB[Fallback languages]
+    TLK -->|Found| RET
+    TLK -->|Not found| FB
+    FB -->|Found| RET
+    FB -->|Not found| ANY[Any embedded string]
+    ANY -->|Found| RET
+    ANY -->|Not found| EMPTY[Return empty]
+```
+
+### LocStringInfo
+
+```csharp
+public class LocStringInfo
+{
+    public bool HasEmbeddedStrings { get; }
+    public bool HasStrRef { get; }
+    public uint StrRef { get; }
+    public bool IsCustomTlkRef { get; }
+    public IReadOnlyList<Language> EmbeddedLanguages { get; }
+    public string SourceDescription { get; }
+}
+```
+
+**Source Descriptions**:
+- `"Embedded"` - Text stored in JRL file
+- `"TLK:12345"` - Text from base TLK
+- `"Custom TLK:5678"` - Text from module TLK (StrRef >= 0x1000000)
+- `"Embedded + TLK:12345"` - Both embedded and StrRef
+
+---
+
+## Tree Item Models
+
+### CategoryTreeItem
+
+```csharp
+internal class CategoryTreeItem
+{
+    public JournalCategory Category { get; }
+    public string DisplayName => $"[{Category.Tag}] {resolvedName}";
+}
+```
+
+### EntryTreeItem
+
+```csharp
+internal class EntryTreeItem
+{
+    public JournalEntry Entry { get; }
+    public JournalCategory ParentCategory { get; }
+    public string DisplayName => $"[{Entry.ID}] {(Entry.End ? "(END) " : "")}{truncatedText}";
+}
+```
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| Ctrl+O | Open file |
+| Ctrl+S | Save file |
+| Ctrl+Shift+N | Add category |
+| Ctrl+E | Add entry |
+| Delete | Delete selected |
+| F1 | About dialog |
+
+---
+
+## See Also
+
+- [Manifest](Manifest) - User documentation
+- [Parley-Developer-Architecture](Parley-Developer-Architecture) - Parley architecture
+
+---
+
+[Home](Home) | [Index](Index)
+
+---
+
+*Page freshness: 2025-12-15*
