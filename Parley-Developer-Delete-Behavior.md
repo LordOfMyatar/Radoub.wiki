@@ -18,7 +18,7 @@ Node deletion with scrap recovery and orphan cleanup.
 
 Parley's delete behavior is straightforward: when you delete a node, it and its descendants are removed from the dialog. Deleted nodes go to the Scrap Tab for potential recovery.
 
-**Key Principle**: Delete removes nodes; links are terminal and don't prevent deletion.
+**Key Principle**: Delete removes nodes; child links are also removed.
 
 ---
 
