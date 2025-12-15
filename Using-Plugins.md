@@ -10,8 +10,10 @@ Plugins extend Parley without modifying core code:
 
 - Spell checking and grammar tools
 - Dialog analysis and statistics
-- Visualization (e.g., [Flowchart View](Flowchart-View))
+- Custom visualization tools
 - Integration with external tools
+
+> **Note**: [Flowchart View](Flowchart-View) is now a built-in native feature (View → Flowchart or F5) and no longer requires a plugin.
 
 **Safety features:**
 - Run as separate processes (isolated)
@@ -84,9 +86,9 @@ Plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
 
 ## Available Plugins
 
-| Plugin | Description | Platform | Download |
-|--------|-------------|----------|----------|
-| [Flowchart View](Flowchart-View) | Visual flowchart for dialog structure | Windows only | [Releases](https://github.com/LordOfMyatar/Radoub/releases?q=flowchart-view) |
+No third-party plugins are currently published. Check [GitHub Releases](https://github.com/LordOfMyatar/Radoub/releases) for future plugin announcements.
+
+> **Legacy Note**: Flowchart View was originally a plugin but is now a native feature as of v0.1.53. See [Flowchart View](Flowchart-View) for details.
 
 ---
 
@@ -130,7 +132,7 @@ Plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
 
 ## See Also
 
-- [Flowchart View](Flowchart-View) - Visualization plugin (Windows only)
+- [Flowchart View](Flowchart-View) - Built-in visualization (all platforms)
 - [Plugin Development](Plugin-Development) - Create your own plugins
 - [Settings](Settings) - Plugin management
 - [Troubleshooting](Troubleshooting) - General issues
