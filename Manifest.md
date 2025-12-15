@@ -2,7 +2,7 @@
 
 A journal editor for Neverwinter Nights `.jrl` files.
 
-![Manifest Screenshot](images/manifest.png)
+<img src="images/manifest.png" alt="Manifest Screenshot" width="50%">
 
 ---
 
