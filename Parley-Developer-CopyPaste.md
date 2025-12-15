@@ -216,7 +216,6 @@ foreach (var pointer in node.Pointers)
 - Gray color
 - No children (`Children = null`)
 - No expand arrow
-- Click navigates to original node
 
 ### Why Links Are Terminal
 
