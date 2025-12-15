@@ -308,7 +308,6 @@ See `Plugins/Official/flowchart-view/` in the Parley source for a complete examp
 ## See Also
 
 - [Using Plugins](Using-Plugins) - User installation guide
-- [Flowchart View](Flowchart-View) - Example plugin
 - [GitHub Issues](https://github.com/LordOfMyatar/Radoub/issues) - Support
 
 ---
