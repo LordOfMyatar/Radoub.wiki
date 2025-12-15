@@ -28,6 +28,12 @@
 
 ---
 
+### Manifest
+
+- [Manifest](Manifest) - Journal Editor
+
+---
+
 ### Developers
 
 - [Plugin Development](Plugin-Development)

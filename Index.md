@@ -24,6 +24,7 @@ Alphabetical listing of all wiki pages.
 
 ## L-P
 
+- [Manifest](Manifest) - Journal editor for JRL files
 - [Plugin Development](Plugin-Development) - Create Python plugins
 - [Properties Panel](Properties-Panel) - Node details, scripts, sounds
 
@@ -59,6 +60,10 @@ Alphabetical listing of all wiki pages.
 - [Flowchart View](Flowchart-View)
 - [Color-Coded NPCs](Color-Coded-NPCs)
 - [Themes](Themes)
+
+### Manifest
+
+- [Manifest](Manifest) - Journal Editor
 
 ### For Developers
 

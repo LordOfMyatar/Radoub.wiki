@@ -20,11 +20,20 @@ A modern conversation editor for `.dlg` files.
 - [User Guide](#parley-user-guide) - Full documentation
 - [Troubleshooting](Troubleshooting) - Common issues
 
+### Manifest - Journal Editor
+
+A journal editor for `.jrl` files.
+
+- [Manifest](Manifest) - Full documentation
+- Edit quest categories and entries
+- TLK string resolution
+- Theme support
+
 ### Radoub.Formats - Shared Library
 
 Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
 
-- Used internally by Parley
+- Used internally by Parley and Manifest
 - Available for other NWN tools
 
 ---
