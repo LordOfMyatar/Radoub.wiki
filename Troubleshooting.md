@@ -101,7 +101,19 @@ BIF scanning is slow on large installs.
 
 ### Windows
 
-- **SmartScreen warning**: Click "More info" → "Run anyway" (unsigned alpha)
+#### SmartScreen Warning
+
+When first launching Parley or Manifest, Windows may display a "Windows protected your PC" warning. This is expected behavior for unsigned applications.
+
+<img src="images/WindowsProtectedYourPC_a.png" alt="Windows SmartScreen Warning" width="50%">
+
+**To run the application:**
+1. Click **More info**
+2. Click **Run anyway**
+
+<img src="images/WindowsProtectedYourPC_b.png" alt="Windows SmartScreen Run Anyway" width="50%">
+
+This warning appears because our applications are not yet code-signed. Code signing is planned for a future release.
 
 ### macOS
 
