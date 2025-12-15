@@ -21,6 +21,7 @@
 **Features**
 - [Flowchart View](Flowchart-View)
 - [Color-Coded NPCs](Color-Coded-NPCs)
+- [Script Parameters](Script-Parameters)
 - [Themes](Themes)
 
 **Help**

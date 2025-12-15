@@ -45,6 +45,7 @@ Alphabetical listing of all wiki pages.
 - [Radoub-Formats-KEY](Radoub-Formats-KEY) - KEY format documentation
 - [Radoub-Formats-TLK](Radoub-Formats-TLK) - TLK format documentation
 - [Script Browser](Script-Browser) - Find scripts and parameters
+- [Script Parameters](Script-Parameters) - Parameter browser and caching
 - [Settings](Settings) - All configuration options
 - [Sound Browser](Sound-Browser) - Find and assign audio
 
@@ -73,6 +74,7 @@ Alphabetical listing of all wiki pages.
 
 - [Flowchart View](Flowchart-View)
 - [Color-Coded NPCs](Color-Coded-NPCs)
+- [Script Parameters](Script-Parameters)
 - [Themes](Themes)
 
 ### Manifest
