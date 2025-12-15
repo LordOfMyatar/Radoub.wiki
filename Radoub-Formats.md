@@ -1,0 +1,258 @@
+# Radoub.Formats
+
+Shared Aurora Engine file format parsing library for the Radoub toolset.
+
+---
+
+## Overview
+
+Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
+
+**Status**: Stable
+**Tests**: 147 tests across 9 test files
+**Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
+
+---
+
+## Supported Formats
+
+| Format | Extension(s) | Description | Read | Write |
+|--------|--------------|-------------|------|-------|
+| [GFF](Radoub-Formats-GFF) | .dlg, .utc, .uti, .jrl, etc. | Generic File Format (tree structure) | Yes | Yes |
+| [KEY](Radoub-Formats-KEY) | .key | Resource index for BIF archives | Yes | No |
+| [BIF](Radoub-Formats-BIF) | .bif | Binary archive containing resources | Yes | No |
+| [ERF](Radoub-Formats-ERF) | .erf, .hak, .mod, .sav | Encapsulated Resource File | Yes | No |
+| [TLK](Radoub-Formats-TLK) | .tlk | Talk Table (string localization) | Yes | No |
+| [2DA](Radoub-Formats-2DA) | .2da | Two-Dimensional Array (data tables) | Yes | No |
+| [JRL](Radoub-Formats-JRL) | .jrl | Journal (GFF-based, high-level API) | Yes | Yes |
+
+---
+
+## Architecture
+
+```
+Radoub.Formats/
+├── Bif/           # BIF archive reader
+├── Common/        # ResourceTypes, Language enums
+├── Erf/           # ERF/HAK/MOD reader
+├── Gff/           # GFF reader/writer (core format)
+├── Jrl/           # JRL high-level API
+├── Key/           # KEY index reader
+├── Resolver/      # GameResourceResolver (NWN search order)
+├── Settings/      # Configuration, path detection
+├── Tlk/           # TLK string table reader
+└── TwoDA/         # 2DA data table reader
+```
+
+### Design Patterns
+
+**Reader/File Separation**:
+- `*File.cs` - Data model classes (e.g., `GffFile`, `KeyFile`)
+- `*Reader.cs` - Static methods for parsing binary data
+- `*Writer.cs` - Static methods for serializing to binary (where implemented)
+
+**Loading Methods**:
+```csharp
+// All readers support three loading patterns:
+GffFile gff = GffReader.Read("path/to/file.dlg");           // From file path
+GffFile gff = GffReader.Read(stream);                        // From stream
+GffFile gff = GffReader.Read(byteArray);                     // From byte[]
+```
+
+---
+
+## GameResourceResolver
+
+High-level API for resolving resources using NWN's standard search order:
+
+```mermaid
+flowchart TB
+    Request[Find Resource] --> Override
+    Override{Override Folder} -->|Found| Return[Return Data]
+    Override -->|Not Found| HAK
+    HAK{HAK Files<br/>in order} -->|Found| Return
+    HAK -->|Not Found| BIF
+    BIF{BIF via KEY} -->|Found| Return
+    BIF -->|Not Found| NotFound[Return null]
+```
+
+**Search Order**:
+1. Override folder (loose files)
+2. HAK files (in configured order)
+3. Base game BIF files (via KEY index)
+
+**Usage**:
+```csharp
+var config = new GameResourceConfig
+{
+    GameDataPath = @"C:\Games\NWN\data",
+    HakPaths = new[] { "myhak.hak", "anotherhak.hak" },
+    CustomTlkPath = "custom.tlk"
+};
+
+using var resolver = new GameResourceResolver(config);
+
+// Find a resource
+byte[]? data = resolver.FindResource("myresource", ResourceTypes.Dlg);
+
+// List all dialogs
+var dialogs = resolver.ListResources(ResourceTypes.Dlg);
+
+// Resolve TLK strings (handles custom TLK offset automatically)
+string? text = resolver.GetTlkString(strRef);
+```
+
+---
+
+## Quick Start
+
+### Reading a GFF File
+
+```csharp
+using Radoub.Formats.Gff;
+
+// Read dialog file
+var gff = GffReader.Read("mydialog.dlg");
+
+// Access root struct
+var root = gff.RootStruct;
+
+// Get field by name
+var entryList = root.GetField("EntryList");
+
+// Type-safe field access
+uint delayEntry = root.GetFieldValue<uint>("DelayEntry", 0);
+```
+
+### Reading a KEY/BIF Combination
+
+```csharp
+using Radoub.Formats.Key;
+using Radoub.Formats.Bif;
+
+// Read KEY index
+var key = KeyReader.Read("nwn_base.key");
+
+// Find a resource
+var entry = key.FindResource("myresource", ResourceTypes.Dlg);
+if (entry != null)
+{
+    // Get BIF file info
+    var bifEntry = key.GetBifForResource(entry);
+
+    // Read BIF and extract resource
+    var bif = BifReader.Read(bifEntry.Filename);
+    byte[]? data = bif.ExtractVariableResource(entry.VariableTableIndex);
+}
+```
+
+### Reading a TLK File
+
+```csharp
+using Radoub.Formats.Tlk;
+
+var tlk = TlkReader.Read("dialog.tlk");
+
+// Get string by StrRef
+string? text = tlk.GetString(123);
+
+// Get full entry (includes sound info)
+var entry = tlk.GetEntry(123);
+if (entry?.HasSound == true)
+{
+    string soundRef = entry.SoundResRef;
+}
+```
+
+---
+
+## Resource Types
+
+Common resource type constants are defined in `ResourceTypes`:
+
+| Constant | Value | Extension | Description |
+|----------|-------|-----------|-------------|
+| `Dlg` | 2029 | .dlg | Dialog |
+| `Utc` | 2027 | .utc | Creature |
+| `Uti` | 2025 | .uti | Item |
+| `Jrl` | 2056 | .jrl | Journal |
+| `Nss` | 2009 | .nss | Script source |
+| `Ncs` | 2010 | .ncs | Compiled script |
+| `TwoDA` | 2017 | .2da | Data table |
+| `Tlk` | 2018 | .tlk | Talk table |
+
+See [ResourceTypes.cs](https://github.com/LordOfMyatar/Radoub/blob/main/Radoub.Formats/Radoub.Formats/Common/ResourceTypes.cs) for full list.
+
+---
+
+## Error Handling
+
+All readers throw `InvalidDataException` for malformed files with descriptive messages:
+
+```csharp
+try
+{
+    var gff = GffReader.Read("corrupt.dlg");
+}
+catch (InvalidDataException ex)
+{
+    // ex.Message: "Invalid struct index: 999 >= 50"
+    // ex.Message: "Unsupported GFF version: 'V4.0', expected 'V3.2'"
+}
+```
+
+---
+
+## Implementation Notes
+
+### Reference Implementation
+
+Radoub.Formats follows patterns from [neverwinter.nim](https://github.com/niv/neverwinter.nim):
+
+- Edge case handling for malformed files
+- Legacy character artifact cleanup (0xC0 bytes in TLK)
+- Windows-1252 encoding fallback for non-UTF8 strings
+- Validation of offsets and counts before access
+
+### Character Encoding
+
+- **GFF strings**: UTF-8 with Windows-1252 fallback
+- **TLK strings**: Windows-1252 (legacy NWN default)
+- **ResRefs**: ASCII, max 16 characters
+- **Labels**: ASCII, max 16 characters
+
+### Thread Safety
+
+Readers are stateless static methods - thread safe. File objects are not thread-safe for modification but can be read concurrently.
+
+---
+
+## Testing
+
+```bash
+cd Radoub.Formats
+dotnet test
+```
+
+Tests cover:
+- Header parsing and validation
+- Field type handling (all 16 GFF types)
+- Edge cases (empty files, max values)
+- Round-trip for GFF/JRL write support
+- Resource resolution order
+
+---
+
+## For Developers
+
+See format-specific pages for binary layout details:
+- [GFF Format](Radoub-Formats-GFF)
+- [KEY Format](Radoub-Formats-KEY)
+- [BIF Format](Radoub-Formats-BIF)
+- [ERF Format](Radoub-Formats-ERF)
+- [TLK Format](Radoub-Formats-TLK)
+- [2DA Format](Radoub-Formats-2DA)
+
+---
+
+*Page freshness: 2025-12-15*

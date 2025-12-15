@@ -31,8 +31,9 @@ A journal editor for `.jrl` files.
 
 ### Radoub.Formats - Shared Library
 
-Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
+Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 
+- [Radoub.Formats](Radoub-Formats) - Full documentation
 - Used internally by Parley and Manifest
 - Available for other NWN tools
 
@@ -78,6 +79,7 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA).
 | [Parley-Developer-Architecture](Parley-Developer-Architecture) | Code organization and data flow |
 | [Parley-Developer-Testing](Parley-Developer-Testing) | Testing guide |
 | [Manifest-Developer-Architecture](Manifest-Developer-Architecture) | Manifest code architecture |
+| [Radoub.Formats](Radoub-Formats) | Shared format parsing library |
 
 ---
 
