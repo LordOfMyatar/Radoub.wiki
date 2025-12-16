@@ -125,6 +125,29 @@ This warning appears because our applications are not yet code-signed. Code sign
 - **Missing libraries**: Install `libice6`, `libsm6`, `libx11-6`
 - **Flowchart plugin**: Not supported (use upcoming native version)
 
+#### Sound Files Not Playing
+
+**Symptoms**: Sound preview in Sound Browser doesn't play audio, or BIF sounds show "play" animation but produce no sound. HAK sounds may work while BIF sounds fail. Log shows: `can't play WAVE-file format 0x0011 which is not PCM or FLOAT encoded`
+
+**Cause**: Neverwinter Nights uses IMA ADPCM audio format (0x0011) for many sound files. The default Linux audio player `aplay` only supports PCM and FLOAT formats.
+
+**Solution**: Install `ffplay` (part of FFmpeg):
+
+```bash
+# Ubuntu/Debian
+sudo apt install ffmpeg
+
+# Fedora
+sudo dnf install ffmpeg
+
+# Arch Linux
+sudo pacman -S ffmpeg
+```
+
+Restart Parley after installation. Check logs for `LinuxAudioPlayer: Using ffplay` to confirm.
+
+**Player Preference**: Parley selects players in order: ffplay → paplay → aplay. ffplay supports all NWN audio formats including IMA ADPCM.
+
 ---
 
 ## Log Locations
