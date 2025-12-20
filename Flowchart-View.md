@@ -22,7 +22,7 @@ Displays your dialog as a flowchart with:
 
 ### Keyboard Shortcut
 
-Press **F5** to open the flowchart (uses current layout mode).
+Press **F5** to open the flowchart in Floating Window mode.
 
 ### Menu
 
@@ -37,7 +37,7 @@ Choose your preferred layout from **View → Flowchart → Layout**:
 | Mode | Description |
 |------|-------------|
 | **Floating Window** | Opens flowchart in separate window (default) |
-| **Side-by-Side** | Embeds flowchart panel in resizable column beside tree |
+| **Side-by-Side** | Embeds flowchart panel to the right of the Script/Node tabs |
 | **Tabbed** | Adds flowchart as tab in left pane with Dialog Tree |
 
 Your layout preference is saved and restored on next launch.
