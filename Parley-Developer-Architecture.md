@@ -464,9 +464,17 @@ graph LR
 - Double-click node or use toolbar buttons to toggle
 - Child count indicators show hidden children (▼ N / ▶ N)
 
+**FlowchartManager** (v0.1.73+):
+- `Views/Helpers/FlowchartManager.cs` - Centralized flowchart UI management
+- Layout modes: Floating, Side-by-Side, Tabbed
+- PNG/SVG export functionality
+- FlowView ↔ TreeView bidirectional sync
+- Collapse/expand event handling from FlowView
+
 **View Synchronization**:
 - `DialogChangeEventBus` notifies FlowView of TreeView changes
-- MainWindow subscribes to refresh all FlowView panels (floating, embedded, tabbed)
+- `FlowchartManager` subscribes and refreshes all FlowView panels (floating, embedded, tabbed)
+- Selection sync: clicking TreeView node highlights in FlowView and vice versa
 
 ---
 
