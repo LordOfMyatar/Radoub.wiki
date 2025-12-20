@@ -41,6 +41,7 @@ Quick reference for all keyboard shortcuts.
 
 | Shortcut | Action |
 |----------|--------|
+| `Ctrl+J` | Go to parent node (from link) |
 | `Ctrl+Shift+Up` | Move node up |
 | `Ctrl+Shift+Down` | Move node down |
 | `Up/Down` | Navigate tree |
