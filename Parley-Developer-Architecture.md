@@ -163,6 +163,40 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 
 ## TreeView Models
 
+
+### View Synchronization
+
+| Service | Purpose |
+|---------|---------|
+| **DialogChangeEventBus** | Pub/sub event system for TreeView/FlowView sync |
+| **TreeViewDragDropService** | Drag-drop validation and positioning logic |
+
+**DialogChangeEventBus** (v0.1.71+):
+- Singleton pattern for decoupled event publishing
+- Events: `NodeAdded`, `NodeDeleted`, `NodeMoved`, `StructureChanged`
+- MainWindow subscribes to refresh FlowView panels on changes
+- Enables TreeView operations to notify FlowView without tight coupling
+
+**TreeViewDragDropService** (v0.1.71+):
+- Validates drop operations (type rules, descendant checks, link rejection)
+- Calculates insert positions (Before/After/Into)
+- Returns `DropValidationResult` with IsValid, ErrorMessage, InsertIndex
+- Works with `NodeOperationsManager.MoveNodeToPosition()` for execution
+
+
+| Service | Purpose |
+|---------|---------|
+| **SettingsService** | Application settings persistence |
+| **UnifiedLogger** | Session-based logging with path sanitization |
+| **ThemeManager** | Theme loading and application |
+| **GameResourceService** | NWN resource resolution |
+| **ScriptService** | Script file lookup and caching |
+| **SoundService** / **AudioService** | Sound playback |
+
+---
+
+## TreeView Models
+
 | Model | Purpose |
 |-------|---------|
 | **TreeViewSafeNode** | Wrapper for DialogNode with circular reference protection |
@@ -424,6 +458,16 @@ graph LR
 - `Reply` - PC response
 - `Link` - Visual link to existing node
 
+**Collapse/Expand** (v0.1.71+):
+- `FlowchartGraph.CollapsedNodes` - HashSet tracking collapsed node IDs
+- `FlowchartPanelViewModel` manages collapse state
+- Double-click node or use toolbar buttons to toggle
+- Child count indicators show hidden children (▼ N / ▶ N)
+
+**View Synchronization**:
+- `DialogChangeEventBus` notifies FlowView of TreeView changes
+- MainWindow subscribes to refresh all FlowView panels (floating, embedded, tabbed)
+
 ---
 
 ## Usage Guidelines
@@ -470,4 +514,4 @@ graph LR
 
 ---
 
-*Page freshness: 2025-12-15*
+*Page freshness: 2025-12-20*
