@@ -5,24 +5,24 @@
 ### Parley
 
 **Getting Started**
-- [Installation](Getting-Started#installation)
-- [First Launch](Getting-Started#first-launch)
-- [Configuration](Getting-Started#configuration)
+- [Installation](Parley-Getting-Started#installation)
+- [First Launch](Parley-Getting-Started#first-launch)
+- [Configuration](Parley-Getting-Started#configuration)
 
 **User Guide**
-- [Editing Dialogs](Editing-Dialogs)
-- [Properties Panel](Properties-Panel)
-- [Sound Browser](Sound-Browser)
-- [Script Browser](Script-Browser)
+- [Editing Dialogs](Parley-Editing-Dialogs)
+- [Properties Panel](Parley-Properties-Panel)
+- [Sound Browser](Parley-Sound-Browser)
+- [Script Browser](Parley-Script-Browser)
 - [Using Plugins](Using-Plugins)
-- [Keyboard Shortcuts](Keyboard-Shortcuts)
-- [Settings](Settings)
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts)
+- [Settings](Parley-Settings)
 
 **Features**
-- [Flowchart View](Flowchart-View)
-- [Color-Coded NPCs](Color-Coded-NPCs)
-- [Script Parameters](Script-Parameters)
-- [Themes](Themes)
+- [Flowchart View](Parley-Flowchart-View)
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs)
+- [Script Parameters](Parley-Script-Parameters)
+- [Themes](Parley-Themes)
 
 **Help**
 - [Troubleshooting](Troubleshooting)
@@ -38,7 +38,7 @@
 ### Developers
 
 **Plugin Development**
-- [Plugin Development](Plugin-Development)
+- [Plugin Development](Parley-Plugin-Development)
 
 **Parley Internals**
 - [Architecture](Parley-Developer-Architecture)

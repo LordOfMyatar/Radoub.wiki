@@ -109,9 +109,9 @@ In **Settings → Auto-Save**:
 
 ## Next Steps
 
-- [Editing Dialogs](Editing-Dialogs) - Create and edit conversations
-- [Keyboard Shortcuts](Keyboard-Shortcuts) - Quick reference
-- [Settings](Settings) - All configuration options
+- [Editing Dialogs](Parley-Editing-Dialogs) - Create and edit conversations
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Quick reference
+- [Settings](Parley-Settings) - All configuration options
 
 ---
 

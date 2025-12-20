@@ -85,7 +85,7 @@ Undo stack preserves tree selection and expansion state.
 
 - **File → Save** (`Ctrl+S`)
 - **File → Save As** (`Ctrl+Shift+S`)
-- Auto-save configurable in [Settings](Settings)
+- Auto-save configurable in [Settings](Parley-Settings)
 
 ---
 
@@ -101,9 +101,9 @@ Select **ROOT** node for conversation-wide properties:
 
 ## See Also
 
-- [Properties Panel](Properties-Panel) - Edit node details
-- [Keyboard Shortcuts](Keyboard-Shortcuts) - Full shortcut list
-- [Color-Coded NPCs](Color-Coded-NPCs) - Speaker visuals
+- [Properties Panel](Parley-Properties-Panel) - Edit node details
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Full shortcut list
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker visuals
 
 ---
 

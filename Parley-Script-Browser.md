@@ -124,8 +124,8 @@ Click **Edit Script** to open in your configured editor.
 
 ## See Also
 
-- [Properties Panel](Properties-Panel) - Scripts tab details
-- [Settings](Settings) - Resource paths and parameter settings
+- [Properties Panel](Parley-Properties-Panel) - Scripts tab details
+- [Settings](Parley-Settings) - Resource paths and parameter settings
 
 ---
 

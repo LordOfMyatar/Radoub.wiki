@@ -80,10 +80,10 @@ Speaker colors adapt to theme:
 
 ## See Also
 
-- [Editing Dialogs](Editing-Dialogs) - Tree view
-- [Properties Panel](Properties-Panel) - Node Text Panel
-- [Themes](Themes) - Available themes
-- [Flowchart View](Flowchart-View) - Uses same speaker colors
+- [Editing Dialogs](Parley-Editing-Dialogs) - Tree view
+- [Properties Panel](Parley-Properties-Panel) - Node Text Panel
+- [Themes](Parley-Themes) - Available themes
+- [Flowchart View](Parley-Flowchart-View) - Uses same speaker colors
 
 ---
 

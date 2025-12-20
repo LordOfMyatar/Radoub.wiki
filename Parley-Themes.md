@@ -67,7 +67,7 @@ Custom speaker colors (per-tag) adapt to theme brightness.
 
 ## Plugin Theme Support
 
-Plugins like [Flowchart View](Flowchart-View) inherit theme colors.
+Plugins like [Flowchart View](Parley-Flowchart-View) inherit theme colors.
 
 Flowchart View automatically updates when themes are changed.
 
@@ -75,8 +75,8 @@ Flowchart View automatically updates when themes are changed.
 
 ## See Also
 
-- [Settings](Settings) - UI Settings tab
-- [Color-Coded NPCs](Color-Coded-NPCs) - Speaker customization
+- [Settings](Parley-Settings) - UI Settings tab
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker customization
 
 ---
 

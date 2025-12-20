@@ -179,10 +179,10 @@ Selection sync should work automatically. If a node seems not selected, try clic
 
 ## See Also
 
-- [Keyboard Shortcuts](Keyboard-Shortcuts) - F5 and zoom shortcuts
-- [Color-Coded NPCs](Color-Coded-NPCs) - Speaker colors
-- [Editing Dialogs](Editing-Dialogs) - Tree view editing
-- [Settings](Settings) - UI preferences
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - F5 and zoom shortcuts
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker colors
+- [Editing Dialogs](Parley-Editing-Dialogs) - Tree view editing
+- [Settings](Parley-Settings) - UI preferences
 
 ---
 

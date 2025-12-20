@@ -72,9 +72,9 @@ Quick reference for all keyboard shortcuts.
 
 ## See Also
 
-- [Flowchart View](Flowchart-View) - Flowchart navigation and zoom
-- [Editing Dialogs](Editing-Dialogs) - Detailed editing guide
-- [Settings](Settings) - Keyboard shortcut configuration (planned)
+- [Flowchart View](Parley-Flowchart-View) - Flowchart navigation and zoom
+- [Editing Dialogs](Parley-Editing-Dialogs) - Detailed editing guide
+- [Settings](Parley-Settings) - Keyboard shortcut configuration (planned)
 
 ---
 

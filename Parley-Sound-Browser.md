@@ -89,8 +89,8 @@ The mono-only filter (default ON) hides incompatible stereo files.
 
 ## See Also
 
-- [Properties Panel](Properties-Panel) - Node editing
-- [Settings](Settings) - Resource path configuration
+- [Properties Panel](Parley-Properties-Panel) - Node editing
+- [Settings](Parley-Settings) - Resource path configuration
 
 ---
 

@@ -233,9 +233,9 @@ Dynamic values require the journal cache to be populated:
 
 ## See Also
 
-- [Script Browser](Script-Browser) - Find and select scripts
-- [Properties Panel](Properties-Panel) - Where parameters are edited
-- [Plugin Development](Plugin-Development) - Create custom parameter sources
+- [Script Browser](Parley-Script-Browser) - Find and select scripts
+- [Properties Panel](Parley-Properties-Panel) - Where parameters are edited
+- [Plugin Development](Parley-Plugin-Development) - Create custom parameter sources
 
 ---
 

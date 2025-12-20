@@ -49,7 +49,7 @@ Customize appearance.
 
 <img src="images/SettingsUI_Themes.png" alt="Settings - Themes" width="60%">
 
-See [Themes](Themes) for available themes.
+See [Themes](Parley-Themes) for available themes.
 
 ---
 
@@ -118,8 +118,8 @@ See [Using Plugins](Using-Plugins) for details.
 
 ## See Also
 
-- [Getting Started](Getting-Started) - Initial configuration
-- [Themes](Themes) - Available themes
+- [Getting Started](Parley-Getting-Started) - Initial configuration
+- [Themes](Parley-Themes) - Available themes
 - [Troubleshooting](Troubleshooting) - Log analysis
 
 ---

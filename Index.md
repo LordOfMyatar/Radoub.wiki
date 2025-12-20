@@ -6,21 +6,21 @@ Alphabetical listing of all wiki pages.
 
 ## A-C
 
-- [Color-Coded NPCs](Color-Coded-NPCs) - Speaker visual customization
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker visual customization
 
 ## D-E
 
-- [Editing Dialogs](Editing-Dialogs) - Tree navigation, nodes, undo/redo
+- [Editing Dialogs](Parley-Editing-Dialogs) - Tree navigation, nodes, undo/redo
 
 ## F-G
 
-- [Flowchart View](Flowchart-View) - Visual flowchart plugin
-- [Getting Started](Getting-Started) - Installation and setup
+- [Flowchart View](Parley-Flowchart-View) - Visual flowchart plugin
+- [Getting Started](Parley-Getting-Started) - Installation and setup
 
 ## H-K
 
 - [Home](Home) - Wiki landing page
-- [Keyboard Shortcuts](Keyboard-Shortcuts) - Quick reference
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Quick reference
 
 ## L-P
 
@@ -31,8 +31,8 @@ Alphabetical listing of all wiki pages.
 - [Parley-Developer-Delete-Behavior](Parley-Developer-Delete-Behavior) - Delete and orphan handling
 - [Parley-Developer-Scrap-System](Parley-Developer-Scrap-System) - Scrap and restoration
 - [Parley-Developer-Testing](Parley-Developer-Testing) - Testing guide
-- [Plugin Development](Plugin-Development) - Create Python plugins
-- [Properties Panel](Properties-Panel) - Node details, scripts, sounds
+- [Plugin Development](Parley-Plugin-Development) - Create Python plugins
+- [Properties Panel](Parley-Properties-Panel) - Node details, scripts, sounds
 
 ## Q-S
 
@@ -44,14 +44,14 @@ Alphabetical listing of all wiki pages.
 - [Radoub-Formats-JRL](Radoub-Formats-JRL) - JRL format documentation
 - [Radoub-Formats-KEY](Radoub-Formats-KEY) - KEY format documentation
 - [Radoub-Formats-TLK](Radoub-Formats-TLK) - TLK format documentation
-- [Script Browser](Script-Browser) - Find scripts and parameters
-- [Script Parameters](Script-Parameters) - Parameter browser and caching
-- [Settings](Settings) - All configuration options
-- [Sound Browser](Sound-Browser) - Find and assign audio
+- [Script Browser](Parley-Script-Browser) - Find scripts and parameters
+- [Script Parameters](Parley-Script-Parameters) - Parameter browser and caching
+- [Settings](Parley-Settings) - All configuration options
+- [Sound Browser](Parley-Sound-Browser) - Find and assign audio
 
 ## T-Z
 
-- [Themes](Themes) - Available visual themes
+- [Themes](Parley-Themes) - Available visual themes
 - [Troubleshooting](Troubleshooting) - Common issues and solutions
 - [Using Plugins](Using-Plugins) - Install and manage plugins
 
@@ -61,21 +61,21 @@ Alphabetical listing of all wiki pages.
 
 ### Parley User Guide
 
-1. [Getting Started](Getting-Started)
-2. [Editing Dialogs](Editing-Dialogs)
-3. [Properties Panel](Properties-Panel)
-4. [Sound Browser](Sound-Browser)
-5. [Script Browser](Script-Browser)
+1. [Getting Started](Parley-Getting-Started)
+2. [Editing Dialogs](Parley-Editing-Dialogs)
+3. [Properties Panel](Parley-Properties-Panel)
+4. [Sound Browser](Parley-Sound-Browser)
+5. [Script Browser](Parley-Script-Browser)
 6. [Using Plugins](Using-Plugins)
-7. [Keyboard Shortcuts](Keyboard-Shortcuts)
-8. [Settings](Settings)
+7. [Keyboard Shortcuts](Parley-Keyboard-Shortcuts)
+8. [Settings](Parley-Settings)
 
 ### Parley Features
 
-- [Flowchart View](Flowchart-View)
-- [Color-Coded NPCs](Color-Coded-NPCs)
-- [Script Parameters](Script-Parameters)
-- [Themes](Themes)
+- [Flowchart View](Parley-Flowchart-View)
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs)
+- [Script Parameters](Parley-Script-Parameters)
+- [Themes](Parley-Themes)
 
 ### Manifest
 
@@ -84,7 +84,7 @@ Alphabetical listing of all wiki pages.
 ### For Developers
 
 **Plugin Development**
-- [Plugin Development](Plugin-Development)
+- [Plugin Development](Parley-Plugin-Development)
 
 **Parley Internals**
 - [Parley-Developer-Architecture](Parley-Developer-Architecture)

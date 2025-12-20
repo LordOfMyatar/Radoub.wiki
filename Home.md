@@ -16,7 +16,7 @@ A modern conversation editor for `.dlg` files.
 
 <img src="images/Parley.png" alt="Parley Main Window" width="60%">
 
-- [Getting Started](Getting-Started) - Installation and setup
+- [Getting Started](Parley-Getting-Started) - Installation and setup
 - [User Guide](#parley-user-guide) - Full documentation
 - [Troubleshooting](Troubleshooting) - Common issues
 
@@ -55,27 +55,27 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 
 | Page | Description |
 |------|-------------|
-| [Editing Dialogs](Editing-Dialogs) | Tree navigation, adding nodes, undo/redo |
-| [Properties Panel](Properties-Panel) | Node details, scripts, sounds |
-| [Sound Browser](Sound-Browser) | Find and assign audio |
-| [Script Browser](Script-Browser) | Find scripts and parameters |
+| [Editing Dialogs](Parley-Editing-Dialogs) | Tree navigation, adding nodes, undo/redo |
+| [Properties Panel](Parley-Properties-Panel) | Node details, scripts, sounds |
+| [Sound Browser](Parley-Sound-Browser) | Find and assign audio |
+| [Script Browser](Parley-Script-Browser) | Find scripts and parameters |
 | [Using Plugins](Using-Plugins) | Install and manage plugins |
-| [Keyboard Shortcuts](Keyboard-Shortcuts) | Quick reference |
-| [Settings](Settings) | All configuration options |
+| [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) | Quick reference |
+| [Settings](Parley-Settings) | All configuration options |
 
 ## Parley Features
 
 | Page | Description |
 |------|-------------|
-| [Flowchart View](Flowchart-View) | Visual flowchart (Windows only) |
-| [Color-Coded NPCs](Color-Coded-NPCs) | Speaker visual customization |
-| [Themes](Themes) | Available themes |
+| [Flowchart View](Parley-Flowchart-View) | Visual flowchart (Windows only) |
+| [Color-Coded NPCs](Parley-Color-Coded-NPCs) | Speaker visual customization |
+| [Themes](Parley-Themes) | Available themes |
 
 ## For Developers
 
 | Page | Description |
 |------|-------------|
-| [Plugin Development](Plugin-Development) | Create Python plugins |
+| [Plugin Development](Parley-Plugin-Development) | Create Python plugins |
 | [Parley-Developer-Architecture](Parley-Developer-Architecture) | Code organization and data flow |
 | [Parley-Developer-Testing](Parley-Developer-Testing) | Testing guide |
 | [Manifest-Developer-Architecture](Manifest-Developer-Architecture) | Manifest code architecture |

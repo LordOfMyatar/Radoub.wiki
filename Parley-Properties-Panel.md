@@ -16,7 +16,7 @@ Basic node properties:
 | Quest/Journal | Link to journal entries |
 | Sound | Voiceover audio file |
 
-**Sound field**: Click browse (`...`) to open [Sound Browser](Sound-Browser).
+**Sound field**: Click browse (`...`) to open [Sound Browser](Parley-Sound-Browser).
 
 ---
 
@@ -36,7 +36,7 @@ Controls when a dialog option appears:
 | Parameters | Script parameters (auto-trimmed) |
 
 **Buttons:**
-- **Browse**: Open [Script Browser](Script-Browser)
+- **Browse**: Open [Script Browser](Parley-Script-Browser)
 - **Suggest**: Show cached parameter suggestions
 - **Edit**: Open in external editor
 
@@ -51,7 +51,7 @@ Same fields and buttons as conditional scripts.
 - Auto-trim removes leading/trailing whitespace
 - Parameter browser shows available parameters from script
 - Cached suggestions based on script analysis
-- See [Settings](Settings) for parameter configuration
+- See [Settings](Parley-Settings) for parameter configuration
 
 ---
 
@@ -74,7 +74,7 @@ Customize per-speaker colors and shapes:
 | Owner (default NPC) | Orange square | No |
 | Named NPCs | Hash-assigned | Yes |
 
-Click speaker icon to customize. See [Color-Coded NPCs](Color-Coded-NPCs).
+Click speaker icon to customize. See [Color-Coded NPCs](Parley-Color-Coded-NPCs).
 
 ---
 
@@ -90,9 +90,9 @@ Holds deleted nodes for recovery:
 
 ## See Also
 
-- [Sound Browser](Sound-Browser) - Find audio files
-- [Script Browser](Script-Browser) - Find scripts
-- [Editing Dialogs](Editing-Dialogs) - Tree navigation
+- [Sound Browser](Parley-Sound-Browser) - Find audio files
+- [Script Browser](Parley-Script-Browser) - Find scripts
+- [Editing Dialogs](Parley-Editing-Dialogs) - Tree navigation
 
 ---
 
