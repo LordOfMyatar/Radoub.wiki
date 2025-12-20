@@ -14,6 +14,7 @@ Displays your dialog as a flowchart with:
 - Script indicators
 - Bidirectional selection sync
 - Multiple layout modes
+- Collapse/expand subtrees (v0.1.71+)
 
 ---
 
@@ -48,6 +49,24 @@ Your layout preference is saved and restored on next launch.
 ### Selection Sync
 
 Click a node in the flowchart to select it in the tree view (and vice versa).
+
+### Collapse/Expand (v0.1.71+)
+
+Manage visual complexity by collapsing subtrees:
+
+| Control | Action |
+|---------|--------|
+| **Double-click node** | Toggle collapse/expand for that subtree |
+| **📁 Collapse All** button | Collapse all nodes with children |
+| **📂 Expand All** button | Expand all collapsed nodes |
+
+Collapsed nodes show a child count indicator:
+- **▶ 5** = 5 hidden children (collapsed)
+- **▼ 5** = 5 visible children (expanded)
+
+The status bar shows hidden node count: "12 nodes shown (8 hidden)"
+
+Collapse state syncs with TreeView - collapsing in flowchart collapses in tree.
 
 ### Zoom Controls
 
@@ -128,12 +147,15 @@ Exports as SVG vector format. Uses hierarchical tree layout with subtree width b
 | **-** | Zoom out |
 | **Reset** | Reset to 100% zoom |
 | **Fit** | Fit to window |
+| **📁 Collapse All** | Collapse all subtrees |
+| **📂 Expand All** | Expand all subtrees |
 
 ---
 
 ## Known Limitations
 
 - **SVG Layout**: SVG export uses hierarchical tree layout which may differ slightly from the Sugiyama layout shown in the viewer
+- **Manual Repositioning**: Nodes cannot be manually repositioned; layout is automatic (Sugiyama algorithm)
 
 ---
 
@@ -141,7 +163,7 @@ Exports as SVG vector format. Uses hierarchical tree layout with subtree width b
 
 ### Flowchart Not Updating
 
-If the flowchart doesn't update after editing:
+The flowchart now auto-updates when nodes are added, deleted, or moved (v0.1.71+). If issues persist:
 1. Close and reopen the flowchart (F5)
 2. Or switch layout modes to force refresh
 
@@ -163,5 +185,7 @@ Selection sync should work automatically. If a node seems not selected, try clic
 - [Settings](Settings) - UI preferences
 
 ---
+
+*Page freshness: 2025-12-20*
 
 [Home](Home) | [Index](Index)
