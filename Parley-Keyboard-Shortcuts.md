@@ -54,6 +54,7 @@ Quick reference for all keyboard shortcuts.
 | Shortcut | Action |
 |----------|--------|
 | `F5` | Open Flowchart (⚠️ [#339](https://github.com/LordOfMyatar/Radoub/issues/339)) |
+| `F6` | Open Conversation Simulator |
 | `Ctrl+Mouse Wheel` | Zoom flowchart in/out |
 | `Ctrl++`/`Ctrl+-` | Zoom flowchart in/out |
 | `Ctrl+0` | Reset flowchart zoom |
@@ -73,6 +74,7 @@ Quick reference for all keyboard shortcuts.
 
 ## See Also
 
+- [Conversation Simulator](Parley-Conversation-Simulator) - Test dialogs with TTS
 - [Flowchart View](Parley-Flowchart-View) - Flowchart navigation and zoom
 - [Editing Dialogs](Parley-Editing-Dialogs) - Detailed editing guide
 - [Settings](Parley-Settings) - Keyboard shortcut configuration (planned)
@@ -80,3 +82,7 @@ Quick reference for all keyboard shortcuts.
 ---
 
 [Home](Home) | [Index](Index)
+
+---
+
+*Page freshness: 2025-12-21*

@@ -148,6 +148,31 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | **PluginPanelManager** | Panel registration and lifecycle |
 | **PluginUIService** | UI operations for plugins |
 
+### Conversation Simulator
+
+| Service | Purpose |
+|---------|---------|
+| **ConversationSimulatorViewModel** | Manages dialog walker state and coverage tracking |
+| **ConversationManager** | Low-level dialog traversal logic |
+| **CoverageTracker** | Persists visited node tracking per dialog file |
+
+### Text-to-Speech (v0.1.80+)
+
+| Service | Purpose |
+|---------|---------|
+| **ITtsService** | Platform-agnostic TTS interface |
+| **WindowsTtsService** | Windows TTS via System.Speech.Synthesis |
+| **EspeakTtsService** | Linux TTS via espeak-ng command |
+| **MacOsSayTtsService** | macOS TTS via `say` command |
+| **TtsServiceFactory** | Creates platform-appropriate TTS service |
+
+**ITtsService Interface**:
+- `Speak(text, voiceName, rate)` - Speak text with optional voice and rate
+- `Stop()` - Cancel current speech
+- `SpeakCompleted` event - Fired when speech finishes
+- `IsSpeaking`, `IsAvailable` - Status properties
+- `GetVoiceNames()` - Available system voices
+
 ### Supporting Services
 
 | Service | Purpose |
@@ -522,4 +547,4 @@ graph LR
 
 ---
 
-*Page freshness: 2025-12-20*
+*Page freshness: 2025-12-21*

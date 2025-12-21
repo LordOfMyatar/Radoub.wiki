@@ -19,6 +19,7 @@
 - [Settings](Parley-Settings)
 
 **Features**
+- [Conversation Simulator](Parley-Conversation-Simulator)
 - [Flowchart View](Parley-Flowchart-View)
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs)
 - [Script Parameters](Parley-Script-Parameters)

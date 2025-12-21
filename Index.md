@@ -7,6 +7,7 @@ Alphabetical listing of all wiki pages.
 ## A-C
 
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker visual customization
+- [Conversation Simulator](Parley-Conversation-Simulator) - Test dialogs with TTS
 
 ## D-E
 
@@ -72,6 +73,7 @@ Alphabetical listing of all wiki pages.
 
 ### Parley Features
 
+- [Conversation Simulator](Parley-Conversation-Simulator)
 - [Flowchart View](Parley-Flowchart-View)
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs)
 - [Script Parameters](Parley-Script-Parameters)
