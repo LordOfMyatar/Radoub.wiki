@@ -160,6 +160,31 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | **ConversationManager** | Low-level dialog traversal logic |
 | **CoverageTracker** | Persists visited node tracking per dialog file |
 
+```mermaid
+sequenceDiagram
+    participant UI as SimulatorWindow
+    participant VM as ConversationSimulatorViewModel
+    participant TTS as ITtsService
+    participant CM as ConversationManager
+
+    UI->>VM: SelectReply(index)
+    VM->>VM: Record coverage
+    alt AutoSpeak enabled
+        VM->>TTS: Speak(PC reply)
+        TTS-->>VM: SpeakCompleted
+    end
+    VM->>CM: GetNextEntry(reply)
+    CM-->>VM: Next NPC entry
+    VM->>VM: Update NpcText, Replies
+    alt AutoSpeak enabled
+        VM->>TTS: Speak(NPC text)
+        TTS-->>VM: SpeakCompleted
+        alt AutoAdvance + single reply
+            VM->>VM: SelectReply(0)
+        end
+    end
+```
+
 ### Text-to-Speech (v0.1.80+)
 
 | Service | Purpose |
@@ -169,6 +194,22 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | **EspeakTtsService** | Linux TTS via espeak-ng command |
 | **MacOsSayTtsService** | macOS TTS via `say` command |
 | **TtsServiceFactory** | Creates platform-appropriate TTS service |
+
+```mermaid
+graph TD
+    F[TtsServiceFactory] --> |Windows| W[WindowsTtsService]
+    F --> |macOS| M{say available?}
+    M --> |Yes| S[MacOsSayTtsService]
+    M --> |No| E1[EspeakTtsService]
+    F --> |Linux| E2[EspeakTtsService]
+    F --> |Other| N[NullTtsService]
+
+    W --> I[ITtsService]
+    S --> I
+    E1 --> I
+    E2 --> I
+    N --> I
+```
 
 **ITtsService Interface**:
 - `Speak(text, voiceName, rate)` - Speak text with optional voice and rate
