@@ -1,6 +1,6 @@
 # Parley Developer: Scrap System
 
-Scrap storage for deleted nodes.
+Scrap storage for deleted nodes with batch tracking for subtree restoration.
 
 ---
 
@@ -8,6 +8,7 @@ Scrap storage for deleted nodes.
 
 - [Overview](#overview)
 - [Scrap Storage](#scrap-storage)
+- [Batch Tracking](#batch-tracking)
 - [Deletion Process](#deletion-process)
 - [ScrapManager API](#scrapmanager-api)
 - [Restoration Process](#restoration-process)
@@ -36,17 +37,18 @@ Complex dialog trees have non-obvious dependencies. The scrap system gives users
 
 ### Design Philosophy
 
-Scrap is stored in user preferences (`~/Parley/scrap.json`), not in `.dlg` files.
+Scrap is stored in user preferences (`~/Radoub/Parley/Cache/scrap.json`), not in `.dlg` files.
 
 **Benefits**:
 - Aurora-compatible - .dlg files remain clean
 - Per-file scrap - Each dialog has own entries
 - Persistent - Survives app restarts
 - Metadata - Stores hierarchy info
+- Batch tracking - Subtrees restore together
 
 ### Storage Format
 
-**Location**: `~/Parley/scrap.json`
+**Location**: `~/Radoub/Parley/Cache/scrap.json`
 
 ```json
 {
@@ -62,11 +64,40 @@ Scrap is stored in user preferences (`~/Parley/scrap.json`), not in `.dlg` files
       "originalIndex": 3,
       "nestingLevel": 2,
       "parentNodeText": "[Owner] \"Greetings!\"",
-      "serializedNode": "{...full DialogNode JSON...}"
+      "serializedNode": "{...full DialogNode JSON...}",
+      "deletionBatchId": "batch-guid-here",
+      "parentEntryId": null,
+      "childCount": 2,
+      "isBatchRoot": true
     }
   ]
 }
 ```
+
+---
+
+## Batch Tracking
+
+When deleting a node with children, all nodes are stored with a shared `DeletionBatchId`. This enables:
+
+1. **Unified display**: Only batch roots shown in UI (child count displayed as `[+N]`)
+2. **Subtree restoration**: Restoring batch root restores entire subtree
+3. **Orphan consolidation**: Link-orphaned nodes added to same batch
+
+### Batch Fields
+
+| Field | Description |
+|-------|-------------|
+| `deletionBatchId` | Groups nodes deleted together |
+| `parentEntryId` | Links to parent within batch (null for root) |
+| `childCount` | Number of descendants in batch |
+| `isBatchRoot` | True for the root of the deletion batch |
+
+### UI Behavior
+
+- **Visible entries**: Only `IsBatchRoot == true` entries shown
+- **Child indicator**: `[+N]` suffix shows descendant count
+- **Restore**: Clicking restore on batch root restores entire subtree
 
 ---
 
@@ -112,16 +143,35 @@ private void CollectNodeAndChildren(DialogNode node, List<DialogNode> collected,
 ```csharp
 public class ScrapManager
 {
-    // Add nodes to scrap
-    public void AddToScrap(string filePath, List<DialogNode> nodes,
+    // Add nodes to scrap (returns batchId for chaining)
+    public string AddToScrap(string filePath, List<DialogNode> nodes,
         string operation = "deleted",
-        Dictionary<DialogNode, (int level, DialogNode? parent)>? hierarchyInfo = null);
+        Dictionary<DialogNode, (int level, DialogNode? parent)>? hierarchyInfo = null,
+        string? existingBatchId = null);
+
+    // Retrieve entry metadata
+    public ScrapEntry? GetEntryById(string entryId);
 
     // Retrieve node without removing
     public DialogNode? GetNodeFromScrap(string entryId);
 
+    // Restore single node
+    public RestoreResult RestoreFromScrap(string entryId, Dialog dialog,
+        TreeViewSafeNode? selectedParent, IndexManager indexManager);
+
+    // Restore entire batch (subtree)
+    public RestoreResult RestoreBatchFromScrap(string entryId, Dialog dialog,
+        TreeViewSafeNode? selectedParent, IndexManager indexManager);
+
     // Remove after successful restoration
     public void RemoveFromScrap(string entryId);
+
+    // Remove entire batch
+    public void RemoveBatchFromScrap(string batchId);
+
+    // Batch helpers
+    public List<ScrapEntry> GetBatchEntries(string batchId);
+    public ScrapEntry? GetBatchRoot(string batchId);
 
     // Clear all scrap for file
     public void ClearScrapForFile(string filePath);
@@ -129,10 +179,7 @@ public class ScrapManager
     // Clear all scrap
     public void ClearAllScrap();
 
-    // Get count for file
-    public int GetScrapCount(string filePath);
-
-    // Get entries for file
+    // Get entries for file (filtered to batch roots only)
     public List<ScrapEntry> GetScrapForFile(string filePath);
 
     // Events
@@ -206,4 +253,4 @@ Node only removed from scrap AFTER successful restoration:
 
 ---
 
-*Page freshness: 2025-12-15*
+*Page freshness: 2025-12-20*
