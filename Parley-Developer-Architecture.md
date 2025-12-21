@@ -9,7 +9,11 @@ Code organization and data flow paths for Parley's core operations.
 - [Architecture Overview](#architecture-overview)
 - [Parsers and Writers](#parsers-and-writers)
 - [Services and Managers](#services-and-managers)
+  - [Conversation Simulator](#conversation-simulator)
+  - [Text-to-Speech](#text-to-speech-v0180)
 - [TreeView Models](#treeview-models)
+  - [View Synchronization](#view-synchronization)
+  - [TreeView Node Models](#treeview-node-models)
 - [ViewModels and UI](#viewmodels-and-ui)
 - [Data Flow: Write Path](#data-flow-write-path)
 - [Data Flow: Read Path](#data-flow-read-path)
@@ -208,19 +212,7 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 - Returns `DropValidationResult` with IsValid, ErrorMessage, InsertIndex
 - Works with `NodeOperationsManager.MoveNodeToPosition()` for execution
 
-
-| Service | Purpose |
-|---------|---------|
-| **SettingsService** | Application settings persistence |
-| **UnifiedLogger** | Session-based logging with path sanitization |
-| **ThemeManager** | Theme loading and application |
-| **GameResourceService** | NWN resource resolution |
-| **ScriptService** | Script file lookup and caching |
-| **SoundService** / **AudioService** | Sound playback |
-
----
-
-## TreeView Models
+### TreeView Node Models
 
 | Model | Purpose |
 |-------|---------|
