@@ -40,6 +40,45 @@ Smaller framework-dependent versions are available if you have .NET 9 installed.
 
 ---
 
+## Command-Line Arguments
+
+Manifest supports command-line arguments for automation and cross-tool integration.
+
+### Usage
+
+```
+Manifest [options] [file.jrl]
+```
+
+### Options
+
+| Argument | Description |
+|----------|-------------|
+| `-f, --file <path>` | Path to JRL file to open |
+| `-q, --quest <tag>` | Quest category tag to navigate to after opening |
+| `-e, --entry <id>` | Entry ID to select (requires `--quest`) |
+| `-h, --help` | Show help and exit |
+
+### Examples
+
+```bash
+# Open a journal file
+Manifest module.jrl
+Manifest --file module.jrl
+
+# Open and navigate to a specific quest
+Manifest module.jrl --quest my_quest
+
+# Open, navigate to quest, and select entry 100
+Manifest module.jrl -q my_quest -e 100
+```
+
+### Cross-Tool Integration
+
+Parley uses these arguments for its "Open in Manifest" feature, allowing you to jump directly from a dialog's journal reference to the exact quest entry in Manifest.
+
+---
+
 ## User Interface
 
 ### Main Window
@@ -77,13 +116,15 @@ Shows:
 
 Categories are quest groupings shown in the player's journal.
 
-**Category Properties:**
+**Category Properties** (in panel order):
+
 | Field | Description |
 |-------|-------------|
+| Name | Display name in journal (most important, shown first) |
 | Tag | Unique identifier (used in scripts) |
-| Name | Display name in journal |
-| Priority | Sort order (Highest to Lowest) |
-| XP | Experience points awarded |
+| Priority / XP | Sort order and experience points (side-by-side) |
+| StrRef | TLK string reference (read-only, de-emphasized) |
+| Language | View name in different languages |
 | Comment | Designer notes (not shown in-game) |
 
 **Add Category** (`Ctrl+Shift+N`):
@@ -94,12 +135,14 @@ Categories are quest groupings shown in the player's journal.
 
 Entries are individual journal updates within a category.
 
-**Entry Properties:**
+**Entry Properties** (in panel order):
+
 | Field | Description |
 |-------|-------------|
-| ID | Numeric identifier (scripts use this) |
-| Text | Journal entry text shown to player |
-| End | Marks entry as quest completion |
+| Text | Journal entry text shown to player (largest field, 200px height) |
+| ID / End | Numeric identifier and completion flag (side-by-side) |
+| StrRef | TLK string reference (read-only, de-emphasized) |
+| Language | View text in different languages |
 
 **Add Entry** (`Ctrl+E`):
 - Adds entry to selected category
