@@ -15,7 +15,6 @@ EDITING RULES:
 - [The Story](#the-story)
 - [The Saga Continues (12-12-2025)](#the-saga-continues-12-12-2025)
 
-The Saga Continues (12-12-2025)
 ---
 
 ## The Story
@@ -63,7 +62,6 @@ This part took longer than I thought it would. And right now, as I'm about to to
 
 ### Claude Token
 
-
 I ended up being one of the users that the Claude.AI developers had to throttle. I quickly ran out of free tier and opted to get the Pro update. Well, Claude.AI started throttling that also. I got really good at remembering to type 'Hello' to claude from my cell phone about 3 hours before I was off shift. That way I could work for an hour and use up the credits, then cook dinner for the family, and restart again. I could get two Claude sessions after work that day. Plus I was working on this before work. So I got about three sessions in on a weekday and four on the weekends
 
 Yes, I am the reason they put weekly limits on claude. And yes, I spent my allowance going to the next upgrade. I thought hard about that one. I really didn't want to justify it. But I also wanted to get this out and built in a way I could use. I haven't touched my module since spring because of all the side quests. I did get side tracked converting the original bioware documentation to markdown. I also wanted that in dark mode and it's easier for Claude to read.
@@ -71,7 +69,6 @@ Yes, I am the reason they put weekly limits on claude. And yes, I spent my allow
 All-in-all this has been a fun project and has kept me from watching to much U.S. based political news.
 
 ### Scope Creep
-
 
 To be frank, the speed that this went from zero to alpha is freakishly fast. Especially given that this is done outside of work and I still have to 'Adult. But I got some ideas to do other things. Some of those things are now early plans.
 
