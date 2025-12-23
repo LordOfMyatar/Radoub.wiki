@@ -21,6 +21,7 @@ Alphabetical listing of all wiki pages.
 ## H-K
 
 - [Home](Home) - Wiki landing page
+- [How to Capture Logs](How-to-Capture-Logs) - Finding and attaching log files
 - [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Quick reference
 
 ## L-P
@@ -49,6 +50,7 @@ Alphabetical listing of all wiki pages.
 - [Script Parameters](Parley-Script-Parameters) - Parameter browser and caching
 - [Settings](Parley-Settings) - All configuration options
 - [Sound Browser](Parley-Sound-Browser) - Find and assign audio
+- [Support Scope](Support-Scope) - Platform support and issue reporting
 
 ## T-Z
 
@@ -111,6 +113,8 @@ Alphabetical listing of all wiki pages.
 ### Help
 
 - [Troubleshooting](Troubleshooting)
+- [Support Scope](Support-Scope)
+- [How to Capture Logs](How-to-Capture-Logs)
 
 ---
 

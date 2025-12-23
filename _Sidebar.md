@@ -27,6 +27,8 @@
 
 **Help**
 - [Troubleshooting](Troubleshooting)
+- [Support Scope](Support-Scope)
+- [How to Capture Logs](How-to-Capture-Logs)
 
 ---
 

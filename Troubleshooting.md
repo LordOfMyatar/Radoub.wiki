@@ -14,18 +14,7 @@ For the current list of known issues and bugs, see:
 
 ## Reporting Issues
 
-<img src="images/Menu_ExportLogs.png" alt="Export Logs Menu" width="60%">
-
-1. **Enable Debug Logging**: Settings → Logging → Set to DEBUG
-2. **Reproduce the issue**
-3. **Export logs**: File → Export Logs
-4. **Report**: [GitHub Issues](https://github.com/LordOfMyatar/Radoub/issues)
-
-Include:
-- Steps to reproduce
-- Screenshots if applicable
-- Log files
-- Platform (Windows/Linux/macOS)
+See [Support Scope](Support-Scope) for how to report issues and [How to Capture Logs](How-to-Capture-Logs) for log file locations.
 
 ---
 
@@ -79,14 +68,6 @@ The Flowchart View plugin currently only works on Windows. A native cross-platfo
 
 ## Performance Issues
 
-### Slow Tree Operations
-
-Large dialogs (30+ nodes) may lag during operations.
-
-**Workarounds**:
-- Collapse unused branches
-- Split very large dialogs
-
 ### Slow Sound/Script Browser
 
 BIF scanning is slow on large installs.
@@ -122,9 +103,6 @@ This warning appears because our applications are not yet code-signed. Code sign
 
 ### Linux
 
-- **Missing libraries**: Install `libice6`, `libsm6`, `libx11-6`
-- **Flowchart plugin**: Not supported (use upcoming native version)
-
 #### Sound Files Not Playing
 
 **Symptoms**: Sound preview in Sound Browser doesn't play audio, or BIF sounds show "play" animation but produce no sound. HAK sounds may work while BIF sounds fail. Log shows: `can't play WAVE-file format 0x0011 which is not PCM or FLOAT encoded`
@@ -152,13 +130,7 @@ Restart Parley after installation. Check logs for `LinuxAudioPlayer: Using ffpla
 
 ## Log Locations
 
-| Platform | Path |
-|----------|------|
-| Windows | `%USERPROFILE%\Parley\Logs\` |
-| Linux | `~/Parley/Logs/` |
-| macOS | `~/Parley/Logs/` |
-
-Logs organized by session: `Session_YYYYMMDD_HHMMSS/`
+See [How to Capture Logs](How-to-Capture-Logs) for log file locations and how to export them.
 
 ---
 
