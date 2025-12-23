@@ -13,9 +13,9 @@ EDITING RULES:
 ## Table of Contents
 
 - [The Story](#the-story)
-- [The Saga Continues 2025-12-12](The-Saga-Continues-(12-12-2025))
+- [The Saga Continues (12-12-2025)](#the-saga-continues-12-12-2025)
 
-
+The Saga Continues (12-12-2025)
 ---
 
 ## The Story
