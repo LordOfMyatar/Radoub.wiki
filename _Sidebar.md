@@ -23,7 +23,6 @@
 - [Flowchart View](Parley-Flowchart-View)
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs)
 - [Script Parameters](Parley-Script-Parameters)
-- [Spell Check](Parley-Spell-Check)
 - [Themes](Parley-Themes)
 
 **Help**
@@ -36,6 +35,12 @@
 ### Manifest
 
 - [Manifest](Manifest) - Journal Editor
+
+---
+
+### Shared Features
+
+- [Spell Check](Spell-Check) - Dictionary-based spell checking
 
 ---
 

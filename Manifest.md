@@ -185,6 +185,21 @@ When a category name or entry text has a StrRef:
 
 ---
 
+## Spell Check
+
+Manifest includes spell checking for journal text fields.
+
+**Checked fields:**
+- Category Name
+- Category Comment
+- Entry Text
+
+Enable or disable in **Edit > Preferences**.
+
+For full spell check documentation, see [Spell Check](Spell-Check).
+
+---
+
 ## Themes
 
 Manifest supports the same theme system as Parley.
