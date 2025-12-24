@@ -1,5 +1,7 @@
 # Spell Check
 
+*Not that kind of spell – we're checking your spelling, not your Fireballs!*
+
 Radoub tools include built-in spell checking for text fields.
 
 ---
