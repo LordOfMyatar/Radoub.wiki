@@ -19,9 +19,8 @@ The browser searches these locations:
 | Source | Icon | Description |
 |--------|------|-------------|
 | Module | (none) | `.nss` files in dialog directory |
+| HAK | 📦 | Scripts from HAK/ERF archives |
 | Built-in | 🎮 | Base game scripts from BIF archives |
-
-**Not currently searched:** HAK/ERF files. Scripts in HAK files must be extracted or referenced by name.
 
 ### Module Scripts
 
@@ -29,12 +28,20 @@ The browser searches these locations:
 - Finds all `.nss` files recursively
 - Can override location with browse button
 
+### HAK Scripts
+
+- Toggle with "📦 Show HAK" checkbox
+- Scans for HAK files in: dialog directory, override path, NWN user hak folder
+- Source shown as "HAK: filename.hak"
+- Full source preview available (extracts `.nss` from archives)
+- HAK metadata is cached for fast repeated access
+
 ### Built-in Scripts
 
-- Toggle with "Show built-in" checkbox
+- Toggle with "🎮 Show built-in" checkbox
 - Requires game path configured in Settings
 - Source shown as "BIF: filename"
-- No source preview (compiled `.ncs` only)
+- Full source preview available (NWN:EE includes `.nss` source files)
 
 ---
 
@@ -58,9 +65,10 @@ Shows scripts found in search location:
 | Icon | Meaning |
 |------|---------|
 | (none) | Module script (`.nss` available) |
+| 📦 | HAK script (from ERF/HAK archive) |
 | 🎮 | Built-in game script (from BIF) |
 
-Module scripts appear first, then built-in (alphabetically sorted).
+Scripts are sorted by priority: module first, then HAK, then built-in (alphabetically within each).
 
 ---
 
@@ -72,9 +80,9 @@ Right panel shows script source:
 - Parameter declarations visible
 - Read-only view
 
-**Built-in scripts:** No source available (compiled). Shows placeholder message with link to NWN Lexicon.
+**HAK scripts:** Source extracted directly from archive.
 
-**No source available?** Base game scripts are compiled (`.ncs`). Use [nwnnsscomp](https://github.com/niv/neverwinter.nim) to decompile.
+**Built-in scripts:** Source extracted from game BIF files (NWN:EE includes `.nss` source).
 
 ---
 
@@ -117,7 +125,7 @@ Parley caches parameter information:
 
 Click **Edit Script** to open in your configured editor.
 
-- Only available for module scripts (not built-in)
+- Only available for module scripts (not HAK or built-in)
 - Configure editor path in **Settings → Resource Paths → External Editor**
 
 ---
@@ -130,3 +138,5 @@ Click **Edit Script** to open in your configured editor.
 ---
 
 [Home](Home) | [Index](Index)
+
+*Page freshness: 2025-12-23*
