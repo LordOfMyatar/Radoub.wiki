@@ -44,6 +44,19 @@ Customize appearance.
 | Font Family | Override theme default |
 | Scrollbar Behavior | Always visible / Auto-hide |
 | NPC Speaker Coloring | Enable/disable color coding |
+| Spell Check | Enable/disable spell checking |
+
+### Spell Check
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Enable spell checking | On | Underlines misspelled words in Text and Comments fields |
+
+Right-click misspelled words for suggestions, ignore, or add to dictionary.
+
+**Note**: Currently English (US) only. Additional languages planned for future release.
+
+See [Spell Check](Parley-Spell-Check) for full documentation.
 
 ### Themes
 
@@ -119,6 +132,7 @@ See [Using Plugins](Using-Plugins) for details.
 ## See Also
 
 - [Getting Started](Parley-Getting-Started) - Initial configuration
+- [Spell Check](Parley-Spell-Check) - Dictionary and custom words
 - [Themes](Parley-Themes) - Available themes
 - [Troubleshooting](Troubleshooting) - Log analysis
 

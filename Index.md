@@ -50,6 +50,7 @@ Alphabetical listing of all wiki pages.
 - [Script Parameters](Parley-Script-Parameters) - Parameter browser and caching
 - [Settings](Parley-Settings) - All configuration options
 - [Sound Browser](Parley-Sound-Browser) - Find and assign audio
+- [Spell Check](Parley-Spell-Check) - Dictionary-based spell checking
 - [Support Scope](Support-Scope) - Platform support and issue reporting
 
 ## T-Z
@@ -79,6 +80,7 @@ Alphabetical listing of all wiki pages.
 - [Flowchart View](Parley-Flowchart-View)
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs)
 - [Script Parameters](Parley-Script-Parameters)
+- [Spell Check](Parley-Spell-Check)
 - [Themes](Parley-Themes)
 
 ### Manifest

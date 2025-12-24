@@ -102,6 +102,7 @@ Select **ROOT** node for conversation-wide properties:
 ## See Also
 
 - [Properties Panel](Parley-Properties-Panel) - Edit node details
+- [Spell Check](Parley-Spell-Check) - Catch typos as you type
 - [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Full shortcut list
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker visuals
 
