@@ -23,6 +23,7 @@ Code organization and data flow paths for Parley's core operations.
 - [Data Flow: Undo/Redo](#data-flow-undoredo)
 - [Plugin System](#plugin-system)
 - [Flowchart System](#flowchart-system)
+- [MainWindow Organization](#mainwindow-organization-v0191)
 - [Usage Guidelines](#usage-guidelines)
 
 ---
@@ -277,10 +278,34 @@ graph TD
 - Handles undo/redo state
 
 **MainWindow.axaml.cs**: UI event handling
-- Keyboard shortcuts
-- Menu actions
-- Panel management
-- Service coordination
+- Uses container classes for organized service access
+- Keyboard shortcuts, menu actions, panel management
+
+### MainWindow Organization (v0.1.91+)
+
+MainWindow dependencies are organized into two container classes:
+
+**MainWindowServices** (`Views/Helpers/MainWindowServices.cs`):
+| Category | Services |
+|----------|----------|
+| Core | Audio, Creature |
+| Plugin | Plugin, PluginPanel |
+| Property | PropertyPopulator, PropertyAutoSave, ParameterUI |
+| UI | NodeCreation, ResourceBrowser, KeyboardShortcuts |
+| Window | DebugLogging, WindowPersistence, PluginSelectionSync |
+| Other | DragDrop, Dialog |
+
+**MainWindowControllers** (`Views/Helpers/MainWindowControllers.cs`):
+| Controller | Purpose |
+|------------|---------|
+| Flowchart | Flowchart layout, export, sync |
+| TreeView | TreeView UI interactions |
+| ScriptBrowser | Script browsing UI |
+| Quest | Quest/journal UI |
+| FileMenu | File operations |
+| EditMenu | Edit operations |
+
+Access pattern: `_services.Audio.Play()`, `_controllers.Flowchart.OpenFloatingFlowchart()`
 
 ---
 
@@ -580,4 +605,4 @@ graph LR
 
 ---
 
-*Page freshness: 2025-12-21*
+*Page freshness: 2025-12-24*
