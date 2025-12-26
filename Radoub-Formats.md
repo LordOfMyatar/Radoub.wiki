@@ -9,7 +9,7 @@ Shared Aurora Engine file format parsing library for the Radoub toolset.
 Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
 
 **Status**: Stable
-**Tests**: 208 tests across 11 test files
+**Tests**: 240 tests across 14 test files
 **Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
 
 ---
@@ -27,6 +27,8 @@ Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used b
 | [JRL](Radoub-Formats-JRL) | .jrl | Journal (GFF-based, high-level API) | Yes | Yes |
 | UTI | .uti | Item Blueprint (GFF-based, high-level API) | Yes | Yes |
 | UTC | .utc | Creature Blueprint (GFF-based, high-level API) | Yes | Yes |
+| UTM | .utm | Store/Merchant Blueprint (GFF-based) | Yes | Yes |
+| BIC | .bic | Player Character (extends UTC with player fields) | Yes | Yes |
 
 ---
 
@@ -45,7 +47,9 @@ Radoub.Formats/
 ├── Tlk/           # TLK string table reader
 ├── TwoDA/         # 2DA data table reader
 ├── Utc/           # UTC creature blueprint reader/writer
-└── Uti/           # UTI item blueprint reader/writer
+├── Uti/           # UTI item blueprint reader/writer
+├── Utm/           # UTM store/merchant blueprint reader/writer
+└── Bic/           # BIC player character reader/writer (extends UTC)
 ```
 
 ### Design Patterns
@@ -237,6 +241,8 @@ Common resource type constants are defined in `ResourceTypes`:
 | `Ncs` | 2010 | .ncs | Compiled script |
 | `TwoDA` | 2017 | .2da | Data table |
 | `Tlk` | 2018 | .tlk | Talk table |
+| `Utm` | 2030 | .utm | Store/Merchant |
+| `Bic` | 2042 | .bic | Player Character |
 
 See [ResourceTypes.cs](https://github.com/LordOfMyatar/Radoub/blob/main/Radoub.Formats/Radoub.Formats/Common/ResourceTypes.cs) for full list.
 
@@ -312,4 +318,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2025-12-25*
+*Page freshness: 2025-12-26*
