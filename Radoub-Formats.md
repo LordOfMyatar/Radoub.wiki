@@ -9,7 +9,7 @@ Shared Aurora Engine file format parsing library for the Radoub toolset.
 Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
 
 **Status**: Stable
-**Tests**: 147 tests across 9 test files
+**Tests**: 208 tests across 11 test files
 **Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
 
 ---
@@ -25,6 +25,8 @@ Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used b
 | [TLK](Radoub-Formats-TLK) | .tlk | Talk Table (string localization) | Yes | No |
 | [2DA](Radoub-Formats-2DA) | .2da | Two-Dimensional Array (data tables) | Yes | No |
 | [JRL](Radoub-Formats-JRL) | .jrl | Journal (GFF-based, high-level API) | Yes | Yes |
+| UTI | .uti | Item Blueprint (GFF-based, high-level API) | Yes | Yes |
+| UTC | .utc | Creature Blueprint (GFF-based, high-level API) | Yes | Yes |
 
 ---
 
@@ -41,7 +43,9 @@ Radoub.Formats/
 ├── Resolver/      # GameResourceResolver (NWN search order)
 ├── Settings/      # Configuration, path detection
 ├── Tlk/           # TLK string table reader
-└── TwoDA/         # 2DA data table reader
+├── TwoDA/         # 2DA data table reader
+├── Utc/           # UTC creature blueprint reader/writer
+└── Uti/           # UTI item blueprint reader/writer
 ```
 
 ### Design Patterns
@@ -164,6 +168,59 @@ if (entry?.HasSound == true)
 }
 ```
 
+### Reading a UTC (Creature) File
+
+```csharp
+using Radoub.Formats.Utc;
+
+var utc = UtcReader.Read("nw_bandit001.utc");
+
+// Identity
+string name = utc.FirstName.GetDefault();
+string tag = utc.Tag;
+
+// Stats
+byte strength = utc.Str;
+short hp = utc.HitPoints;
+
+// Classes
+foreach (var cls in utc.ClassList)
+{
+    Console.WriteLine($"Class {cls.Class} Level {cls.ClassLevel}");
+}
+
+// Equipment
+foreach (var item in utc.EquipItemList)
+{
+    string slot = EquipmentSlots.GetSlotName(item.Slot);
+    Console.WriteLine($"{slot}: {item.EquipRes}");
+}
+
+// Round-trip
+byte[] buffer = UtcWriter.Write(utc);
+```
+
+### Reading a UTI (Item) File
+
+```csharp
+using Radoub.Formats.Uti;
+
+var uti = UtiReader.Read("nw_wswls001.uti");
+
+// Basic info
+string name = uti.LocalizedName.GetDefault();
+int baseItem = uti.BaseItem;  // Index into baseitems.2da
+
+// Properties (enchantments)
+foreach (var prop in uti.Properties)
+{
+    Console.WriteLine($"Property {prop.PropertyName} +{prop.CostValue}");
+}
+
+// Round-trip
+byte[] buffer = UtiWriter.Write(uti);
+```
+
 ---
 
 ## Resource Types
@@ -255,4 +312,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2025-12-15*
+*Page freshness: 2025-12-25*
