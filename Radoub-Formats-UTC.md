@@ -1,0 +1,351 @@
+# UTC Format
+
+UTC files store creature blueprints using the GFF format with a high-level API.
+
+---
+
+## Overview
+
+UTC (Universal Template Creature) files define creature templates for NWN modules. While UTC is technically a GFF file, Radoub.Formats provides a high-level API specifically for creature data, making it easier to work with stats, classes, inventory, and scripts.
+
+UTC is the base format for both NPC creatures and player characters (BIC files extend UTC).
+
+---
+
+## Structure
+
+```mermaid
+flowchart TB
+    UTC[UTC File] --> Identity[Identity]
+    UTC --> Stats[Stats & Combat]
+    UTC --> Lists[Lists]
+    UTC --> Scripts[Scripts]
+    Identity --> Names[First/Last Name, Tag]
+    Identity --> Appearance[Race, Gender, Appearance]
+    Stats --> Abilities[Str/Dex/Con/Int/Wis/Cha]
+    Stats --> HP[Hit Points]
+    Stats --> Combat[AC, CR, Saves]
+    Lists --> Classes[ClassList]
+    Lists --> Feats[FeatList]
+    Lists --> Skills[SkillList]
+    Lists --> Items[ItemList, EquipItemList]
+    Scripts --> S1[OnSpawn, OnDeath, etc.]
+```
+
+### Identity Fields
+
+| Property | Type | Description |
+|----------|------|-------------|
+| TemplateResRef | string | Blueprint filename (max 16 chars) |
+| Tag | string | Creature tag (max 32 chars) |
+| FirstName | CExoLocString | First name (localized) |
+| LastName | CExoLocString | Last name (localized) |
+| Description | CExoLocString | Examine text |
+| Race | byte | Index into racialtypes.2da |
+| Gender | byte | 0 = male, 1 = female |
+| Subrace | string | Subrace (script-accessible) |
+| Deity | string | Deity name |
+
+### Appearance Fields
+
+| Property | Type | Description |
+|----------|------|-------------|
+| AppearanceType | ushort | Index into appearance.2da |
+| Phenotype | int | Body type (0 = normal, 1 = fat) |
+| PortraitId | ushort | Index into portraits.2da |
+| Tail | byte | Index into tailmodel.2da |
+| Wings | byte | Index into wingmodel.2da |
+| BodyBag | byte | Index into bodybag.2da |
+
+### Ability Scores
+
+| Property | Type | Description |
+|----------|------|-------------|
+| Str | byte | Strength (default 10) |
+| Dex | byte | Dexterity (default 10) |
+| Con | byte | Constitution (default 10) |
+| Int | byte | Intelligence (default 10) |
+| Wis | byte | Wisdom (default 10) |
+| Cha | byte | Charisma (default 10) |
+
+### Combat Fields
+
+| Property | Type | Description |
+|----------|------|-------------|
+| HitPoints | short | Base max HP |
+| CurrentHitPoints | short | Current HP |
+| MaxHitPoints | short | Calculated max HP |
+| NaturalAC | byte | Natural armor bonus |
+| ChallengeRating | float | Calculated CR |
+| CRAdjust | int | CR adjustment |
+| FortBonus | short | Fortitude save bonus |
+| RefBonus | short | Reflex save bonus |
+| WillBonus | short | Will save bonus |
+
+### Alignment & Flags
+
+| Property | Type | Description |
+|----------|------|-------------|
+| GoodEvil | byte | 0 (evil) to 100 (good) |
+| LawfulChaotic | byte | 0 (chaotic) to 100 (lawful) |
+| Plot | bool | Plot creature (unkillable in normal combat) |
+| IsImmortal | bool | Cannot die |
+| NoPermDeath | bool | Cannot permanently die |
+| IsPC | bool | Is player character |
+| Disarmable | bool | Can be disarmed |
+| Lootable | bool | Leaves lootable corpse |
+| Interruptable | bool | Conversation can be interrupted |
+
+### Behavior Fields
+
+| Property | Type | Description |
+|----------|------|-------------|
+| FactionID | ushort | Index into repute.fac FactionList |
+| PerceptionRange | byte | Index into ranges.2da (9-13) |
+| WalkRate | int | Index into creaturespeed.2da |
+| SoundSetFile | ushort | Index into soundset.2da |
+| DecayTime | uint | Corpse fade time (ms) |
+| StartingPackage | byte | Index into packages.2da |
+| Conversation | string | Dialog file ResRef |
+
+---
+
+## Lists
+
+### ClassList
+
+Creatures can have 1-3 classes:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| Class | int | Index into classes.2da |
+| ClassLevel | short | Level in this class |
+
+### FeatList
+
+List of feat indices (into feat.2da).
+
+### SkillList
+
+List of skill ranks (one byte per row in skills.2da).
+
+### SpecAbilityList
+
+Special abilities (spell-like abilities):
+
+| Property | Type | Description |
+|----------|------|-------------|
+| Spell | ushort | Index into spells.2da |
+| SpellCasterLevel | byte | Caster level |
+| SpellFlags | byte | 0x01=readied, 0x02=spontaneous, 0x04=unlimited |
+
+### ItemList (Inventory)
+
+Backpack contents:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| InventoryRes | string | Item blueprint ResRef |
+| Repos_PosX | ushort | X position in grid |
+| Repos_PosY | ushort | Y position in grid |
+| Dropable | bool | Drops on death |
+| Pickpocketable | bool | Can be pickpocketed |
+
+### EquipItemList (Equipment)
+
+Equipped items:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| Slot | int | Equipment slot bit flag |
+| EquipRes | string | Item blueprint ResRef |
+
+**Equipment Slot Constants**:
+- `Head = 0x1`, `Chest = 0x2`, `Boots = 0x4`, `Arms = 0x8`
+- `RightHand = 0x10`, `LeftHand = 0x20`, `Cloak = 0x40`
+- `LeftRing = 0x80`, `RightRing = 0x100`, `Neck = 0x200`, `Belt = 0x400`
+- `Arrows = 0x800`, `Bullets = 0x1000`, `Bolts = 0x2000`
+
+---
+
+## Scripts
+
+| Property | Description |
+|----------|-------------|
+| ScriptAttacked | OnPhysicalAttacked event |
+| ScriptDamaged | OnDamaged event |
+| ScriptDeath | OnDeath event |
+| ScriptDialogue | OnConversation event |
+| ScriptDisturbed | OnInventoryDisturbed event |
+| ScriptEndRound | OnEndCombatRound event |
+| ScriptHeartbeat | OnHeartbeat event |
+| ScriptOnBlocked | OnBlocked event |
+| ScriptOnNotice | OnPerception event |
+| ScriptRested | OnRested event |
+| ScriptSpawn | OnSpawnIn event |
+| ScriptSpellAt | OnSpellCastAt event |
+| ScriptUserDefine | OnUserDefined event |
+
+---
+
+## Usage in Radoub.Formats
+
+### Reading
+
+```csharp
+using Radoub.Formats.Utc;
+
+var utc = UtcReader.Read("nw_bandit001.utc");
+
+// Identity
+Console.WriteLine($"Name: {utc.FirstName.GetDefault()} {utc.LastName.GetDefault()}");
+Console.WriteLine($"Tag: {utc.Tag}");
+
+// Stats
+Console.WriteLine($"STR: {utc.Str}, DEX: {utc.Dex}, CON: {utc.Con}");
+Console.WriteLine($"INT: {utc.Int}, WIS: {utc.Wis}, CHA: {utc.Cha}");
+Console.WriteLine($"HP: {utc.CurrentHitPoints}/{utc.MaxHitPoints}");
+Console.WriteLine($"CR: {utc.ChallengeRating}");
+
+// Classes
+foreach (var cls in utc.ClassList)
+{
+    Console.WriteLine($"Class {cls.Class} Level {cls.ClassLevel}");
+}
+
+// Equipment
+foreach (var item in utc.EquipItemList)
+{
+    string slot = EquipmentSlots.GetSlotName(item.Slot);
+    Console.WriteLine($"{slot}: {item.EquipRes}");
+}
+
+// Inventory
+Console.WriteLine($"Inventory: {utc.ItemList.Count} items");
+foreach (var item in utc.ItemList)
+{
+    Console.WriteLine($"  {item.InventoryRes} at ({item.Repos_PosX}, {item.Repos_PosY})");
+}
+```
+
+### Writing
+
+```csharp
+using Radoub.Formats.Utc;
+
+var utc = new UtcFile
+{
+    TemplateResRef = "my_creature",
+    Tag = "my_creature_tag",
+    Race = 0,  // Human
+    Gender = 0,  // Male
+    Str = 14, Dex = 12, Con = 14, Int = 10, Wis = 10, Cha = 10,
+    HitPoints = 20,
+    MaxHitPoints = 20,
+    CurrentHitPoints = 20
+};
+
+// Set name
+utc.FirstName.SetString(0, "Test");
+utc.LastName.SetString(0, "Creature");
+
+// Add a class
+utc.ClassList.Add(new CreatureClass { Class = 0, ClassLevel = 2 });  // Fighter 2
+
+// Add equipment
+utc.EquipItemList.Add(new EquippedItem
+{
+    Slot = EquipmentSlots.RightHand,
+    EquipRes = "nw_wswls001"  // Longsword
+});
+
+// Add inventory item
+utc.ItemList.Add(new InventoryItem
+{
+    InventoryRes = "nw_it_gold001",
+    Repos_PosX = 0,
+    Repos_PosY = 0,
+    Dropable = true
+});
+
+// Write to file
+byte[] buffer = UtcWriter.Write(utc);
+File.WriteAllBytes("my_creature.utc", buffer);
+```
+
+### Using GameDataService for 2DA Lookups
+
+```csharp
+using Radoub.Formats.Services;
+using Radoub.Formats.Utc;
+
+using var service = new GameDataService();
+var utc = UtcReader.Read("nw_bandit001.utc");
+
+// Get race name from 2DA
+string? raceName = service.Get2DAValue("racialtypes", utc.Race, "Label");
+
+// Get class names
+foreach (var cls in utc.ClassList)
+{
+    string? className = service.Get2DAValue("classes", cls.Class, "Label");
+    Console.WriteLine($"{className} Level {cls.ClassLevel}");
+}
+
+// Resolve name from TLK
+string? firstName = utc.FirstName.StrRef != 0xFFFFFFFF
+    ? service.GetString(utc.FirstName.StrRef)
+    : utc.FirstName.GetDefault();
+```
+
+---
+
+## Round-Trip Support
+
+UTC reader/writer supports round-trip editing:
+
+```csharp
+// Read
+var utc = UtcReader.Read("input.utc");
+
+// Modify
+utc.HitPoints = 50;
+utc.MaxHitPoints = 50;
+utc.ClassList[0].ClassLevel = 5;
+utc.FeatList.Add(1);  // Add Alertness feat
+
+// Write
+byte[] buffer = UtcWriter.Write(utc);
+File.WriteAllBytes("output.utc", buffer);
+```
+
+---
+
+## Implementation Notes
+
+### Equipment Slot Structure
+
+Equipment slots use struct ID as the slot bit flag. When reading, the slot value comes from `GffStruct.Type`:
+
+```csharp
+foreach (var equipStruct in equipList.Elements)
+{
+    var item = new EquippedItem
+    {
+        Slot = (int)equipStruct.Type,  // Struct type IS the slot
+        EquipRes = equipStruct.GetFieldValue<string>("EquipRes", "")
+    };
+}
+```
+
+### Class Order
+
+ClassList order matters for multiclass characters. The first class is the "primary" class for various game calculations.
+
+### Skill Array
+
+SkillList is a fixed-size array matching skills.2da row count. Index 0 = Animal Empathy, Index 1 = Concentration, etc.
+
+---
+
+*Page freshness: 2025-12-26*

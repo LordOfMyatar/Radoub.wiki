@@ -76,10 +76,10 @@
 
 **High-Level Parsers**
 - [JRL Format](Radoub-Formats-JRL) (.jrl)
-- UTI (.uti) - Item blueprints
-- UTC (.utc) - Creature blueprints
-- UTM (.utm) - Store blueprints
-- BIC (.bic) - Player characters
+- [UTI Format](Radoub-Formats-UTI) (.uti) - Item blueprints
+- [UTC Format](Radoub-Formats-UTC) (.utc) - Creature blueprints
+- [UTM Format](Radoub-Formats-UTM) (.utm) - Store blueprints
+- [BIC Format](Radoub-Formats-BIC) (.bic) - Player characters
 
 ---
 
