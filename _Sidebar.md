@@ -63,14 +63,23 @@
 
 ### Radoub.Formats
 
+**Library**
 - [Overview](Radoub-Formats)
+
+**Low-Level Formats**
 - [GFF Format](Radoub-Formats-GFF)
 - [KEY Format](Radoub-Formats-KEY)
 - [BIF Format](Radoub-Formats-BIF)
 - [ERF Format](Radoub-Formats-ERF)
 - [TLK Format](Radoub-Formats-TLK)
 - [2DA Format](Radoub-Formats-2DA)
-- [JRL Format](Radoub-Formats-JRL)
+
+**High-Level Parsers**
+- [JRL Format](Radoub-Formats-JRL) (.jrl)
+- UTI (.uti) - Item blueprints
+- UTC (.utc) - Creature blueprints
+- UTM (.utm) - Store blueprints
+- BIC (.bic) - Player characters
 
 ---
 

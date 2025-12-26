@@ -9,7 +9,7 @@ Shared Aurora Engine file format parsing library for the Radoub toolset.
 Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
 
 **Status**: Stable
-**Tests**: 240 tests across 14 test files
+**Tests**: 274 tests across 15 test files
 **Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
 
 ---
@@ -43,6 +43,7 @@ Radoub.Formats/
 ├── Jrl/           # JRL high-level API
 ├── Key/           # KEY index reader
 ├── Resolver/      # GameResourceResolver (NWN search order)
+├── Services/      # GameDataService (cached 2DA/TLK access)
 ├── Settings/      # Configuration, path detection
 ├── Tlk/           # TLK string table reader
 ├── TwoDA/         # 2DA data table reader
@@ -69,9 +70,52 @@ GffFile gff = GffReader.Read(byteArray);                     // From byte[]
 
 ---
 
+## GameDataService
+
+**Recommended API** for tools needing game data access. Wraps `GameResourceResolver` with 2DA caching and TLK convenience methods.
+
+**Features**:
+- Cached 2DA loading (including negative cache for missing files)
+- TLK string resolution with custom TLK support
+- Settings-based configuration via `RadoubSettings`
+- Cache invalidation for configuration changes
+
+**Usage**:
+```csharp
+using Radoub.Formats.Services;
+
+// Create from RadoubSettings (auto-configured)
+using var service = new GameDataService();
+
+// Or with explicit config
+var config = new GameResourceConfig { GameDataPath = @"C:\Games\NWN\data" };
+using var service = new GameDataService(config);
+
+// Load and cache 2DA files
+TwoDAFile? baseItems = service.Get2DA("baseitems");
+string? itemName = service.Get2DAValue("baseitems", 0, "Name");
+
+// Resolve TLK strings (handles custom TLK offset automatically)
+string? text = service.GetString(12345);
+string? text2 = service.GetString("12345");  // From string value
+
+// Find resources
+byte[]? data = service.FindResource("myresource", ResourceTypes.Dlg);
+
+// Reload after settings change
+service.ReloadConfiguration();
+```
+
+**When to use**:
+- Tools that need repeated 2DA lookups (caching prevents re-parsing)
+- Tools that resolve TLK strings from 2DA values
+- Any tool using `RadoubSettings` for game path configuration
+
+---
+
 ## GameResourceResolver
 
-High-level API for resolving resources using NWN's standard search order:
+Lower-level API for resolving resources using NWN's standard search order:
 
 ```mermaid
 flowchart TB
