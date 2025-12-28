@@ -9,7 +9,7 @@ Shared Aurora Engine file format parsing library for the Radoub toolset.
 Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
 
 **Status**: Stable
-**Tests**: 274 tests across 15 test files
+**Tests**: 300+ tests across 18 test files
 **Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
 
 ---
@@ -292,6 +292,64 @@ See [ResourceTypes.cs](https://github.com/LordOfMyatar/Radoub/blob/main/Radoub.F
 
 ---
 
+## ItemPropertyResolver
+
+Resolves item property names from the 2DA chain (itempropdef.2da → subtype 2DAs → param tables).
+
+**Usage**:
+```csharp
+using Radoub.Formats.Services;
+
+var resolver = new ItemPropertyResolver(gameDataService);
+
+// Resolve a single property
+foreach (var prop in item.Properties)
+{
+    string display = resolver.Resolve(prop);
+    // e.g., "Enhancement Bonus +3", "Damage Bonus: Fire 1d6"
+}
+```
+
+**2DA Chain**:
+1. `itempropdef.2da` - Property definitions (names, subtype 2DA references)
+2. `iprp_*.2da` - Subtype tables (e.g., iprp_damagetype.2da, iprp_abilities.2da)
+3. Cost/param tables - Value modifiers
+
+---
+
+## UnifiedLogger
+
+Shared logging service for all Radoub tools. Provides session-based organization and privacy protection.
+
+**Features**:
+- Session-based log directories (timestamped)
+- Log level filtering (ERROR, WARN, INFO, DEBUG, TRACE)
+- Privacy-safe path sanitization
+- Console + file output
+- Automatic session cleanup
+
+**Usage**:
+```csharp
+using Radoub.Formats.Logging;
+
+// Initialize (typically in App.axaml.cs)
+var config = new LoggerConfig
+{
+    AppName = "Quartermaster",
+    LogLevel = LogLevel.INFO,
+    MaxSessionsToKeep = 10
+};
+UnifiedLogger.Initialize(config);
+
+// Log messages
+UnifiedLogger.LogApplication(LogLevel.INFO, "Starting application");
+UnifiedLogger.LogApplication(LogLevel.ERROR, "Failed to load file", ex);
+```
+
+**Log Location**: `~/[AppName]/Logs/[session-timestamp]/`
+
+---
+
 ## Error Handling
 
 All readers throw `InvalidDataException` for malformed files with descriptive messages:
@@ -362,4 +420,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2025-12-26*
+*Page freshness: 2025-12-27*

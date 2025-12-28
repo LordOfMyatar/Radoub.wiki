@@ -1,0 +1,383 @@
+# Radoub.UI
+
+Shared Avalonia UI components for the Radoub toolset.
+
+---
+
+## Overview
+
+Radoub.UI provides reusable UI controls for inventory management across Radoub tools. Built on Avalonia 11.x, the library offers consistent item display, filtering, and equipment slot visualization.
+
+**Status**: Stable
+**Tests**: 17 unit tests
+**Dependencies**: Radoub.Formats (for IGameDataService, UtiFile)
+
+---
+
+## Controls
+
+| Control | Purpose |
+|---------|---------|
+| [ItemListView](#itemlistview) | DataGrid-based item display with sorting and selection |
+| [ItemFilterPanel](#itemfilterpanel) | Text search and category filtering |
+| [EquipmentSlotsPanel](#equipmentslotspanel) | Visual equipment slot layout |
+
+---
+
+## ItemListView
+
+DataGrid control for displaying item lists with sorting, selection, and drag support.
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Items` | `ObservableCollection<ItemViewModel>?` | Items to display |
+| `SelectedItems` | `ObservableCollection<ItemViewModel>` | Row-selected items |
+| `CheckedItems` | `ObservableCollection<ItemViewModel>` | Checkbox-selected items |
+| `ContextKey` | `string` | Key for column width persistence |
+| `ColumnSettings` | `IColumnSettings?` | Column width storage provider |
+
+### Events
+
+| Event | Args | Description |
+|-------|------|-------------|
+| `SelectionChanged` | `SelectionChangedEventArgs` | Row selection changed |
+| `CheckedItemsChanged` | `EventArgs` | Checkbox selection changed |
+| `ItemOpenRequested` | `ItemViewModel` | User requests to open item |
+| `ItemEditRequested` | `ItemViewModel` | User requests to edit item |
+| `DragStarting` | `ItemDragEventArgs` | Drag operation started |
+
+### Features
+
+- **Multi-column display**: Name, ResRef, Tag, Type, Value, Properties
+- **Sorting**: Click column headers to sort
+- **Selection modes**:
+  - Row selection (Extended mode: Ctrl+click, Shift+click)
+  - Checkbox selection (Select All / Select None buttons)
+- **Column persistence**: Widths saved via `IColumnSettings`
+- **Context menu**: Open, Edit, Copy ResRef, Copy Tag
+- **Drag source**: Initiate drag-drop operations
+
+### Usage
+
+```xml
+<radoub:ItemListView
+    Items="{Binding BackpackItems}"
+    SelectedItems="{Binding SelectedItems}"
+    ContextKey="Backpack"
+    ColumnSettings="{Binding ColumnSettings}"
+    SelectionChanged="OnItemSelectionChanged"
+    ItemOpenRequested="OnItemOpen" />
+```
+
+---
+
+## ItemFilterPanel
+
+Collapsible filter panel for ItemListView. Provides text search, source filtering, and type filtering.
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Items` | `ObservableCollection<ItemViewModel>?` | Source items to filter |
+| `FilteredItems` | `ObservableCollection<ItemViewModel>` | Output: filtered items |
+| `SearchText` | `string` | Text search query |
+| `ShowStandard` | `bool` | Show base game items |
+| `ShowCustom` | `bool` | Show module/HAK items |
+| `ItemTypes` | `ObservableCollection<ItemTypeInfo>` | Available type filters |
+| `SelectedItemType` | `ItemTypeInfo?` | Selected type filter |
+| `GameDataService` | `IGameDataService?` | For loading types from baseitems.2da |
+| `FilterSettings` | `IFilterSettings?` | State persistence |
+| `ContextKey` | `string` | Key for filter persistence |
+
+### Events
+
+| Event | Description |
+|-------|-------------|
+| `FilterChanged` | Filter criteria changed |
+
+### Filter Types
+
+1. **Text Search**: Matches Name, Tag, or ResRef (case-insensitive)
+2. **Source Filter**: Standard (base game) vs Custom (module/HAK)
+3. **Type Filter**: Categories from baseitems.2da (Weapon, Armor, etc.)
+
+### Behavior
+
+- **Debounce**: 300ms delay before applying text filter (prevents lag during typing)
+- **Persistence**: Filter state saved via `IFilterSettings` interface
+- **Collapsible**: Panel collapses to save space when not filtering
+
+### Usage
+
+Wire ItemFilterPanel output to ItemListView:
+
+```xml
+<radoub:ItemFilterPanel
+    x:Name="FilterPanel"
+    Items="{Binding AllItems}"
+    GameDataService="{Binding GameDataService}"
+    FilterSettings="{Binding FilterSettings}"
+    ContextKey="Backpack" />
+
+<radoub:ItemListView
+    Items="{Binding #FilterPanel.FilteredItems}"
+    ... />
+```
+
+---
+
+## EquipmentSlotsPanel
+
+Visual grid showing creature equipment slots with item icons and validation.
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `Slots` | `ObservableCollection<EquipmentSlotViewModel>` | All equipment slots |
+| `SelectedSlot` | `EquipmentSlotViewModel?` | Currently selected slot |
+| `ShowNaturalSlots` | `bool` | Show creature-only natural slots |
+
+### Events
+
+| Event | Args | Description |
+|-------|------|-------------|
+| `SlotClicked` | `EquipmentSlotViewModel` | Slot clicked |
+| `SlotDoubleClicked` | `EquipmentSlotViewModel` | Slot double-clicked |
+| `DragStarting` | `EquipmentSlotDragEventArgs` | Drag from slot started |
+| `ItemDropped` | `EquipmentSlotDropEventArgs` | Item dropped on slot |
+
+### Slot Types
+
+**Standard Slots** (14):
+- Head, Chest, Boots, Belt, Cloak
+- Left Hand, Right Hand, Arrows, Bullets, Bolts
+- Creature Skin, Creature Left, Creature Right, Creature Bite
+
+**Natural Slots** (4, creature-only):
+- Claw Left, Claw Right, Skin, Bite
+
+### Features
+
+- **Tab switching**: Standard vs Natural slot views
+- **Validation warnings**: Invalid equipment shows warning icons
+- **Drag-drop**: Move items between slots and backpack
+- **Tooltips**: Item names on hover
+
+### Usage
+
+```xml
+<radoub:EquipmentSlotsPanel
+    Slots="{Binding EquipmentSlots}"
+    SelectedSlot="{Binding SelectedSlot}"
+    ShowNaturalSlots="{Binding IsCreature}"
+    SlotClicked="OnSlotClicked"
+    ItemDropped="OnItemDropped" />
+```
+
+---
+
+## ViewModels
+
+### ItemViewModel
+
+Wraps `UtiFile` with display-friendly properties.
+
+```csharp
+public class ItemViewModel : INotifyPropertyChanged
+{
+    public UtiFile Item { get; }
+    public string Name { get; }
+    public string ResRef { get; }
+    public string Tag { get; }
+    public string ItemType { get; }
+    public int BaseItemValue { get; }
+    public string PropertiesDisplay { get; }
+    public bool IsSelected { get; set; }  // For checkbox binding
+    public bool IsStandard { get; }  // Source tracking
+    public bool IsCustom { get; }
+}
+```
+
+### ItemViewModelFactory
+
+Creates ItemViewModels with resolved names from 2DA/TLK.
+
+```csharp
+public class ItemViewModelFactory
+{
+    public ItemViewModelFactory(IGameDataService gameDataService) { ... }
+
+    public ItemViewModel Create(
+        UtiFile item,
+        string resRef,
+        bool isStandard = false);
+
+    public ItemViewModel CreateFromResRef(
+        string resRef,
+        byte[]? data,
+        bool isStandard = false);
+}
+```
+
+**Name Resolution Order**:
+1. LocalizedName from UTI (if present)
+2. BaseItem name from baseitems.2da + TLK
+3. ResRef as fallback
+
+### EquipmentSlotViewModel
+
+Represents a single equipment slot.
+
+```csharp
+public class EquipmentSlotViewModel : INotifyPropertyChanged
+{
+    public int SlotId { get; }
+    public string SlotName { get; }
+    public ItemViewModel? EquippedItem { get; set; }
+    public bool IsEmpty => EquippedItem == null;
+    public bool HasWarning { get; set; }
+    public string? WarningMessage { get; set; }
+}
+```
+
+---
+
+## Interfaces
+
+### IColumnSettings
+
+Implement to persist column widths between sessions.
+
+```csharp
+public interface IColumnSettings
+{
+    double? GetColumnWidth(string contextKey, string columnKey);
+    void SetColumnWidth(string contextKey, string columnKey, double width);
+    void Save();
+}
+```
+
+### IFilterSettings
+
+Implement to persist filter state between sessions.
+
+```csharp
+public interface IFilterSettings
+{
+    FilterState? GetFilterState(string contextKey);
+    void SetFilterState(string contextKey, FilterState state);
+    void Save();
+}
+```
+
+---
+
+## Integration Example
+
+Complete example wiring ItemFilterPanel to ItemListView:
+
+```csharp
+// ViewModel
+public class InventoryViewModel : ViewModelBase
+{
+    public ObservableCollection<ItemViewModel> AllItems { get; } = new();
+    public IGameDataService GameDataService { get; }
+    public IColumnSettings ColumnSettings => SettingsService.Instance;
+    public IFilterSettings FilterSettings => SettingsService.Instance;
+
+    private readonly ItemViewModelFactory _factory;
+
+    public InventoryViewModel(IGameDataService gameDataService)
+    {
+        GameDataService = gameDataService;
+        _factory = new ItemViewModelFactory(gameDataService);
+    }
+
+    public void LoadItems(IEnumerable<InventoryItem> items)
+    {
+        AllItems.Clear();
+        foreach (var item in items)
+        {
+            var data = FindItemData(item.InventoryRes);
+            var vm = _factory.CreateFromResRef(item.InventoryRes, data, isStandard: false);
+            AllItems.Add(vm);
+        }
+    }
+}
+```
+
+```xml
+<!-- View -->
+<DockPanel>
+    <radoub:ItemFilterPanel
+        x:Name="FilterPanel"
+        DockPanel.Dock="Top"
+        Items="{Binding AllItems}"
+        GameDataService="{Binding GameDataService}"
+        FilterSettings="{Binding FilterSettings}"
+        ContextKey="Backpack" />
+
+    <radoub:ItemListView
+        Items="{Binding #FilterPanel.FilteredItems}"
+        ColumnSettings="{Binding ColumnSettings}"
+        ContextKey="Backpack"
+        SelectionChanged="OnSelectionChanged" />
+</DockPanel>
+```
+
+---
+
+## Services
+
+### EquipmentSlotValidator
+
+Validates equipment placement against baseitems.2da restrictions.
+
+```csharp
+public class EquipmentSlotValidator
+{
+    public EquipmentSlotValidator(IGameDataService gameDataService) { ... }
+
+    public ValidationResult ValidateEquipment(int slotId, UtiFile item);
+}
+
+public class ValidationResult
+{
+    public bool IsValid { get; }
+    public string? WarningMessage { get; }
+}
+```
+
+### ItemIconHelper
+
+Resolves item icons from resources.
+
+```csharp
+public static class ItemIconHelper
+{
+    public static IImage? GetIcon(UtiFile item, IGameDataService gameDataService);
+}
+```
+
+---
+
+## Testing
+
+```bash
+cd Radoub.UI
+dotnet test
+```
+
+Tests cover:
+- ItemViewModel property binding
+- ItemViewModelFactory name resolution
+- FilterState serialization
+- EquipmentSlotValidator rules
+
+---
+
+*Page freshness: 2025-12-27*
