@@ -24,6 +24,7 @@ Code organization and data flow paths for Parley's core operations.
 - [Plugin System](#plugin-system)
 - [Flowchart System](#flowchart-system)
 - [MainWindow Organization](#mainwindow-organization-v0191)
+- [SettingsWindow Controllers](#settingswindow-controllers-v01105)
 - [Usage Guidelines](#usage-guidelines)
 
 ---
@@ -34,6 +35,7 @@ Code organization and data flow paths for Parley's core operations.
 graph TB
     subgraph UI["UI Layer"]
         MW[MainWindow.axaml.cs]
+        SW[SettingsWindow.axaml.cs]
         VM[MainViewModel.cs]
     end
 
@@ -46,21 +48,19 @@ graph TB
         POM[PasteOperationsManager]
     end
 
-    subgraph Parsers["Parser Layer"]
-        DP[DialogParser]
-        DB[DialogBuilder]
-        DW[DialogWriter]
-        GBR[GffBinaryReader]
+    subgraph Formats["Radoub.Formats"]
+        DR[DlgReader]
+        DW[DlgWriter]
+        DA[DlgAdapter]
     end
 
     MW --> VM
     VM --> DFS
     VM --> NOM
     VM --> DCS
-    DFS --> DP
-    DP --> DB
-    DP --> DW
-    DP --> GBR
+    DFS --> DA
+    DA --> DR
+    DA --> DW
     NOM --> ONM
     NOM --> SM
     DCS --> POM
@@ -70,13 +70,13 @@ graph TB
 
 ## Parsers and Writers
 
+DLG parsing uses `Radoub.Formats.Dlg` (shared library):
+
 | Component | Purpose |
 |-----------|---------|
-| **DialogParser** | Main parser - delegates to support classes |
-| **DialogBuilder** | Builds Dialog models from GFF structs |
-| **DialogWriter** | Handles all write/serialization operations |
-| **GffBinaryReader** | Reads GFF binary format |
-| **GffIndexFixer** | Fixes field indices for Aurora compatibility |
+| **DlgReader** | Binary DLG → DlgFile model |
+| **DlgWriter** | DlgFile model → Binary DLG |
+| **DlgAdapter** | DlgFile ↔ Parley Dialog model + TLK resolution |
 
 ### DialogFileService (Public API)
 
@@ -561,6 +561,38 @@ graph LR
 
 ---
 
+## SettingsWindow Controllers (v0.1.105+)
+
+SettingsWindow code-behind is organized into section-specific controllers in `Views/Controllers/`:
+
+| Controller | Lines | Responsibility |
+|------------|-------|----------------|
+| **ResourcePathsController** | 500 | Game paths, module paths, TLK settings |
+| **ThemeSettingsController** | 197 | Theme selection, preview, easter eggs |
+| **DictionarySettingsController** | 247 | Primary language, custom dictionaries |
+| **PluginSettingsController** | 209 | Plugin list, enable/disable, safe mode |
+| **UISettingsController** | 292 | Font, scrollbar, NPC coloring, spell check |
+| **LoggingSettingsController** | 116 | Log level, retention, debug panel |
+| **AutoSaveSettingsController** | 86 | Auto-save enabled state and interval |
+| **ParameterCacheController** | 180 | Cache settings, stats, clear cache |
+
+**Pattern**: Each controller receives Window reference and `Func<bool> isInitializing`:
+
+```csharp
+_uiController = new UISettingsController(this, () => _isInitializing);
+```
+
+**Delegation**: SettingsWindow event handlers delegate to controllers:
+
+```csharp
+private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
+    => _uiSettingsController?.OnFontSizeChanged(sender, e);
+```
+
+**Result**: SettingsWindow.axaml.cs reduced from 1,904 to 449 lines.
+
+---
+
 ## Usage Guidelines
 
 ### Before Adding New Logic
@@ -605,4 +637,4 @@ graph LR
 
 ---
 
-*Page freshness: 2025-12-24*
+*Page freshness: 2026-01-01*
