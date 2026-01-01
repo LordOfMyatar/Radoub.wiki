@@ -137,7 +137,9 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | Service | Purpose |
 |---------|---------|
 | **PropertyAutoSaveService** | Auto-save property changes |
-| **ScriptParameterUIManager** | Parameter UI for conditions/actions |
+| **ScriptParameterUIManager** | Parameter UI row management (v0.1.107: core only) |
+| **ParameterValidationService** | Duplicate key validation, theme-aware error colors |
+| **ParameterPersistenceService** | UI-to-model sync, auto-trim, parameter caching |
 | **NodeCreationHelper** | Smart node creation with debouncing |
 | **ResourceBrowserManager** | Sound/Creature browser dialogs |
 | **KeyboardShortcutManager** | Data-driven keyboard shortcuts |
