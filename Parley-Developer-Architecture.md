@@ -230,6 +230,30 @@ graph TD
 | **ScriptService** | Script file lookup and caching |
 | **SoundService** / **AudioService** | Sound playback |
 
+### Sound Browser Services (v0.1.106+)
+
+| Service | Purpose |
+|---------|---------|
+| **SoundScanner** | File system, HAK, and BIF archive scanning for WAV files |
+| **SoundCache** | Thread-safe singleton for HAK/KEY/BIF caching |
+| **SoundExtractor** | Temp extraction and validation of archived sounds |
+
+```mermaid
+graph TD
+    SBW[SoundBrowserWindow] --> SS[SoundScanner]
+    SBW --> SE[SoundExtractor]
+    SS --> SC[SoundCache]
+    SE --> SC
+    SC --> |HAK| ERF[ErfReader]
+    SC --> |KEY| KR[KeyReader]
+    SC --> |BIF| BR[BifReader]
+```
+
+**Models** (`Models/Sound/`):
+- `SoundFileInfo` - Sound metadata (path, source, mono status, archive info)
+- `BifSoundInfo` - BIF sound reference (ResRef, path, table index)
+- `HakCacheEntry` / `KeyCacheEntry` - Cache entries with timestamps
+
 ---
 
 ## TreeView Models
