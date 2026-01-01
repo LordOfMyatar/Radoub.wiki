@@ -1,5 +1,8 @@
 # Manifest - Journal Editor
 
+
+*Keeping your quests on course.*
+
 A journal editor for Neverwinter Nights `.jrl` files.
 
 <img src="images/manifest.png" alt="Manifest Screenshot" width="50%">

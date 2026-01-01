@@ -40,7 +40,7 @@
 
 ### Quartermaster
 
-- Creature/Inventory Editor (Alpha)
+- [Quartermaster](Quartermaster) - Creature/Inventory Editor (Coming Soon)
 
 ---
 

@@ -10,6 +10,15 @@ Radoub is alpha software developed by a solo developer with AI assistance. Suppo
 | **Linux** | Supported | Tested on Ubuntu LTS 24.04 |
 | **macOS** | Experimental | Binaries provided but untested. If issues occur, try the Linux build under Rosetta or native .NET |
 
+## Game Version Compatibility
+
+| Version | Status | Notes |
+|---------|--------|-------|
+| **NWN:EE** | Primary | Developed and tested against Enhanced Edition |
+| **NWN 1.69** | Expected | File formats unchanged; report any compatibility issues |
+
+The Aurora file formats (GFF, DLG, JRL, etc.) are the same between 1.69 and EE. Testing has focused on EE files, but 1.69 files should work. If you encounter issues with classic NWN files, please report them.
+
 ## How to Report Issues
 
 1. **Check existing issues** — [GitHub Issues](https://github.com/LordOfMyatar/Radoub/issues)
