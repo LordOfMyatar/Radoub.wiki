@@ -282,6 +282,16 @@ graph TD
 
 ### TreeView Node Models
 
+**Files** (`Models/`):
+
+| File | Lines | Purpose |
+|------|-------|---------|
+| **TreeViewSafeNode.cs** | 473 | Core node wrapper and subclasses |
+| **TreeViewNodePopulator.cs** | 123 | Lazy loading and child population |
+| **TreeViewValidation.cs** | 53 | Unreachable sibling detection |
+
+**Classes**:
+
 | Model | Purpose |
 |-------|---------|
 | **TreeViewSafeNode** | Wrapper for DialogNode with circular reference protection |
@@ -290,9 +300,12 @@ graph TD
 | **TreeViewPlaceholderNode** | Placeholder for lazy loading |
 
 **TreeViewSafeNode Features**:
-- Lazy loading via `IsExpanded` setter
+- Lazy loading via `IsExpanded` setter (delegates to `TreeViewNodePopulator`)
 - Terminal node detection (`[END DIALOG]` vs `[CONTINUE]`)
-- Depth limit: 250 levels max
+- Depth limit: 250 levels max (`TreeViewNodePopulator.MaxDepth`)
+
+**TreeViewValidation**:
+- `CalculateUnreachableSiblings()` - Detects NPC entries unreachable due to prior unconditional sibling
 
 ---
 
