@@ -316,7 +316,7 @@ MainWindow dependencies are organized into two container classes:
 |----------|----------|
 | Core | Audio, Creature |
 | Plugin | Plugin, PluginPanel |
-| Property | PropertyPopulator, PropertyAutoSave, ParameterUI |
+| Property | PropertyPopulator, PropertyAutoSave, ParameterUI, ScriptPreview |
 | UI | NodeCreation, ResourceBrowser, KeyboardShortcuts |
 | Window | DebugLogging, WindowPersistence, PluginSelectionSync |
 | Other | DragDrop, Dialog |
@@ -326,7 +326,8 @@ MainWindow dependencies are organized into two container classes:
 |------------|---------|
 | Flowchart | Flowchart layout, export, sync |
 | TreeView | TreeView UI interactions |
-| ScriptBrowser | Script browsing UI |
+| ScriptBrowser | Script browser window management |
+| ParameterBrowser | Parameter browser and declaration caching |
 | Quest | Quest/journal UI |
 | FileMenu | File operations |
 | EditMenu | Edit operations |
