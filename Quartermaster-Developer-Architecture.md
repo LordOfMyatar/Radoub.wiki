@@ -8,8 +8,8 @@ Technical documentation for Quartermaster (Creature Editor) development.
 
 Quartermaster is a creature and inventory editor for Neverwinter Nights. It edits UTC (creature blueprint) and BIC (player character) files.
 
-**Status**: Alpha (MVP complete)
-**Current Version**: 0.9.14
+**Status**: Alpha (active development)
+**Current Version**: 0.1.23
 **Dependencies**: Radoub.Formats, Radoub.UI
 
 ---
@@ -17,45 +17,96 @@ Quartermaster is a creature and inventory editor for Neverwinter Nights. It edit
 ## Project Structure
 
 ```
-CreatureEditor/
+Quartermaster/
 ├── CHANGELOG.md
 ├── CLAUDE.md (tool-specific guidance)
-├── CreatureEditor/
+├── Quartermaster/
 │   ├── App.axaml(.cs)
 │   ├── Views/
 │   │   ├── MainWindow.axaml(.cs)
-│   │   ├── MainWindow.FileOps.cs      # File operations partial
-│   │   ├── MainWindow.Inventory.cs    # Inventory population partial
+│   │   ├── Dialogs/
+│   │   │   ├── FactionPickerWindow.axaml(.cs)
+│   │   │   └── PackagePickerWindow.axaml(.cs)
+│   │   ├── Panels/
+│   │   │   ├── CharacterPanel.axaml(.cs)
+│   │   │   ├── ClassesPanel.axaml(.cs)
+│   │   │   ├── StatsPanel.axaml(.cs)
+│   │   │   ├── FeatsPanel.axaml(.cs)
+│   │   │   ├── SkillsPanel.axaml(.cs)
+│   │   │   ├── SpellsPanel.axaml(.cs)
+│   │   │   ├── AppearancePanel.axaml(.cs)
+│   │   │   └── InventoryPanel.axaml(.cs)
 │   │   └── Helpers/
-│   │       └── DialogHelper.cs        # Common dialog helper
+│   │       └── DialogHelper.cs
 │   └── Services/
-│       ├── CommandLineService.cs      # CLI argument parsing
-│       ├── SettingsService.cs         # User preferences
-│       └── ThemeManager.cs            # Theme switching
-└── CreatureEditor.Tests/
-    ├── CommandLineServiceTests.cs
-    └── SettingsServiceTests.cs
+│       ├── CommandLineService.cs
+│       ├── SettingsService.cs
+│       ├── ThemeManager.cs
+│       └── CreatureDisplayService.cs  # 2DA/TLK lookups
+└── Quartermaster.Tests/
+    └── ...
 ```
 
 ---
 
 ## Architecture Patterns
 
-### Partial Classes
+### Panel-Based UI
 
-MainWindow uses partial classes to keep code manageable:
+MainWindow uses a tab-based panel architecture. Each panel is a UserControl with:
+- `SetDisplayService()` - Receives CreatureDisplayService for 2DA/TLK lookups
+- `LoadCreature()` - Populates from UtcFile
+- `ClearPanel()` - Resets to empty state
+- Events for dirty tracking (e.g., `CharacterChanged`, `AlignmentChanged`)
 
-| File | Lines | Purpose |
-|------|-------|---------|
-| MainWindow.axaml.cs | ~466 | Core window logic, event handlers |
-| MainWindow.FileOps.cs | ~221 | Open/Save/Recent files |
-| MainWindow.Inventory.cs | ~130 | Populate inventory from creature data |
+```mermaid
+flowchart LR
+    MW[MainWindow] --> CP[CharacterPanel]
+    MW --> CLP[ClassesPanel]
+    MW --> SP[StatsPanel]
+    MW --> FP[FeatsPanel]
+    CP --> CDS[CreatureDisplayService]
+    CLP --> CDS
+    SP --> CDS
+    FP --> CDS
+    CDS --> GDS[IGameDataService]
+```
 
-**Pattern**: When MainWindow grows, extract focused functionality into new partials.
+### CreatureDisplayService
+
+Central service for 2DA/TLK lookups. Avoids hardcoding game data.
+
+| Method | Purpose |
+|--------|---------|
+| `GetRaceName(byte)` | Race name from racialtypes.2da |
+| `GetAllRaces()` | All races for dropdowns |
+| `GetClassName(int)` | Class name from classes.2da |
+| `GetPackageName(byte)` | Package name from packages.2da |
+| `GetAllPackages()` | All packages for picker |
+| `GetFeatName(int)` | Feat name from feat.2da |
+| `GetSkillName(int)` | Skill name from skills.2da |
+
+**Pattern**: Always load from 2DA first, fall back to hardcoded only if 2DA unavailable.
+
+### Picker Dialog Pattern
+
+For complex selections, use modal picker windows (e.g., `PackagePickerWindow`, `FactionPickerWindow`):
+
+```csharp
+var packages = _displayService.GetAllPackages();
+var picker = new PackagePickerWindow(packages, _currentCreature.StartingPackage);
+await picker.ShowDialog(parentWindow);
+
+if (picker.Confirmed && picker.SelectedPackageId.HasValue)
+{
+    _currentCreature.StartingPackage = picker.SelectedPackageId.Value;
+    PackageChanged?.Invoke(this, EventArgs.Empty);
+}
+```
 
 ### Service Singleton Pattern
 
-All services follow the same pattern:
+Settings and theme services use lazy singleton:
 
 ```csharp
 public class SettingsService : INotifyPropertyChanged
@@ -67,12 +118,6 @@ public class SettingsService : INotifyPropertyChanged
 
     private SettingsService() { Load(); }
 }
-```
-
-**Environment Override** for testing:
-```csharp
-// In test setup
-Environment.SetEnvironmentVariable("CREATUREEDITOR_SETTINGS_DIR", testDir);
 ```
 
 ---
@@ -208,10 +253,10 @@ public async Task SaveFileAsync()
 
 ## Testing
 
-### Unit Tests (CreatureEditor.Tests)
+### Unit Tests (Quartermaster.Tests)
 
 ```bash
-dotnet test CreatureEditor/CreatureEditor.Tests
+dotnet test Quartermaster/Quartermaster.Tests
 ```
 
 | Test Class | Tests | Coverage |
@@ -243,7 +288,8 @@ Current alpha limitations:
 | Item palette | Not implemented | #580 |
 | Item editing | View-only | Future epic |
 | Drag-drop equipment ↔ backpack | Not implemented | #580 |
-| Creature stat editing | Not implemented | Future epic |
+| Class editing | View-only | Future epic |
+| Levelup wizard | Not implemented | Future epic |
 
 ---
 
@@ -261,11 +307,11 @@ When adding features:
 
 ## Commit Conventions
 
-Use `[Radoub]` prefix (changes tracked in Radoub CHANGELOG):
+Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ```bash
-[Radoub] feat: Add equipment drag-drop (#XXX)
-[Radoub] fix: Correct BIC corruption on save (#XXX)
+[Quartermaster] feat: Add equipment drag-drop (#XXX)
+[Quartermaster] fix: Correct BIC corruption on save (#XXX)
 ```
 
 ---
@@ -279,4 +325,4 @@ Use `[Radoub]` prefix (changes tracked in Radoub CHANGELOG):
 
 ---
 
-*Page freshness: 2025-12-27*
+*Page freshness: 2026-01-03*
