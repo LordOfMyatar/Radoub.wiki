@@ -120,6 +120,53 @@ Creatures can have 1-3 classes:
 |----------|------|-------------|
 | Class | int | Index into classes.2da |
 | ClassLevel | short | Level in this class |
+| KnownSpells[10] | List[] | Known spells per level (0-9) |
+| MemorizedSpells[10] | List[] | Memorized spells per level (0-9) |
+
+#### Spell Lists
+
+Each class has two spell list arrays:
+
+**KnownSpells** (KnownList0-9): Spells the creature has learned. Used by:
+- Sorcerers/Bards: All spells they can cast
+- Wizards: Spells in their spellbook (must also memorize to prepare)
+
+**MemorizedSpells** (MemorizedList0-9): Spells prepared for casting. Used by:
+- Wizards/Clerics/Druids: Daily prepared spells
+- Sorcerers/Bards: Typically empty (spontaneous casters)
+
+```csharp
+// KnownSpell structure
+public class KnownSpell
+{
+    public ushort Spell { get; set; }      // Index into spells.2da
+    public byte SpellFlags { get; set; }    // 0x01 = readied
+    public byte SpellMetaMagic { get; set; } // Metamagic flags
+}
+
+// MemorizedSpell structure (extends KnownSpell)
+public class MemorizedSpell
+{
+    public ushort Spell { get; set; }
+    public byte SpellFlags { get; set; }
+    public byte SpellMetaMagic { get; set; }
+    public int Ready { get; set; }          // 1 = spell available, 0 = used
+}
+```
+
+**Spell list by caster type**:
+
+| Caster Type | Uses KnownSpells | Uses MemorizedSpells |
+|-------------|------------------|---------------------|
+| Wizard | Spellbook | Daily preparation |
+| Sorcerer | All known | Empty |
+| Bard | All known | Empty |
+| Cleric | Usually empty | Daily preparation |
+| Druid | Usually empty | Daily preparation |
+| Paladin | Usually empty | Daily preparation |
+| Ranger | Usually empty | Daily preparation |
+
+Check `classes.2da` column `MemorizesSpells`: 1 = prepared caster, 0 = spontaneous caster.
 
 ### FeatList
 
@@ -348,4 +395,4 @@ SkillList is a fixed-size array matching skills.2da row count. Index 0 = Animal 
 
 ---
 
-*Page freshness: 2025-12-26*
+*Page freshness: 2026-01-03*

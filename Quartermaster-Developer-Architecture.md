@@ -9,7 +9,7 @@ Technical documentation for Quartermaster (Creature Editor) development.
 Quartermaster is a creature and inventory editor for Neverwinter Nights. It edits UTC (creature blueprint) and BIC (player character) files.
 
 **Status**: Alpha (active development)
-**Current Version**: 0.1.23
+**Current Version**: 0.1.24
 **Dependencies**: Radoub.Formats, Radoub.UI
 
 ---
@@ -85,6 +85,11 @@ Central service for 2DA/TLK lookups. Avoids hardcoding game data.
 | `GetAllPackages()` | All packages for picker |
 | `GetFeatName(int)` | Feat name from feat.2da |
 | `GetSkillName(int)` | Skill name from skills.2da |
+| `GetSpellName(int)` | Spell name from spells.2da |
+| `GetSpellInfo(int)` | Spell details (level, school, class availability) |
+| `IsCasterClass(int)` | Check if class has spellcasting |
+| `IsSpontaneousCaster(int)` | Check if class is spontaneous (Sorcerer/Bard) |
+| `GetSpellSlots(int, int)` | Spell slots per level for class/level |
 
 **Pattern**: Always load from 2DA first, fall back to hardcoded only if 2DA unavailable.
 
@@ -119,6 +124,53 @@ public class SettingsService : INotifyPropertyChanged
     private SettingsService() { Load(); }
 }
 ```
+
+---
+
+## SpellsPanel Architecture
+
+SpellsPanel displays and edits creature spell lists (KnownSpells, MemorizedSpells).
+
+### Data Flow
+
+```mermaid
+flowchart LR
+    UC[UtcFile.ClassList] --> SP[SpellsPanel]
+    SP --> KS[_knownSpellIds HashSet]
+    SP --> MS[_memorizedSpellIds HashSet]
+    SP --> VM[SpellListViewModel]
+    VM --> UI[CheckBoxes]
+    UI -->|toggle| Handler[OnSpellKnownChanged]
+    Handler --> UC
+```
+
+### Key Components
+
+| Component | Purpose |
+|-----------|---------|
+| `_knownSpellIds` | HashSet tracking known spell IDs for current class |
+| `_memorizedSpellIds` | HashSet tracking memorized spell IDs |
+| `_isSpontaneousCaster` | Flag to disable Memorized column for Sorcerer/Bard |
+| `SpellListViewModel` | Per-spell row with Known/Memorized checkboxes |
+
+### Caster Type Handling
+
+```csharp
+// Check classes.2da MemorizesSpells column
+_isSpontaneousCaster = _displayService.IsSpontaneousCaster(classEntry.Class);
+
+// Spontaneous casters (Sorcerer/Bard): Memorized column disabled
+// Prepared casters (Wizard/Cleric): Both columns enabled
+```
+
+### Checkbox Logic
+
+| Checkbox | Enabled When |
+|----------|--------------|
+| Known (K) | Spell available to class (not blocked) |
+| Memorized (M) | Known=true AND not spontaneous caster |
+
+When Known unchecked → automatically unchecks Memorized and removes from both lists.
 
 ---
 
@@ -167,8 +219,8 @@ private ItemViewModel CreateItemViewModel(InventoryItem item)
 
 | Component | Usage |
 |-----------|-------|
-| `UtcReader` / `UtcWriter` | Read/write creature files |
-| `BicReader` / `BicWriter` | Read/write player character files |
+| `UtcReader` / `UtcWriter` | Read/write creature files (incl. spell lists) |
+| `BicReader` / `BicWriter` | Read/write player character files (incl. spell lists) |
 | `UtiReader` / `UtiWriter` | Read/write item files |
 | `GameDataService` | BIF/TLK/2DA lookups |
 | `EquipmentSlots` | Slot ID constants |
