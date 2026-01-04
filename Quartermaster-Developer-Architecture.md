@@ -9,7 +9,7 @@ Technical documentation for Quartermaster (Creature Editor) development.
 Quartermaster is a creature and inventory editor for Neverwinter Nights. It edits UTC (creature blueprint) and BIC (player character) files.
 
 **Status**: Alpha (active development)
-**Current Version**: 0.1.24
+**Current Version**: 0.1.26
 **Dependencies**: Radoub.Formats, Radoub.UI
 
 ---
@@ -28,6 +28,8 @@ Quartermaster/
 │   │   │   ├── FactionPickerWindow.axaml(.cs)
 │   │   │   └── PackagePickerWindow.axaml(.cs)
 │   │   ├── Panels/
+│   │   │   ├── BasePanelControl.cs    # Abstract base class
+│   │   │   ├── ComboBoxHelper.cs      # Generic tag selection
 │   │   │   ├── CharacterPanel.axaml(.cs)
 │   │   │   ├── ClassesPanel.axaml(.cs)
 │   │   │   ├── StatsPanel.axaml(.cs)
@@ -38,11 +40,17 @@ Quartermaster/
 │   │   │   └── InventoryPanel.axaml(.cs)
 │   │   └── Helpers/
 │   │       └── DialogHelper.cs
+│   ├── ViewModels/
+│   │   └── BindableBase.cs            # INotifyPropertyChanged base
 │   └── Services/
 │       ├── CommandLineService.cs
 │       ├── SettingsService.cs
 │       ├── ThemeManager.cs
-│       └── CreatureDisplayService.cs  # 2DA/TLK lookups
+│       ├── CreatureDisplayService.cs  # Core + delegation to focused services
+│       ├── SkillService.cs            # Skill lookups, class skills
+│       ├── FeatService.cs             # Feat lookups, prerequisites
+│       ├── AppearanceService.cs       # Appearance, portrait, wings, tails
+│       └── SpellService.cs            # Spell lookups, caster info
 └── Quartermaster.Tests/
     └── ...
 ```
@@ -53,11 +61,21 @@ Quartermaster/
 
 ### Panel-Based UI
 
-MainWindow uses a tab-based panel architecture. Each panel is a UserControl with:
-- `SetDisplayService()` - Receives CreatureDisplayService for 2DA/TLK lookups
-- `LoadCreature()` - Populates from UtcFile
-- `ClearPanel()` - Resets to empty state
-- Events for dirty tracking (e.g., `CharacterChanged`, `AlignmentChanged`)
+MainWindow uses a tab-based panel architecture. Panels extend `BasePanelControl`:
+
+**BasePanelControl** provides:
+- `CurrentCreature` - Reference to loaded UtcFile
+- `IsLoading` - Prevents event handlers during data binding
+- `LoadCreature()` - Abstract, populates from UtcFile
+- `ClearPanel()` - Abstract, resets to empty state
+- `DeferLoadingReset()` - Defers clearing IsLoading via Dispatcher
+- `SetText()`, `SetCheckBox()`, `SetTextBox()` - Null-safe helpers
+
+**ComboBoxHelper** provides generic tag selection:
+- `SelectByTag<T>()` - Finds item by Tag, adds if not found
+- `GetSelectedTag<T>()` - Gets selected item's Tag value
+
+Events for dirty tracking (e.g., `CharacterChanged`, `AlignmentChanged`)
 
 ```mermaid
 flowchart LR
@@ -74,24 +92,38 @@ flowchart LR
 
 ### CreatureDisplayService
 
-Central service for 2DA/TLK lookups. Avoids hardcoding game data.
+Central service for 2DA/TLK lookups. Delegates to focused services for specific domains.
 
+```mermaid
+flowchart TB
+    CDS[CreatureDisplayService] --> SS[SkillService]
+    CDS --> FS[FeatService]
+    CDS --> AS[AppearanceService]
+    CDS --> SPS[SpellService]
+    SS --> GDS[IGameDataService]
+    FS --> GDS
+    AS --> GDS
+    SPS --> GDS
+    FS --> SS
+```
+
+**Core methods** (CreatureDisplayService):
 | Method | Purpose |
 |--------|---------|
 | `GetRaceName(byte)` | Race name from racialtypes.2da |
-| `GetAllRaces()` | All races for dropdowns |
 | `GetClassName(int)` | Class name from classes.2da |
-| `GetPackageName(byte)` | Package name from packages.2da |
-| `GetAllPackages()` | All packages for picker |
-| `GetFeatName(int)` | Feat name from feat.2da |
-| `GetSkillName(int)` | Skill name from skills.2da |
-| `GetSpellName(int)` | Spell name from spells.2da |
-| `GetSpellInfo(int)` | Spell details (level, school, class availability) |
-| `IsCasterClass(int)` | Check if class has spellcasting |
-| `IsSpontaneousCaster(int)` | Check if class is spontaneous (Sorcerer/Bard) |
-| `GetSpellSlots(int, int)` | Spell slots per level for class/level |
+| `CalculateBaseAttackBonus()` | BAB from class levels |
 
-**Pattern**: Always load from 2DA first, fall back to hardcoded only if 2DA unavailable.
+**Focused services** (accessed via `Skills`, `Feats`, `Appearances`, `Spells` properties):
+
+| Service | Key Methods |
+|---------|-------------|
+| `SkillService` | `GetSkillName()`, `IsClassSkill()`, `GetCombinedClassSkillIds()` |
+| `FeatService` | `GetFeatName()`, `GetFeatCategory()`, `CheckFeatPrerequisites()` |
+| `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()` |
+| `SpellService` | `GetSpellName()`, `GetSpellInfo()`, `IsCasterClass()` |
+
+**Pattern**: 2DA lookup first, hardcoded fallback only if unavailable. Backward-compatible delegation methods preserved on CreatureDisplayService.
 
 ### Picker Dialog Pattern
 
@@ -377,4 +409,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-01-03*
+*Page freshness: 2026-01-04*
