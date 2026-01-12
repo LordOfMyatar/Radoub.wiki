@@ -12,6 +12,7 @@ Scrap storage for deleted nodes with batch tracking for subtree restoration.
 - [Deletion Process](#deletion-process)
 - [ScrapManager API](#scrapmanager-api)
 - [Restoration Process](#restoration-process)
+- [Role Swap](#role-swap)
 
 ---
 
@@ -95,9 +96,32 @@ When deleting a node with children, all nodes are stored with a shared `Deletion
 
 ### UI Behavior
 
-- **Visible entries**: Only `IsBatchRoot == true` entries shown
-- **Child indicator**: `[+N]` suffix shows descendant count
-- **Restore**: Clicking restore on batch root restores entire subtree
+The Scrap Tab displays entries in a **TreeView** with expandable hierarchy:
+
+- **TreeView display**: Batch roots shown at top level, children nested underneath
+- **Expandable**: Click arrow to expand/collapse subtree
+- **Selective restore**: Restore any node (not just batch root) along with its children
+- **Child indicator**: `[+N]` suffix shows descendant count on collapsed nodes
+
+| Button | Action |
+|--------|--------|
+| Restore | Restores selected node and its children to dialog tree |
+| Swap Roles | Swaps NPC↔PC types for selected subtree |
+| Clear All | Removes all scrap entries |
+
+### Children Property
+
+Each `ScrapEntry` has a runtime `Children` collection for TreeView binding:
+
+```csharp
+[JsonIgnore]
+public ObservableCollection<ScrapEntry> Children { get; } = new();
+
+[JsonIgnore]
+public bool IsExpanded { get; set; } = false;
+```
+
+The hierarchy is built on file load by `BuildChildrenRecursive()` in ScrapManager.
 
 ---
 
@@ -159,9 +183,12 @@ public class ScrapManager
     public RestoreResult RestoreFromScrap(string entryId, Dialog dialog,
         TreeViewSafeNode? selectedParent, IndexManager indexManager);
 
-    // Restore entire batch (subtree)
-    public RestoreResult RestoreBatchFromScrap(string entryId, Dialog dialog,
+    // Restore node and its children (subtree)
+    public RestoreResult RestoreSubtreeFromScrap(string entryId, Dialog dialog,
         TreeViewSafeNode? selectedParent, IndexManager indexManager);
+
+    // Swap NPC↔PC roles for entry and descendants
+    public bool SwapRoles(ScrapEntry entry);
 
     // Remove after successful restoration
     public void RemoveFromScrap(string entryId);
@@ -241,6 +268,54 @@ Node only removed from scrap AFTER successful restoration:
 
 ---
 
+## Role Swap
+
+The Swap Roles feature allows converting NPC↔PC before restoring, useful when dialog roles were accidentally mixed up.
+
+### How It Works
+
+1. User selects a scrap entry in the TreeView
+2. Clicks "Swap Roles" button
+3. ScrapManager recursively swaps node types for selected entry and all descendants
+
+```csharp
+public bool SwapRoles(ScrapEntry entry)
+{
+    SwapEntryRole(entry);
+    foreach (var child in entry.Children)
+        SwapRoles(child);  // Recursive
+    return true;
+}
+
+private void SwapEntryRole(ScrapEntry entry)
+{
+    var node = GetNodeFromScrap(entry.Id);
+    if (node == null) return;
+
+    // Swap Entry ↔ Reply
+    node.Type = node.Type == DialogNodeType.Entry
+        ? DialogNodeType.Reply
+        : DialogNodeType.Entry;
+
+    // Update display text prefix
+    entry.NodeType = node.Type.ToString();
+    entry.NodeText = UpdateTextPrefix(entry.NodeText, node.Type);
+
+    // Re-serialize
+    entry.SerializedNode = JsonSerializer.Serialize(node);
+}
+```
+
+### Use Case
+
+When building conversations, users sometimes accidentally:
+- Create NPC dialog as PC responses
+- Create PC responses as NPC dialog
+
+Rather than manually recreating the content, swap roles fixes the node types while preserving the text and structure.
+
+---
+
 ## See Also
 
 - [Parley-Developer-Architecture](Parley-Developer-Architecture) - Overall code organization
@@ -253,4 +328,4 @@ Node only removed from scrap AFTER successful restoration:
 
 ---
 
-*Page freshness: 2025-12-20*
+*Page freshness: 2026-01-11*

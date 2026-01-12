@@ -54,15 +54,71 @@ See [Support Scope](Support-Scope) for how to report issues and [How to Capture 
 2. Verify Python 3.10+ installed
 3. Check plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
 
-### Flowchart Not Displaying
+### FlowView Not Working
 
-The Flowchart View plugin currently only works on Windows. A native cross-platform implementation is planned (see [Epic #325](https://github.com/LordOfMyatar/Radoub/issues/325)).
+FlowView is now a native Avalonia implementation (no longer a plugin). If FlowView isn't displaying:
+
+1. Ensure FlowView is enabled: View menu → FlowView
+2. Try SafeMode to reset FlowView state: `Parley --safemode`
+3. Check that a dialog file is open
 
 ### Plugin Crashes Repeatedly
 
 - Auto-disabled after 3 crashes
 - Check logs for error details
-- Delete `~/Parley/PluginSettings.json` to reset all plugins
+- Use SafeMode to reset plugin data: `Parley --safemode`
+- Or manually delete `~/Radoub/Parley/PluginSettings.json`
+
+---
+
+## SafeMode Recovery
+
+SafeMode resets visual settings to defaults when themes or fonts cause the UI to become unusable.
+
+### Starting in SafeMode
+
+**Parley**:
+```bash
+Parley --safemode
+# or
+Parley -s
+```
+
+**Manifest**:
+```bash
+Manifest --safemode
+# or
+Manifest -s
+```
+
+**Quartermaster**:
+```bash
+Quartermaster --safemode
+# or
+Quartermaster -s
+```
+
+### What SafeMode Resets
+
+**All Tools**:
+- Theme: Reset to Light
+- Fonts: Reset to system defaults (14pt)
+
+**Parley Additional**:
+- FlowView: Disabled
+- Parameter cache: Cleared
+- Plugin data: Reset
+- Optional: Clear scrap (deleted nodes history)
+
+### When to Use SafeMode
+
+- UI is unreadable due to theme/font issues
+- App crashes on startup after changing settings
+- Plugin-related crashes
+
+### After SafeMode
+
+Settings are saved, so your visual settings will remain at defaults until you change them again in the Settings window.
 
 ---
 
