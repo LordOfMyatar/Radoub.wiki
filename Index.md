@@ -63,6 +63,7 @@ Alphabetical listing of all wiki pages.
 ## T-Z
 
 - [Themes](Parley-Themes) - Available visual themes
+- [Token System](Token-System) - Dialog tokens and custom colors
 - [Troubleshooting](Troubleshooting) - Common issues and solutions
 - [Using Plugins](Using-Plugins) - Install and manage plugins
 
@@ -92,6 +93,7 @@ Alphabetical listing of all wiki pages.
 ### Shared Features
 
 - [Spell Check](Spell-Check) - Dictionary-based spell checking (shared across tools)
+- [Token System](Token-System) - Dialog tokens and custom colors
 
 ### Manifest
 
