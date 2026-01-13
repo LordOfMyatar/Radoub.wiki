@@ -48,7 +48,6 @@
 
 - [Spell Check](Spell-Check) - Dictionary-based spell checking
 - [Token System](Token-System) - Dialog tokens and custom colors
-- [Token System](Token-System) - Dialog tokens and custom colors
 
 ---
 
