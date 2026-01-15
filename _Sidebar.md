@@ -14,7 +14,6 @@
 - [Properties Panel](Parley-Properties-Panel)
 - [Sound Browser](Parley-Sound-Browser)
 - [Script Browser](Parley-Script-Browser)
-- [Using Plugins](Using-Plugins)
 - [Keyboard Shortcuts](Parley-Keyboard-Shortcuts)
 - [Settings](Parley-Settings)
 
@@ -53,8 +52,6 @@
 
 ### Developers
 
-**Plugin Development**
-- [Plugin Development](Parley-Plugin-Development)
 
 **Parley Internals**
 - [Architecture](Parley-Developer-Architecture)
