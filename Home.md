@@ -59,7 +59,6 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 | [Properties Panel](Parley-Properties-Panel) | Node details, scripts, sounds |
 | [Sound Browser](Parley-Sound-Browser) | Find and assign audio |
 | [Script Browser](Parley-Script-Browser) | Find scripts and parameters |
-| [Using Plugins](Using-Plugins) | Install and manage plugins |
 | [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) | Quick reference |
 | [Settings](Parley-Settings) | All configuration options |
 
@@ -75,7 +74,6 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 
 | Page | Description |
 |------|-------------|
-| [Plugin Development](Parley-Plugin-Development) | Create Python plugins |
 | [Parley-Developer-Architecture](Parley-Developer-Architecture) | Code organization and data flow |
 | [Parley-Developer-Testing](Parley-Developer-Testing) | Testing guide |
 | [Manifest-Developer-Architecture](Manifest-Developer-Architecture) | Manifest code architecture |
