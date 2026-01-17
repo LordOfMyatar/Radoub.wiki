@@ -9,8 +9,8 @@ Technical documentation for Quartermaster (Creature Editor) development.
 Quartermaster is a creature and inventory editor for Neverwinter Nights. It edits UTC (creature blueprint) and BIC (player character) files.
 
 **Status**: Alpha (active development)
-**Current Version**: 0.1.26
-**Dependencies**: Radoub.Formats, Radoub.UI
+**Current Version**: 0.1.36
+**Dependencies**: Radoub.Formats, Radoub.UI, Radoub.TestUtilities
 
 ---
 
@@ -25,34 +25,47 @@ Quartermaster/
 │   ├── Views/
 │   │   ├── MainWindow.axaml(.cs)
 │   │   ├── Dialogs/
+│   │   │   ├── ClassPickerWindow.axaml(.cs)
+│   │   │   ├── ColorPickerWindow.axaml(.cs)
 │   │   │   ├── FactionPickerWindow.axaml(.cs)
-│   │   │   └── PackagePickerWindow.axaml(.cs)
+│   │   │   ├── PackagePickerWindow.axaml(.cs)
+│   │   │   └── SettingsWindow.axaml(.cs)
 │   │   ├── Panels/
-│   │   │   ├── BasePanelControl.cs    # Abstract base class
-│   │   │   ├── ComboBoxHelper.cs      # Generic tag selection
-│   │   │   ├── CharacterPanel.axaml(.cs)
-│   │   │   ├── ClassesPanel.axaml(.cs)
-│   │   │   ├── StatsPanel.axaml(.cs)
-│   │   │   ├── FeatsPanel.axaml(.cs)
-│   │   │   ├── SkillsPanel.axaml(.cs)
-│   │   │   ├── SpellsPanel.axaml(.cs)
-│   │   │   ├── AppearancePanel.axaml(.cs)
-│   │   │   └── InventoryPanel.axaml(.cs)
+│   │   │   ├── BasePanelControl.cs         # Abstract base class
+│   │   │   ├── ComboBoxHelper.cs           # Generic tag selection
+│   │   │   ├── StatsPanel.axaml(.cs)       # Read-only stats display
+│   │   │   ├── ClassesPanel.axaml(.cs)     # Editable class/race/alignment
+│   │   │   ├── SkillsPanel.axaml(.cs)      # Editable skill ranks
+│   │   │   ├── FeatsPanel.axaml(.cs)       # Editable feat selection
+│   │   │   ├── SpellsPanel.axaml(.cs)      # Editable spells (partials)
+│   │   │   ├── ScriptsPanel.axaml(.cs)     # Event scripts editing
+│   │   │   ├── AdvancedPanel.axaml(.cs)    # Flags, behavior, blueprint
+│   │   │   ├── AppearancePanel.axaml(.cs)  # Appearance (partials)
+│   │   │   ├── InventoryPanel.axaml(.cs)   # Equipment/backpack
+│   │   │   └── PlaceholderPanel.axaml(.cs) # "Coming Soon" placeholder
 │   │   └── Helpers/
 │   │       └── DialogHelper.cs
 │   ├── ViewModels/
-│   │   └── BindableBase.cs            # INotifyPropertyChanged base
+│   │   └── BindableBase.cs                 # INotifyPropertyChanged base
 │   └── Services/
 │       ├── CommandLineService.cs
 │       ├── SettingsService.cs
-│       ├── ThemeManager.cs
-│       ├── CreatureDisplayService.cs  # Core + delegation to focused services
-│       ├── SkillService.cs            # Skill lookups, class skills
-│       ├── FeatService.cs             # Feat lookups, prerequisites
-│       ├── AppearanceService.cs       # Appearance, portrait, wings, tails
-│       └── SpellService.cs            # Spell lookups, caster info
+│       ├── CharacterSheetService.cs        # Text/Markdown export
+│       ├── CreatureDisplayService.cs       # Core lookups + delegation
+│       ├── SkillService.cs                 # Skill data
+│       ├── FeatService.cs                  # Feat data
+│       ├── AppearanceService.cs            # Appearance/portrait data
+│       ├── SpellService.cs                 # Spell data
+│       ├── ItemIconService.cs              # Item icon resolution
+│       ├── ModelService.cs                 # 3D model lookups
+│       ├── TextureService.cs               # Texture file handling
+│       ├── PaletteColorService.cs          # Color palette data
+│       └── QuartermasterScriptBrowserContext.cs
 └── Quartermaster.Tests/
-    └── ...
+    ├── TestCollections.cs
+    ├── CommandLineServiceTests.cs
+    ├── SettingsServiceTests.cs
+    └── CreatureDisplayServiceTests.cs
 ```
 
 ---
@@ -122,8 +135,50 @@ flowchart TB
 | `FeatService` | `GetFeatName()`, `GetFeatCategory()`, `CheckFeatPrerequisites()` |
 | `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()` |
 | `SpellService` | `GetSpellName()`, `GetSpellInfo()`, `IsCasterClass()` |
+| `ItemIconService` | `GetItemIconPath()`, `ResolveIcon()` |
+| `ModelService` | `GetModelPath()`, `FindModelResource()` |
+| `TextureService` | `GetTexturePath()`, `LoadTexture()` |
+| `PaletteColorService` | `GetColorByIndex()`, `GetPaletteColors()` |
+| `CharacterSheetService` | `ExportAsText()`, `ExportAsMarkdown()` |
 
 **Pattern**: 2DA lookup first, hardcoded fallback only if unavailable. Backward-compatible delegation methods preserved on CreatureDisplayService.
+
+### CharacterSheetService
+
+Exports creature data as formatted text or Markdown character sheets:
+
+```csharp
+var sheetService = new CharacterSheetService(_displayService);
+
+// Export as plain text
+string textSheet = sheetService.ExportAsText(creature);
+
+// Export as Markdown
+string mdSheet = sheetService.ExportAsMarkdown(creature);
+```
+
+**Output includes**: Name, race, classes, ability scores, skills, feats, spells, equipment summary.
+
+### ColorPickerWindow
+
+PLT (Palette Layer Texture) color selection for creature appearance:
+
+```csharp
+var picker = new ColorPickerWindow(
+    _paletteService.GetPaletteColors(),
+    currentColorIndex);
+await picker.ShowDialog(parentWindow);
+
+if (picker.Confirmed)
+{
+    creature.Skin_Neck = picker.SelectedColorIndex;
+}
+```
+
+**Features**:
+- Grid of available colors from PLT palette
+- Preview of selected color
+- Used for skin, hair, tattoo colors
 
 ### Picker Dialog Pattern
 
@@ -345,8 +400,14 @@ dotnet test Quartermaster/Quartermaster.Tests
 
 | Test Class | Tests | Coverage |
 |------------|-------|----------|
-| CommandLineServiceTests | 9 | Argument parsing |
-| SettingsServiceTests | 12 | Property constraints, defaults |
+| CommandLineServiceTests | 9 | Help flags, file flags, bare paths, case insensitivity |
+| SettingsServiceTests | 8 | Singleton, property ranges, recent files, persistence |
+| CreatureDisplayServiceTests | 4 | Race/class lookups, BAB calculation, saves, fallbacks |
+
+**Testing Notes**:
+- `TestCollections.cs` disables test parallelization to avoid singleton conflicts
+- Tests use `MockGameDataService` from `Radoub.TestUtilities` for reproducible data
+- Environment variable `QUARTERMASTER_TEST_ROOT` overrides settings directory
 
 ### Integration Tests (Radoub.IntegrationTests)
 
@@ -409,4 +470,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-01-04*
+*Page freshness: 2026-01-17*

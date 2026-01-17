@@ -1,0 +1,474 @@
+# Fence Developer Architecture
+
+Technical documentation for Fence (Merchant/Store Editor) development.
+
+---
+
+## Overview
+
+Fence is a merchant/store editor for Neverwinter Nights. It edits UTM (Store Blueprint) files.
+
+**Status**: Alpha (active development)
+**Current Version**: 0.1.0
+**Dependencies**: Radoub.Formats, Radoub.UI
+
+---
+
+## Project Structure
+
+```
+Fence/
+├── CHANGELOG.md
+├── CLAUDE.md (tool-specific guidance)
+├── Fence/
+│   ├── App.axaml(.cs)
+│   ├── Program.cs
+│   ├── Views/
+│   │   ├── MainWindow.axaml(.cs)
+│   │   └── SettingsWindow.axaml(.cs)
+│   ├── ViewModels/
+│   │   ├── StoreItemViewModel.cs
+│   │   ├── PaletteItemViewModel.cs
+│   │   └── SelectableBaseItemTypeViewModel.cs
+│   ├── Services/
+│   │   ├── CommandLineService.cs
+│   │   ├── SettingsService.cs
+│   │   ├── BaseItemTypeService.cs
+│   │   └── ItemResolutionService.cs
+│   └── Themes/
+│       ├── dark.json
+│       ├── light.json
+│       ├── fluent-light.json
+│       ├── deuteranopia.json
+│       ├── protanopia.json
+│       └── sea-sick.json
+├── Fence.Tests/
+│   └── (empty - tests planned for Phase 2)
+└── NonPublic/
+```
+
+---
+
+## Architecture
+
+```mermaid
+graph TB
+    subgraph UI["UI Layer"]
+        MW[MainWindow.axaml.cs]
+        SW[SettingsWindow.axaml.cs]
+    end
+
+    subgraph ViewModels["ViewModel Layer"]
+        SIV[StoreItemViewModel]
+        PIV[PaletteItemViewModel]
+        BIV[SelectableBaseItemTypeViewModel]
+    end
+
+    subgraph Services["Service Layer"]
+        IRS[ItemResolutionService]
+        BIS[BaseItemTypeService]
+        SS[SettingsService]
+        CLS[CommandLineService]
+    end
+
+    subgraph Formats["Radoub.Formats"]
+        UR[UtmReader]
+        UW[UtmWriter]
+        UTIR[UtiReader]
+        GDS[IGameDataService]
+    end
+
+    MW --> SIV
+    MW --> PIV
+    MW --> BIV
+    MW --> IRS
+    MW --> BIS
+    MW --> SS
+    SW --> SS
+    IRS --> GDS
+    IRS --> UTIR
+    BIS --> GDS
+```
+
+---
+
+## Services
+
+| Service | Purpose |
+|---------|---------|
+| **ItemResolutionService** | Resolves item data from ResRef, calculates prices |
+| **BaseItemTypeService** | Loads base item types from baseitems.2da |
+| **SettingsService** | Application settings persistence (singleton) |
+| **CommandLineService** | Command-line argument parsing |
+
+### ItemResolutionService
+
+Resolves item data from ResRef strings with multi-stage fallback:
+
+```csharp
+var itemData = _itemResolutionService.ResolveItem(resRef, moduleDirectory);
+// Returns: DisplayName, BaseItemType, BaseValue, SellPrice, BuyPrice
+```
+
+**Resolution Order**:
+
+```mermaid
+flowchart TB
+    Request[Resolve Item ResRef] --> Module
+    Module{Module Directory} -->|Found| Load[Load UTI]
+    Module -->|Not Found| Override
+    Override{Override Folder} -->|Found| Load
+    Override -->|Not Found| HAK
+    HAK{HAK Files} -->|Found| Load
+    HAK -->|Not Found| BIF
+    BIF{BIF via KEY} -->|Found| Load
+    BIF -->|Not Found| Placeholder[Return Placeholder]
+    Load --> Extract[Extract Item Data]
+    Extract --> Cache[Cache Result]
+```
+
+**Name Resolution Priority**:
+1. LocalizedName embedded string
+2. TLK lookup via StrRef
+3. ResRef as fallback
+
+**Price Calculation**:
+```csharp
+SellPrice = BaseValue * (1 + MarkUp / 100.0)
+BuyPrice = BaseValue * (1 - MarkDown / 100.0)
+```
+
+### BaseItemTypeService
+
+Loads base item types from `baseitems.2da` for restriction checkboxes:
+
+```csharp
+var types = _baseItemTypeService.GetAllBaseItemTypes();
+// Returns list of (Index, DisplayName) tuples
+```
+
+**Name Conversion**: Converts label names to display names:
+- `BASE_ITEM_SHORTSWORD` → `Shortsword`
+- `BASE_ITEM_ARROW` → `Arrow`
+
+**Fallback**: Returns hardcoded list if 2DA unavailable.
+
+### SettingsService
+
+Singleton service persisting to `~/Radoub/Fence/FenceSettings.json`:
+
+```csharp
+// Access singleton
+var settings = SettingsService.Instance;
+
+// Properties with validation
+settings.FontSize = 14;        // Clamped 8-24
+settings.ThemeId = "dark";
+settings.LeftPanelWidth = 300; // Clamped 50-2000
+```
+
+**Tracked Settings**:
+- Window position, size, maximized state
+- Panel widths (left/right)
+- Font size and family
+- Theme ID
+- Log retention and level
+- Recent files (up to 20)
+
+### CommandLineService
+
+Static service for command-line argument parsing:
+
+```csharp
+var options = CommandLineService.Parse(args);
+if (options.HelpRequested) { /* show help */ }
+if (options.FilePath != null) { /* open file */ }
+if (options.SafeMode) { /* use safe mode */ }
+```
+
+**Supported Arguments**:
+- `--help`, `-h`, `-?` - Show help
+- `--safemode` - Start in safe mode (light theme, system fonts)
+- `--file <path>`, `-f <path>` - Open file
+- Bare paths - Treated as file if exists
+
+---
+
+## ViewModels
+
+### StoreItemViewModel
+
+Represents an item in the store inventory:
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| `ResRef` | string | Resource reference |
+| `Tag` | string | Script tag |
+| `DisplayName` | string | Resolved display name |
+| `Infinite` | bool | Infinite stock flag |
+| `PanelId` | int | Panel (category) ID |
+| `BaseItemType` | string | Base item type name |
+| `SellPrice` | int | Calculated sell price |
+| `BuyPrice` | int | Calculated buy price |
+
+### PaletteItemViewModel
+
+Represents an available item in the palette:
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| `ResRef` | string | Resource reference |
+| `DisplayName` | string | Item display name |
+| `BaseItemType` | string | Base item type |
+| `BaseValue` | int | Base gold value |
+| `IsStandard` | bool | Standard vs custom content |
+
+### SelectableBaseItemTypeViewModel
+
+Checkbox item for buy restrictions:
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| `BaseItemIndex` | int | Index in baseitems.2da |
+| `DisplayName` | string | Type display name |
+| `IsSelected` | bool | Checkbox state |
+
+---
+
+## UI Layout
+
+MainWindow two-panel layout:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│ Menu Bar                                                        │
+├─────────────────────────────────────────────────────────────────┤
+│ ┌─────────────────────────────┐ ┌─────────────────────────────┐ │
+│ │ Store Properties            │ │ Item Palette                │ │
+│ │ ┌─────────────────────────┐ │ │ ┌─────────────────────────┐ │ │
+│ │ │ Name: [____________]    │ │ │ │ [Search Box]            │ │ │
+│ │ │ Tag:  [____________]    │ │ │ ├─────────────────────────┤ │ │
+│ │ │ MarkUp:    [___]%       │ │ │ │ Item DataGrid           │ │ │
+│ │ │ MarkDown:  [___]%       │ │ │ │  - ResRef               │ │ │
+│ │ │ IdentifyPrice: [___]    │ │ │ │  - Name                 │ │ │
+│ │ │ BlackMarket:   [ ]      │ │ │ │  - Type                 │ │ │
+│ │ └─────────────────────────┘ │ │ │  - Value                │ │ │
+│ │                             │ │ └─────────────────────────┘ │ │
+│ │ Store Inventory             │ │                             │ │
+│ │ ┌─────────────────────────┐ │ │ [Type Filter Dropdown]      │ │
+│ │ │ Item DataGrid           │ │ │ [ ] Standard Content        │ │
+│ │ │  - ResRef               │ │ │ [ ] Custom Content          │ │
+│ │ │  - Tag                  │ │ │                             │ │
+│ │ │  - Name                 │ │ │ Will Only Buy:              │ │
+│ │ │  - Panel                │ │ │ ┌─────────────────────────┐ │ │
+│ │ │  - Sell $               │ │ │ │ [ ] Shortsword          │ │ │
+│ │ │  - Buy $                │ │ │ │ [ ] Longsword           │ │ │
+│ │ │  - Infinite             │ │ │ │ [ ] ...                 │ │ │
+│ │ └─────────────────────────┘ │ │ └─────────────────────────┘ │ │
+│ └─────────────────────────────┘ └─────────────────────────────┘ │
+├─────────────────────────────────────────────────────────────────┤
+│ Status Bar                                                      │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Data Flow: Open UTM
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow
+    participant UR as UtmReader
+    participant IRS as ItemResolutionService
+
+    User->>MW: File → Open
+    MW->>MW: OpenFilePickerAsync
+    MW->>UR: UtmReader.Read(filePath)
+    UR-->>MW: UtmFile
+    MW->>MW: _currentStore = utmFile
+    MW->>MW: PopulateStoreProperties()
+    loop For each inventory item
+        MW->>IRS: ResolveItem(resRef)
+        IRS-->>MW: ItemData
+        MW->>MW: Create StoreItemViewModel
+    end
+    MW->>MW: Update DataGrid
+    MW->>MW: UpdateRecentFiles(path)
+```
+
+---
+
+## Data Flow: Populate Palette
+
+```mermaid
+sequenceDiagram
+    participant MW as MainWindow
+    participant GDS as IGameDataService
+    participant IRS as ItemResolutionService
+
+    MW->>GDS: GetResourcesByType(UTI)
+    GDS-->>MW: List<ResourceEntry>
+    loop For each resource
+        MW->>IRS: ResolveItem(resRef)
+        IRS-->>MW: ItemData
+        MW->>MW: Create PaletteItemViewModel
+    end
+    MW->>MW: Update Palette DataGrid
+```
+
+---
+
+## Shared Dependencies
+
+### Radoub.Formats
+
+| Component | Usage |
+|-----------|-------|
+| `UtmReader` / `UtmWriter` | Read/write store files |
+| `UtiReader` | Read item files for resolution |
+| `IGameDataService` | BIF/TLK/2DA lookups |
+| `UnifiedLogger` | Session-based logging |
+
+### Radoub.UI
+
+| Component | Usage |
+|-----------|-------|
+| `ThemeManager` | Theme loading and switching |
+| `SafeModeService` | Visual reset functionality |
+| `EasterEggService` | Special theme effects |
+| `RadoubSettings` | Shared game path configuration |
+
+---
+
+## Theme System
+
+8 selectable themes with runtime switching:
+
+| Theme | File | Accessibility |
+|-------|------|---------------|
+| Dark | dark.json | Standard |
+| Light | light.json | Standard |
+| Fluent Light | fluent-light.json | Standard |
+| Deuteranopia | deuteranopia.json | Color blindness |
+| Protanopia | protanopia.json | Color blindness |
+| Sea Sick | sea-sick.json | Easter egg |
+
+**SafeMode**: Resets to light theme + system fonts for troubleshooting.
+
+---
+
+## File Operations
+
+### Opening Files
+
+```csharp
+public async Task OpenFileAsync(string path)
+{
+    if (!await CheckUnsavedChangesAsync()) return;
+
+    _currentStore = UtmReader.Read(path);
+    _currentFilePath = path;
+    _moduleDirectory = Path.GetDirectoryName(path)!;
+
+    PopulateStoreProperties();
+    PopulateInventoryGrid();
+    UpdateRecentFiles(path);
+}
+```
+
+### Saving Files
+
+```csharp
+public async Task SaveFileAsync()
+{
+    UpdateStoreFromUI();
+
+    var data = UtmWriter.Write(_currentStore);
+    await File.WriteAllBytesAsync(_currentFilePath, data);
+
+    _hasUnsavedChanges = false;
+}
+```
+
+---
+
+## Testing
+
+### Unit Tests (Fence.Tests)
+
+```bash
+dotnet test Fence/Fence.Tests
+```
+
+**Status**: Empty - tests planned for Phase 2
+
+**Planned Test Coverage**:
+- CommandLineService argument parsing
+- SettingsService singleton and persistence
+- ItemResolutionService item lookup
+- BaseItemTypeService 2DA loading
+- Price calculation accuracy
+
+---
+
+## Development Phases
+
+### Phase 1 (Complete)
+
+- [x] Project scaffold with Avalonia UI
+- [x] UTM file loading and display
+- [x] Store properties editing
+- [x] Inventory display in DataGrid
+- [x] Item palette from BIF archives
+- [x] Item name resolution
+- [x] Settings window (non-modal)
+- [x] WillOnlyBuy/WillNotBuy checkboxes
+- [x] Price calculation
+- [x] Command-line support
+- [x] Theme system (8 themes)
+
+### Phase 2 (Planned)
+
+- [ ] Create new store (File → New)
+- [ ] Add/remove items between palette and store
+- [ ] Search/filter for both grids
+- [ ] Type filter dropdown
+- [ ] Standard/Custom content checkboxes
+- [ ] Double-click transfer
+- [ ] Unit tests
+
+---
+
+## Development Checklist
+
+When adding features:
+
+- [ ] Follow existing service singleton pattern
+- [ ] Use non-modal dialogs (`.Show()` not `.ShowDialog()`)
+- [ ] Add to appropriate ViewModel if data-bound
+- [ ] Update CHANGELOG for user-facing changes
+- [ ] Use IGameDataService for item/2DA lookups
+
+---
+
+## Commit Conventions
+
+Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
+
+```bash
+[Fence] feat: Add item transfer between palette and inventory (#XXX)
+[Fence] fix: Correct price calculation for stacked items (#XXX)
+```
+
+---
+
+## Related Documentation
+
+- [Radoub.Formats](Radoub-Formats) - UTM, UTI parsers
+- [Radoub.UI](Radoub-UI-Developer) - Shared UI components
+- [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) - Similar tool architecture
+
+---
+
+*Page freshness: 2026-01-17*

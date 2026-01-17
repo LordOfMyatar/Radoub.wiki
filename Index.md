@@ -15,6 +15,7 @@ Alphabetical listing of all wiki pages.
 
 ## F-G
 
+- [Fence-Developer-Architecture](Fence-Developer-Architecture) - Merchant Editor architecture
 - [Flowchart View](Parley-Flowchart-View) - Visual flowchart plugin
 - [Getting Started](Parley-Getting-Started) - Installation and setup
 
@@ -116,6 +117,9 @@ Alphabetical listing of all wiki pages.
 
 **Quartermaster Internals**
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture)
+
+**Fence Internals**
+- [Fence-Developer-Architecture](Fence-Developer-Architecture)
 
 **Radoub.UI**
 - [Radoub-UI-Developer](Radoub-UI-Developer)

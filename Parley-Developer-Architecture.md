@@ -21,8 +21,8 @@ Code organization and data flow paths for Parley's core operations.
 - [Data Flow: Paste Path](#data-flow-paste-path)
 - [Data Flow: Scrap Restoration](#data-flow-scrap-restoration)
 - [Data Flow: Undo/Redo](#data-flow-undoredo)
-- [Plugin System](#plugin-system)
 - [Flowchart System](#flowchart-system)
+- [Token System](#token-system-v01113)
 - [MainWindow Organization](#mainwindow-organization-v0191)
 - [SettingsWindow Controllers](#settingswindow-controllers-v01105)
 - [Usage Guidelines](#usage-guidelines)
@@ -146,15 +146,6 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | **DebugAndLoggingHandler** | Log export, scrap operations |
 | **WindowPersistenceManager** | Window/panel persistence |
 
-### Plugin System
-
-| Service | Purpose |
-|---------|---------|
-| **DialogContextService** | Singleton providing dialog state to plugins |
-| **PluginGrpcServer** | gRPC server hosting plugin services |
-| **PluginPanelManager** | Panel registration and lifecycle |
-| **PluginUIService** | UI operations for plugins |
-
 ### Conversation Simulator
 
 | Service | Purpose |
@@ -196,6 +187,7 @@ sequenceDiagram
 | **WindowsTtsService** | Windows TTS via System.Speech.Synthesis |
 | **EspeakTtsService** | Linux TTS via espeak-ng command |
 | **MacOsSayTtsService** | macOS TTS via `say` command |
+| **PiperTtsService** | Neural TTS via Piper (cross-platform) |
 | **TtsServiceFactory** | Creates platform-appropriate TTS service |
 
 ```mermaid
@@ -205,12 +197,14 @@ graph TD
     M --> |Yes| S[MacOsSayTtsService]
     M --> |No| E1[EspeakTtsService]
     F --> |Linux| E2[EspeakTtsService]
+    F --> |Piper configured| P[PiperTtsService]
     F --> |Other| N[NullTtsService]
 
     W --> I[ITtsService]
     S --> I
     E1 --> I
     E2 --> I
+    P --> I
     N --> I
 ```
 
@@ -319,33 +313,6 @@ graph TD
 **MainWindow.axaml.cs**: UI event handling
 - Uses container classes for organized service access
 - Keyboard shortcuts, menu actions, panel management
-
-### MainWindow Organization (v0.1.91+)
-
-MainWindow dependencies are organized into two container classes:
-
-**MainWindowServices** (`Views/Helpers/MainWindowServices.cs`):
-| Category | Services |
-|----------|----------|
-| Core | Audio, Creature |
-| Plugin | Plugin, PluginPanel |
-| Property | PropertyPopulator, PropertyAutoSave, ParameterUI, ScriptPreview |
-| UI | NodeCreation, ResourceBrowser, KeyboardShortcuts |
-| Window | DebugLogging, WindowPersistence, PluginSelectionSync |
-| Other | DragDrop, Dialog |
-
-**MainWindowControllers** (`Views/Helpers/MainWindowControllers.cs`):
-| Controller | Purpose |
-|------------|---------|
-| Flowchart | Flowchart layout, export, sync |
-| TreeView | TreeView UI interactions |
-| ScriptBrowser | Script browser window management |
-| ParameterBrowser | Parameter browser and declaration caching |
-| Quest | Quest/journal UI |
-| FileMenu | File operations |
-| EditMenu | Edit operations |
-
-Access pattern: `_services.Audio.Play()`, `_controllers.Flowchart.OpenFloatingFlowchart()`
 
 ---
 
@@ -523,43 +490,6 @@ sequenceDiagram
 
 ---
 
-## Plugin System
-
-```mermaid
-sequenceDiagram
-    participant Plugin as Python Plugin
-    participant Client as ParleyClient
-    participant Server as PluginGrpcServer
-    participant DCS as DialogContextService
-    participant PPM as PluginPanelManager
-
-    Plugin->>Client: Connect (PARLEY_GRPC_PORT)
-    Client->>Server: gRPC calls
-
-    alt Register Panel
-        Server->>PPM: RegisterPanel
-        PPM->>PPM: Create PluginPanelWindow
-    end
-
-    alt Get Dialog Data
-        Server->>DCS: GetDialogStructure
-        DCS-->>Server: nodes[], links[]
-        Server-->>Client: Protobuf response
-    end
-
-    alt Update Content
-        Server->>PPM: UpdatePanelContent
-        PPM->>PPM: WebView.LoadHtml
-    end
-```
-
-**State Synchronization**:
-- `DialogContextService` singleton decouples plugins from MainViewModel
-- Provides: CurrentDialog, CurrentFileName, SelectedNodeId
-- Plugins can subscribe to change events
-
----
-
 ## Flowchart System
 
 ```mermaid
@@ -601,20 +531,73 @@ graph LR
 
 ---
 
+## Token System (v0.1.113+)
+
+NWN color token parsing and rendering for dialog text.
+
+**Components** (`Radoub.Formats/Token/`):
+- `TokenParser` - Parses `<c###>` color tags and `</c>` close tags
+- `TokenTextBlock` - Avalonia control for rendering colored text segments
+
+**UI Components** (`Views/`):
+- `TokenSelectorWindow` - Token insertion dialog with Standard, Highlight, and Color tabs
+
+**User Configuration**:
+- `~/Radoub/token-colors.json` - User-defined color definitions
+
+**Keyboard Shortcut**:
+- **Ctrl+T** - Open Token Selector for quick token insertion
+
+**Token Types**:
+| Type | Examples | Purpose |
+|------|----------|---------|
+| Standard | `<FullName>`, `<FirstName>` | Character name substitution |
+| Highlight | `<StartAction>`, `<StartCheck>` | Visual highlighting in dialog |
+| Color | `<c###>` | RGB color (ASCII characters) |
+
+---
+
+## MainWindow Organization (v0.1.91+)
+
+MainWindow dependencies are organized into two container classes:
+
+**MainWindowServices** (`Views/Helpers/MainWindowServices.cs`):
+| Category | Services |
+|----------|----------|
+| Core | Audio, Creature, SoundPlayback |
+| Property | PropertyPopulator, PropertyAutoSave, ParameterUI, ScriptPreview |
+| UI | NodeCreation, ResourceBrowser, KeyboardShortcuts |
+| Window | DebugLogging, WindowPersistence |
+| Other | DragDrop, Dialog, GameData, ImageService |
+
+**MainWindowControllers** (`Views/Helpers/MainWindowControllers.cs`):
+| Controller | Purpose |
+|------------|---------|
+| Flowchart | Flowchart layout, export, sync |
+| TreeView | TreeView UI interactions |
+| ScriptBrowser | Script browser window management |
+| ParameterBrowser | Parameter browser and declaration caching |
+| Quest | Quest/journal UI |
+| FileMenu | File operations |
+| EditMenu | Edit operations |
+
+Access pattern: `_services.Audio.Play()`, `_controllers.Flowchart.OpenFloatingFlowchart()`
+
+---
+
 ## SettingsWindow Controllers (v0.1.105+)
 
 SettingsWindow code-behind is organized into section-specific controllers in `Views/Controllers/`:
 
-| Controller | Lines | Responsibility |
-|------------|-------|----------------|
-| **ResourcePathsController** | 500 | Game paths, module paths, TLK settings |
-| **ThemeSettingsController** | 197 | Theme selection, preview, easter eggs |
-| **DictionarySettingsController** | 247 | Primary language, custom dictionaries |
-| **PluginSettingsController** | 209 | Plugin list, enable/disable, safe mode |
-| **UISettingsController** | 292 | Font, scrollbar, NPC coloring, spell check |
-| **LoggingSettingsController** | 116 | Log level, retention, debug panel |
-| **AutoSaveSettingsController** | 86 | Auto-save enabled state and interval |
-| **ParameterCacheController** | 180 | Cache settings, stats, clear cache |
+| Controller | Responsibility |
+|------------|----------------|
+| **ResourcePathsController** | Game paths, module paths, TLK settings |
+| **ThemeSettingsController** | Theme selection, preview, easter eggs |
+| **DictionarySettingsController** | Primary language, custom dictionaries |
+| **UISettingsController** | Font, scrollbar, NPC coloring, spell check |
+| **LoggingSettingsController** | Log level, retention, debug panel |
+| **AutoSaveSettingsController** | Auto-save enabled state and interval |
+| **ParameterCacheController** | Cache settings, stats, clear cache |
 
 **Pattern**: Each controller receives Window reference and `Func<bool> isInitializing`:
 
@@ -677,4 +660,4 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 
 ---
 
-*Page freshness: 2026-01-01*
+*Page freshness: 2026-01-17*

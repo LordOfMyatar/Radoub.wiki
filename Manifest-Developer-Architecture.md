@@ -16,6 +16,7 @@ Code organization and data flow for the Manifest journal editor.
 - [Data Flow: Delete](#data-flow-delete)
 - [Data Flow: Property Edit](#data-flow-property-edit)
 - [TLK Resolution](#tlk-resolution)
+- [Unit Tests](#unit-tests)
 
 ---
 
@@ -37,13 +38,14 @@ Manifest is a journal editor for Neverwinter Nights `.jrl` files. It uses the Ra
 graph TB
     subgraph UI["UI Layer"]
         MW[MainWindow.axaml.cs]
-        PW[PreferencesWindow.axaml.cs]
+        SW[SettingsWindow.axaml.cs]
     end
 
     subgraph Services["Service Layer"]
         TS[TlkService]
         TM[ThemeManager]
         SS[SettingsService]
+        SCS[SpellCheckService]
         UL[UnifiedLogger]
     end
 
@@ -58,12 +60,13 @@ graph TB
     MW --> TS
     MW --> TM
     MW --> SS
+    MW --> SCS
     MW --> UL
     MW --> JR
     MW --> JW
     TS --> TR
-    PW --> SS
-    PW --> TM
+    SW --> SS
+    SW --> TM
 ```
 
 ---
@@ -75,7 +78,9 @@ graph TB
 | **TlkService** | TLK loading and StrRef resolution (singleton) |
 | **ThemeManager** | Theme loading and application |
 | **SettingsService** | Application settings persistence |
+| **SpellCheckService** | Spell-checking with Hunspell dictionaries (singleton) |
 | **UnifiedLogger** | Session-based logging with path sanitization |
+| **CommandLineService** | Command-line argument parsing for cross-tool integration |
 
 ### TlkService
 
@@ -104,11 +109,55 @@ var info = TlkService.Instance.GetLocStringInfo(locString);
 
 ### SettingsService
 
-Persists user preferences to `~/Manifest/settings.json`:
+Persists user preferences to `~/Radoub/Manifest/ManifestSettings.json`:
 - Window position and size
-- Tree panel width
+- Font size and family
 - Theme preference
-- Game path configuration
+- Logging settings (retention, log level)
+- Spell-check enabled state
+- Recent files list
+
+### SpellCheckService
+
+Singleton service wrapping `Radoub.Dictionary` for theme-aware spell-checking:
+
+```csharp
+// Load dictionaries
+SpellCheckService.Instance.LoadDictionaries(settings.DictionaryPath);
+
+// Check spelling
+bool isCorrect = SpellCheckService.Instance.CheckWord("word");
+
+// Get suggestions
+var suggestions = SpellCheckService.Instance.GetSuggestions("mispeled");
+
+// Add to custom dictionary
+SpellCheckService.Instance.AddToCustomDictionary("customword");
+```
+
+**Features**:
+- Hunspell dictionary support
+- Shared custom dictionary at `~/Radoub/Dictionaries/custom.dic`
+- Hot-swapping when settings change
+- Session-based word ignoring
+
+### CommandLineService
+
+Static service for command-line argument parsing:
+
+```csharp
+var options = CommandLineService.Parse(args);
+if (options.HelpRequested) { /* show help */ }
+if (options.FilePath != null) { /* open file */ }
+if (options.QuestTag != null) { /* navigate to quest */ }
+```
+
+**Supported Arguments**:
+- `--help`, `-h`, `-?` - Show help
+- `--safemode` - Start in safe mode
+- `--file <path>`, `-f <path>` - Open file
+- `--quest <tag>` - Navigate to quest by tag
+- `--entry <id>` - Navigate to entry by ID
 
 ---
 
@@ -378,6 +427,30 @@ internal class EntryTreeItem
 
 ---
 
+## Unit Tests
+
+Located in `Manifest.Tests/` (xUnit framework):
+
+| Test Class | Tests | Coverage |
+|------------|-------|----------|
+| **SettingsServiceTests** | 18 | Singleton, persistence, property validation, recent files |
+| **TlkServiceTests** | 14 | StrRef resolution, language fallback, cache invalidation |
+| **SpellCheckTests** | 11 | Dictionary loading, word checking, suggestions |
+
+**Running Tests**:
+```bash
+dotnet test Manifest/Manifest.Tests/
+```
+
+**Key Test Patterns**:
+- Singleton instantiation verification
+- Settings round-trip (save → load → compare)
+- Corrupted JSON recovery
+- Property range enforcement
+- Cache invalidation on settings change
+
+---
+
 ## See Also
 
 - [Manifest](Manifest) - User documentation
@@ -389,4 +462,4 @@ internal class EntryTreeItem
 
 ---
 
-*Page freshness: 2025-12-15*
+*Page freshness: 2026-01-17*
