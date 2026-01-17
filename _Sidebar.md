@@ -43,6 +43,12 @@
 
 ---
 
+### Fence
+
+- [Fence](Fence) - Merchant/Store Editor (Coming Soon)
+
+---
+
 ### Shared Features
 
 - [Spell Check](Spell-Check) - Dictionary-based spell checking
@@ -65,6 +71,9 @@
 
 **Quartermaster Internals**
 - [Architecture](Quartermaster-Developer-Architecture)
+
+**Fence Internals**
+- [Architecture](Fence-Developer-Architecture)
 
 **Radoub.UI**
 - [UI Components](Radoub-UI-Developer)
