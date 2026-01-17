@@ -62,7 +62,7 @@ A **Creature** is an object that can move around in the game and interact with o
 
 A **Player Character** (PC) is a specialized Creature that does not have AI scripts, but is instead controlled directly by a player.
 
-Creatures are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this document is familiar with GFF.
+Creatures are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this document is familiar with GFF.
 
 Creatures can be blueprints or instances. Creature blueprints are saved as GFF files having a UTC extension and "UTC " as the FileType string in their header. Creature instances are stored as Creature Structs within a module's GIT files.
 

@@ -322,7 +322,7 @@ Figure 3.1.2 shows what a skeleton tileset palette should look like in the GFF E
 
 **Figure 3.1.2: Skeleton Tileset Palette in GFF Editor**
 
-![Figure 3.1.2: Skeleton Tileset Palette in GFF Editor](images/palette_gff_editor_screenshot.jpg)
+![Figure 3.1.2: Skeleton Tileset Palette in GFF Editor](Bioware-Legacy/images/palette_gff_editor_screenshot.jpg)
 
 Some internal BioWare tileset palette generation
 utilities expect the TILESETRESREF Field to have a value equal to the ResRef of

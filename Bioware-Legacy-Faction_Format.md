@@ -15,7 +15,7 @@
 
 A **Faction** is a control system for determining how game objects interact with each other in terms of friendly, neutral, and hostile reactions.
 
-Faction information is stored in the **repute.fac** file in a module or savegame. This file uses BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this document is familiar with GFF. The GFF FileType string in the header of repute.fac is "FAC".
+Faction information is stored in the **repute.fac** file in a module or savegame. This file uses BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this document is familiar with GFF. The GFF FileType string in the header of repute.fac is "FAC".
 
 [↑ Back to Top](#bioware-aurora-engine)
 

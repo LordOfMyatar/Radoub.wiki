@@ -85,7 +85,7 @@ The filename and location of the alternate talk table is not part of the definit
 | String Entry Table |
 | String Data Table  |
 
-![TalkTable File Structure Diagram](images/talktable_file_structure_diagram.gif)
+![TalkTable File Structure Diagram](Bioware-Legacy/images/talktable_file_structure_diagram.gif)
 
 ### 3.2. Header
 

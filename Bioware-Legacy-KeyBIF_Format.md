@@ -133,7 +133,7 @@ A Key file is an index of all the resources contained within a set of BIF files.
 
 **Figure 2.1: Key File Structure**
 
-![KeyBIF File Layout Diagram](images/keybif_file_layout_diagram.gif)
+![KeyBIF File Layout Diagram](Bioware-Legacy/images/keybif_file_layout_diagram.gif)
 
 ### 2.2. Header
 
@@ -206,7 +206,7 @@ A BIF file contains the actual data for game resources. The resources contained 
 
 **Figure 3.1: BIF File Structure**
 
-![BIF File Structure Diagram](images/bif_file_structure_diagram.gif)
+![BIF File Structure Diagram](Bioware-Legacy/images/bif_file_structure_diagram.gif)
 
 ### 3.2. Header
 

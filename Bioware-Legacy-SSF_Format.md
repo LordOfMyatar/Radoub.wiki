@@ -26,7 +26,7 @@ The figure below shows the overall layout of a SSF.
 
 ## Figure 2: SSF File Structure
 
-![SSF File Structure Diagram](images/ssf_file_structure_diagram.gif)
+![SSF File Structure Diagram](Bioware-Legacy/images/ssf_file_structure_diagram.gif)
 
 [↑ Back to Top](#bioware-aurora-engine)
 

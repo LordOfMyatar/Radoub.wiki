@@ -25,7 +25,7 @@ players and creatures can interact with. Two common types of Trigger are Area
 Transitions and Traps.
 
 Triggers are stored in the game and toolset using
-BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this
+BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this
 document is familiar with GFF.
 
 Trigger objects can be blueprints or instances. Trigger
@@ -65,7 +65,7 @@ Trigger is a Trap. See the Field desription for details.
 | KeyName          | CExoString    | Not used. Originally intended use: If the Trigger is an Area Transition, this is the Tag of an item that the transitioning creature must be carrying in order to use the Area Transition.                                                                                                                                                                                                                                                              |
 | LinkedTo         | CExoString    | Tag of the object that this Area Transition links to.                                                                                                                                                                                                                                                                                                                                                                                                  |
 | LinkedToFlags    | BYTE          | 0 if the Trigger does not link to anything. 1 if the Trigger is an Area Transition and links to a Door. 2 if the Trigger is an Area Transition and links to a Waypoint.                                                                                                                                                                                                                                                                                |
-| LoadScreenID     | WORD          | Index into loadscreens.2da. Specifies a loading screen to use when following this Area Transition, if the transition causes the player to go to a different area. If LoadScreenID == 0, then use the default loading screen as specified by the destination area. See **Section 2.3** in the **[Area GFF doc](Bioware_Aurora_AreaFile_Format.md)**.                                                                                                                                         |
+| LoadScreenID     | WORD          | Index into loadscreens.2da. Specifies a loading screen to use when following this Area Transition, if the transition causes the player to go to a different area. If LoadScreenID == 0, then use the default loading screen as specified by the destination area. See **Section 2.3** in the **[Area GFF doc](Bioware-Legacy-AreaFile_Format)**.                                                                                                                                         |
 | LocalizedName    | CExoLocString | Name of the trigger as it appears on the toolset's Trigger palette and in the Name field of the toolset's Trigger Properties dialog. Does not appear in game.                                                                                                                                                                                                                                                                                          |
 | OnClick          | CResRef       | ResRef of OnClick event. If this is not blank, then the Toolset will allow the Cursor Field to be set.                                                                                                                                                                                                                                                                                                                                                 |
 | OnDisarm         | CResRef       | OnDisarm event. Applies to Trap Triggers.                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -146,7 +146,7 @@ in SaveGames
 
 | **Label**  | **Type** | **Description**                                                                                                                                                                                             |
 | ---------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ActionList | List     | List of Actions stored on this object StructID 0. See **Section 6** of the **[Common GFF Structs](Bioware_Aurora_CommonGFFStructs.md)** document.                                                                                                   |
+| ActionList | List     | List of Actions stored on this object StructID 0. See **Section 6** of the **[Common GFF Structs](Bioware-Legacy-CommonGFFStructs)** document.                                                                                                   |
 | CreatorId  | DWORD    | Object ID of the Trigger's creator. For Traps set by a player, this is the player's Object ID. For Triggers painted in the toolset and loaded by the game, this is equal to the INVALID_OBJECT_ID constant. |
 | ObjectId   | DWORD    | Object ID used by game for this object.                                                                                                                                                                     |
 | VarTable   | List     | List of scripting variables stored on this object. StructID 0. See **Section 3** of the **Common GFF Structs** document.                                                                                      |
@@ -396,11 +396,11 @@ For example, a figure-8 as shown in Figure 4.2a is illegal, and will be reduced 
 
 ### Figure 4.2a: user-drawn polygon with multiple inner surfaces
 
-![Trigger User-Drawn Polygon](images/trigger_user_drawn_polygon_4.2a.png)
+![Trigger User-Drawn Polygon](Bioware-Legacy/images/trigger_user_drawn_polygon_4.2a.png)
 
 ### Figure 4.2b: final resolved polygon with extra surfaces removed
 
-![Trigger Final Resolved Polygon](images/trigger_final_resolved_polygon.gif)
+![Trigger Final Resolved Polygon](Bioware-Legacy/images/trigger_final_resolved_polygon.gif)
 
 ### 4.3. No Crossing Lines
 
@@ -413,7 +413,7 @@ indicate the order in which the user painted the vertices.
 
 ### Figure 4.3a: user-drawn pentagram with crossing lines
 
-![Trigger Toolset Conversion Process](images/trigger_user_drawn_pentagram.gif)
+![Trigger Toolset Conversion Process](Bioware-Legacy/images/trigger_user_drawn_pentagram.gif)
 
 The toolset would convert the geometry so that it becomes a 5-pointed star consisting of 10 vertices and one
 contiguous inside area uncrossed by any lines, as shown in Figure 4.3b. The numbers in the figure indicate the order of the vertices after the toolset's geometry conversion.
@@ -421,7 +421,7 @@ contiguous inside area uncrossed by any lines, as shown in Figure 4.3b. The numb
 ### Figure 4.3b: final resolved pentagram with no crossing lines
 
 
-![Trigger Line Crossing Rules](images/trigger_line_crossing_rules.gif)
+![Trigger Line Crossing Rules](Bioware-Legacy/images/trigger_line_crossing_rules.gif)
 
 Although lines may not cross, it is permissible for two points
 to share the exact same location, such as points 0 and 3 in Figure 4.3c. None
@@ -433,7 +433,7 @@ user to actually paint a figure where two points are exactly coincident as in
 ### Figure 4.3c: user-drawn polygon with touching points but no crossing lines
 
 
-![Trigger Leftmost Point Ordering](images/trigger_leftmost_point_ordering.gif)
+![Trigger Leftmost Point Ordering](Bioware-Legacy/images/trigger_leftmost_point_ordering.gif)
 
 ### 4.4. Leftmost Point First
 

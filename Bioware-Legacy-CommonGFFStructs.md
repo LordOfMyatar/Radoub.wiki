@@ -12,7 +12,7 @@
 
 ## 1. Introduction
 
-This document describes Structs and Lists that are frequently seen in files saved in the BioWare Generic File Format (GFF). This document assumes that the reader is already familiar with the [Generic File Format](Bioware_Aurora_GFF_Format.md) document.
+This document describes Structs and Lists that are frequently seen in files saved in the BioWare Generic File Format (GFF). This document assumes that the reader is already familiar with the [Generic File Format](Bioware-Legacy-GFF_Format) document.
 
 When describing a Struct in this document, the StructID is provided for completeness, although in some cases, the StructID may vary depending on the List or Struct that contains the Struct being described. Also, in most cases, the game and toolset do not actually check the StructID.
 

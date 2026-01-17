@@ -6,44 +6,44 @@ Alphabetical listing of all wiki pages.
 
 ## A-C
 
-- [Area File Format (Bioware)](Bioware-Legacy/Bioware_Aurora_AreaFile_Format) - Legacy .are/.git/.gic spec
+- [Area File Format (Bioware)](Bioware-Legacy-AreaFile_Format) - Legacy .are/.git/.gic spec
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker visual customization
-- [Common GFF Structs (Bioware)](Bioware-Legacy/Bioware_Aurora_CommonGFFStructs) - Legacy shared structs
-- [Conversation Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Conversation_Format) - Legacy .dlg spec
+- [Common GFF Structs (Bioware)](Bioware-Legacy-CommonGFFStructs) - Legacy shared structs
+- [Conversation Format (Bioware)](Bioware-Legacy-Conversation_Format) - Legacy .dlg spec
 - [Conversation Simulator](Parley-Conversation-Simulator) - Test dialogs with TTS
-- [Creature Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Creature_Format) - Legacy .utc spec
+- [Creature Format (Bioware)](Bioware-Legacy-Creature_Format) - Legacy .utc spec
 
 ## D-E
 
-- [Door/Placeable Format (Bioware)](Bioware-Legacy/Bioware_Aurora_DoorPlaceableGFF) - Legacy .utd/.utp spec
+- [Door/Placeable Format (Bioware)](Bioware-Legacy-DoorPlaceableGFF) - Legacy .utd/.utp spec
 - [Editing Dialogs](Parley-Editing-Dialogs) - Tree navigation, nodes, undo/redo
-- [Encounter Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Encounter_Format) - Legacy .ute spec
-- [ERF Format (Bioware)](Bioware-Legacy/Bioware_Aurora_ERF_Format) - Legacy encapsulated resource spec
+- [Encounter Format (Bioware)](Bioware-Legacy-Encounter_Format) - Legacy .ute spec
+- [ERF Format (Bioware)](Bioware-Legacy-ERF_Format) - Legacy encapsulated resource spec
 
 ## F-G
 
-- [Faction Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Faction_Format) - Legacy .fac spec
+- [Faction Format (Bioware)](Bioware-Legacy-Faction_Format) - Legacy .fac spec
 - [Fence-Developer-Architecture](Fence-Developer-Architecture) - Merchant Editor architecture
 - [Flowchart View](Parley-Flowchart-View) - Visual flowchart plugin
 - [Getting Started](Parley-Getting-Started) - Installation and setup
-- [GFF Format (Bioware)](Bioware-Legacy/Bioware_Aurora_GFF_Format) - Legacy Generic File Format spec
+- [GFF Format (Bioware)](Bioware-Legacy-GFF_Format) - Legacy Generic File Format spec
 
 ## H-K
 
 - [Home](Home) - Wiki landing page
 - [How to Capture Logs](How-to-Capture-Logs) - Finding and attaching log files
-- [IFO Format (Bioware)](Bioware-Legacy/Bioware_Aurora_IFO_Format) - Legacy module info spec
-- [Item Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Item_Format) - Legacy .uti spec
-- [Journal Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Journal_Format) - Legacy .jrl spec
-- [KEY/BIF Format (Bioware)](Bioware-Legacy/Bioware_Aurora_KeyBIF_Format) - Legacy resource archive spec
+- [IFO Format (Bioware)](Bioware-Legacy-IFO_Format) - Legacy module info spec
+- [Item Format (Bioware)](Bioware-Legacy-Item_Format) - Legacy .uti spec
+- [Journal Format (Bioware)](Bioware-Legacy-Journal_Format) - Legacy .jrl spec
+- [KEY/BIF Format (Bioware)](Bioware-Legacy-KeyBIF_Format) - Legacy resource archive spec
 - [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Quick reference
 
 ## L-P
 
-- [Localized Strings (Bioware)](Bioware-Legacy/Bioware_Aurora_LocalizedStrings_Format) - Legacy localized string spec
+- [Localized Strings (Bioware)](Bioware-Legacy-LocalizedStrings_Format) - Legacy localized string spec
 - [Manifest](Manifest) - Journal editor for JRL files
 - [Manifest-Developer-Architecture](Manifest-Developer-Architecture) - Manifest code architecture
-- [Palette/ITP Format (Bioware)](Bioware-Legacy/Bioware_Aurora_PaletteITP_Format) - Legacy .itp spec
+- [Palette/ITP Format (Bioware)](Bioware-Legacy-PaletteITP_Format) - Legacy .itp spec
 - [Parley-Developer-Architecture](Parley-Developer-Architecture) - Parley code architecture
 - [Parley-Developer-CopyPaste](Parley-Developer-CopyPaste) - Clipboard operations
 - [Parley-Developer-Delete-Behavior](Parley-Developer-Delete-Behavior) - Delete and orphan handling
@@ -56,9 +56,9 @@ Alphabetical listing of all wiki pages.
 
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) - Creature Editor architecture
 - [Radoub-Formats](Radoub-Formats) - Shared format parsing library
-- [SSF Format (Bioware)](Bioware-Legacy/Bioware_Aurora_SSF_Format) - Legacy sound set spec
-- [Sound Object Format (Bioware)](Bioware-Legacy/Bioware_Aurora_SoundObject_Format) - Legacy .uts spec
-- [Store Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Store_Format) - Legacy .utm spec
+- [SSF Format (Bioware)](Bioware-Legacy-SSF_Format) - Legacy sound set spec
+- [Sound Object Format (Bioware)](Bioware-Legacy-SoundObject_Format) - Legacy .uts spec
+- [Store Format (Bioware)](Bioware-Legacy-Store_Format) - Legacy .utm spec
 - [Radoub-Formats-2DA](Radoub-Formats-2DA) - 2DA format documentation
 - [Radoub-Formats-BIF](Radoub-Formats-BIF) - BIF format documentation
 - [Radoub-Formats-ERF](Radoub-Formats-ERF) - ERF format documentation
@@ -81,14 +81,14 @@ Alphabetical listing of all wiki pages.
 
 ## T-Z
 
-- [2DA Format (Bioware)](Bioware-Legacy/Bioware_Aurora_2DA_Format) - Legacy data table spec
-- [Talk Table Format (Bioware)](Bioware-Legacy/Bioware_Aurora_TalkTable_Format) - Legacy .tlk spec
+- [2DA Format (Bioware)](Bioware-Legacy-2DA_Format) - Legacy data table spec
+- [Talk Table Format (Bioware)](Bioware-Legacy-TalkTable_Format) - Legacy .tlk spec
 - [Themes](Parley-Themes) - Available visual themes
 - [Token System](Token-System) - Dialog tokens and custom colors
-- [Trigger Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Trigger_Format) - Legacy .utt spec
+- [Trigger Format (Bioware)](Bioware-Legacy-Trigger_Format) - Legacy .utt spec
 - [Troubleshooting](Troubleshooting) - Common issues and solutions
 - [Using Plugins](Using-Plugins) - Install and manage plugins
-- [Waypoint Format (Bioware)](Bioware-Legacy/Bioware_Aurora_Waypoint_Format) - Legacy .utw spec
+- [Waypoint Format (Bioware)](Bioware-Legacy-Waypoint_Format) - Legacy .utw spec
 
 ---
 
@@ -171,32 +171,32 @@ Alphabetical listing of all wiki pages.
 Original BioWare Aurora Engine file format specifications.
 
 **Core Formats**
-- [GFF Format](Bioware-Legacy/Bioware_Aurora_GFF_Format) - Generic File Format
-- [KEY/BIF Format](Bioware-Legacy/Bioware_Aurora_KeyBIF_Format) - Resource archives
-- [ERF Format](Bioware-Legacy/Bioware_Aurora_ERF_Format) - Encapsulated resources
-- [TLK Format](Bioware-Legacy/Bioware_Aurora_TalkTable_Format) - Talk tables
-- [2DA Format](Bioware-Legacy/Bioware_Aurora_2DA_Format) - Data tables
-- [Localized Strings](Bioware-Legacy/Bioware_Aurora_LocalizedStrings_Format)
-- [Common GFF Structs](Bioware-Legacy/Bioware_Aurora_CommonGFFStructs)
+- [GFF Format](Bioware-Legacy-GFF_Format) - Generic File Format
+- [KEY/BIF Format](Bioware-Legacy-KeyBIF_Format) - Resource archives
+- [ERF Format](Bioware-Legacy-ERF_Format) - Encapsulated resources
+- [TLK Format](Bioware-Legacy-TalkTable_Format) - Talk tables
+- [2DA Format](Bioware-Legacy-2DA_Format) - Data tables
+- [Localized Strings](Bioware-Legacy-LocalizedStrings_Format)
+- [Common GFF Structs](Bioware-Legacy-CommonGFFStructs)
 
 **Object Blueprints**
-- [Creature Format](Bioware-Legacy/Bioware_Aurora_Creature_Format) (.utc)
-- [Item Format](Bioware-Legacy/Bioware_Aurora_Item_Format) (.uti)
-- [Store Format](Bioware-Legacy/Bioware_Aurora_Store_Format) (.utm)
-- [Door/Placeable](Bioware-Legacy/Bioware_Aurora_DoorPlaceableGFF) (.utd/.utp)
-- [Encounter Format](Bioware-Legacy/Bioware_Aurora_Encounter_Format) (.ute)
-- [Sound Object](Bioware-Legacy/Bioware_Aurora_SoundObject_Format) (.uts)
-- [Trigger Format](Bioware-Legacy/Bioware_Aurora_Trigger_Format) (.utt)
-- [Waypoint Format](Bioware-Legacy/Bioware_Aurora_Waypoint_Format) (.utw)
+- [Creature Format](Bioware-Legacy-Creature_Format) (.utc)
+- [Item Format](Bioware-Legacy-Item_Format) (.uti)
+- [Store Format](Bioware-Legacy-Store_Format) (.utm)
+- [Door/Placeable](Bioware-Legacy-DoorPlaceableGFF) (.utd/.utp)
+- [Encounter Format](Bioware-Legacy-Encounter_Format) (.ute)
+- [Sound Object](Bioware-Legacy-SoundObject_Format) (.uts)
+- [Trigger Format](Bioware-Legacy-Trigger_Format) (.utt)
+- [Waypoint Format](Bioware-Legacy-Waypoint_Format) (.utw)
 
 **Module/Area Files**
-- [Conversation Format](Bioware-Legacy/Bioware_Aurora_Conversation_Format) (.dlg)
-- [Journal Format](Bioware-Legacy/Bioware_Aurora_Journal_Format) (.jrl)
-- [Area File Format](Bioware-Legacy/Bioware_Aurora_AreaFile_Format) (.are/.git/.gic)
-- [Module Info](Bioware-Legacy/Bioware_Aurora_IFO_Format) (.ifo)
-- [Faction Format](Bioware-Legacy/Bioware_Aurora_Faction_Format) (.fac)
-- [Palette/ITP Format](Bioware-Legacy/Bioware_Aurora_PaletteITP_Format) (.itp)
-- [SSF Format](Bioware-Legacy/Bioware_Aurora_SSF_Format) - Sound sets
+- [Conversation Format](Bioware-Legacy-Conversation_Format) (.dlg)
+- [Journal Format](Bioware-Legacy-Journal_Format) (.jrl)
+- [Area File Format](Bioware-Legacy-AreaFile_Format) (.are/.git/.gic)
+- [Module Info](Bioware-Legacy-IFO_Format) (.ifo)
+- [Faction Format](Bioware-Legacy-Faction_Format) (.fac)
+- [Palette/ITP Format](Bioware-Legacy-PaletteITP_Format) (.itp)
+- [SSF Format](Bioware-Legacy-SSF_Format) - Sound sets
 
 ---
 

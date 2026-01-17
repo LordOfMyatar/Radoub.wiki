@@ -49,7 +49,7 @@
 
 An Item is an object that can be placed in an area, or carried in a container, whether the container be a creature, placeable object, or store.
 
-Items are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this document is familiar with GFF.
+Items are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this document is familiar with GFF.
 
 Items can be blueprints or instances. Item blueprints are saved as GFF files having a UTI extension and "UTI " as the FileType string in their header. Item instances are stored as Item Structs within a module's GIT files.
 
@@ -202,7 +202,7 @@ INVALID_OBJECT_ID is a special constant equal to 0x7f000000 in hex.
 | **Label** | **Type** | **Description**                                                                                                        |
 | --------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
 | ObjectId  | DWORD    | Object ID used by game for this object.                                                                                |
-| VarTable  | List     | List of scripting variables stored on this object. StructID 0. See **Section 3** of the **[Common GFF Structs](Bioware_Aurora_CommonGFFStructs.md)** document. |
+| VarTable  | List     | List of scripting variables stored on this object. StructID 0. See **Section 3** of the **[Common GFF Structs](Bioware-Legacy-CommonGFFStructs)** document. |
 
 [↑ Back to Top](#bioware-aurora-engine)
 

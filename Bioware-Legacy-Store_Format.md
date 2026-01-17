@@ -13,7 +13,7 @@ Stores contain the list of items they have in their inventory, the buy/sell
 markup and whether it will purchase from the player items marked as stolen.
 Note that merchants will buy any kind of item except those marked as Plot.
 
-Stores are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this document is familiar with GFF.
+Stores are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this document is familiar with GFF.
 
 Stores can be blueprints or instances. Store blueprints are saved as GFF files having a UTM extension and "UTM " as the FileType string in their header. Store instances are stored as Store Structs within a module's GIT files.
 
@@ -130,7 +130,7 @@ INVALID_OBJECT_ID is a special constant equal to 0x7f000000 in hex.
 | **Label** | **Type** | **Description**                                                                                                            |
 | --------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
 | ObjectId  | DWORD    | Object ID used by game for this object.                                                                                  |
-| VarTable  | List     | List of scripting variables stored on this object. StructID 0. See **Section 3** of the **[Common GFF Structs](Bioware_Aurora_CommonGFFStructs.md)** document. |
+| VarTable  | List     | List of scripting variables stored on this object. StructID 0. See **Section 3** of the **[Common GFF Structs](Bioware-Legacy-CommonGFFStructs)** document. |
 
 [↑ Back to Top](#bioware-aurora-engine)
 

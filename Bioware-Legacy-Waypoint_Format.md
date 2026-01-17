@@ -6,7 +6,7 @@
 
 A Waypoint is a simple object type used for scripting and showing map notes to the player.
 
-Waypoints are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this document is familiar with GFF.
+Waypoints are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this document is familiar with GFF.
 
 Waypoint objects can be blueprints or instances. Waypoint blueprints are saved as GFF files having a UTW extension and "UTW " as the FileType string in their GFF header. Waypoint instances are stored as Waypoint Structs within a module's GIT files.
 

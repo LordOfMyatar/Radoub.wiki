@@ -86,7 +86,7 @@ The Top-Level Struct in a UTE file contains all the Fields in Table 2.1 above, p
 
 ### 2.3 Encounter Instance Fields
 
-An Encounter Instance Struct in a GIT file contains all the Fields in Table 2.1.1 and 2.1.2, plus those in Table 2.3.1 of the [Trigger Format](Bioware_Aurora_Trigger_Format.md) document, plus those in Table 2.3.1 below.
+An Encounter Instance Struct in a GIT file contains all the Fields in Table 2.1.1 and 2.1.2, plus those in Table 2.3.1 of the [Trigger Format](Bioware-Legacy-Trigger_Format) document, plus those in Table 2.3.1 below.
 
 ### Table 2.3.1: Fields in Encounter Instance Structs
 
@@ -127,7 +127,7 @@ After a GIT file has been saved by the game, the Encounter Instance Struct conta
 
 | **Label**       | **Type** | **Description**                                                                                                                    |
 | --------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| ActionList      | List     | List of Actions stored on this object StructID 0. See **Section 6** of the **[Common GFF Structs](Bioware_Aurora_CommonGFFStructs.md)** document.                          |
+| ActionList      | List     | List of Actions stored on this object StructID 0. See **Section 6** of the **[Common GFF Structs](Bioware-Legacy-CommonGFFStructs)** document.                          |
 | AreaListMaxSize | INT      |                                                                                                                                    |
 | AreaPoints      | FLOAT    |                                                                                                                                    |
 | CurrentSpawns   | INT      |                                                                                                                                    |
@@ -143,7 +143,7 @@ After a GIT file has been saved by the game, the Encounter Instance Struct conta
 | ObjectId        | DWORD    | Object ID used by game for this object.                                                                                            |
 | SpawnPoolActive | FLOAT    |                                                                                                                                    |
 | Started         | BYTE     | 1 if any creatures currently exist that belong to the encounter.<br><br>0 if there are no creatures currently belonging to the encounter. |
-| VarTable        | List     | List of scripting variables stored on this object. StructID 0. See **Section 3** of the **[Common GFF Structs](Bioware_Aurora_CommonGFFStructs.md)** document.             |
+| VarTable        | List     | List of scripting variables stored on this object. StructID 0. See **Section 3** of the **[Common GFF Structs](Bioware-Legacy-CommonGFFStructs)** document.             |
 
 [↑ Back to Top](#bioware-aurora-engine)
 
@@ -167,7 +167,7 @@ In an Encounter Struct, the DifficultyIndex Field is an index into encdifficulty
 
 In an Encounter instance, the Geometry List contains the points that define the outline of the Encounter.
 
-The toolset must enforce several rules for polygon geometry, as given in Section 4 of the [Trigger Format](Bioware_Aurora_Trigger_Format.md) document.
+The toolset must enforce several rules for polygon geometry, as given in Section 4 of the [Trigger Format](Bioware-Legacy-Trigger_Format) document.
 
 [↑ Back to Top](#bioware-aurora-engine)
 

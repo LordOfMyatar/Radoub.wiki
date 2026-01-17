@@ -6,7 +6,7 @@
 
 A **Journal** is system of keeping track of where a player is in each plot that the player has started, and a way of describing the current step of each plot to the player.
 
-Journal information is stored in the **module.jrl** file in a module or savegame. This file uses BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this document is familiar with GFF. The GFF FileType string in the header of repute.fac is "JRL ".
+Journal information is stored in the **module.jrl** file in a module or savegame. This file uses BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this document is familiar with GFF. The GFF FileType string in the header of repute.fac is "JRL ".
 
 [↑ Back to Top](#bioware-aurora-engine)
 

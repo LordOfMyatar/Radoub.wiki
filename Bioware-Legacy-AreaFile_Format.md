@@ -314,7 +314,7 @@ The game also saves some additional fields to the Toplevel GIT Struct, as given 
 | -------------- | -------- | ----------------------------------------------------------------------------------------------------- |
 | AreaEffectList | List     | List of AreaEffects. StructID 13.                                                                     |
 | CurrentWeather | BYTE     | Weather conditions currently in area:<br>0 = Clear<br>1 = Rain<br>2 = Snow                                     |
-| VarTable       | List     | List of variables stored on area. StructID 0. See **Section 3** of the [**Common GFF Structs**](Bioware_Aurora_CommonGFFStructs.md) document. |
+| VarTable       | List     | List of variables stored on area. StructID 0. See **Section 3** of the [**Common GFF Structs**](Bioware-Legacy-CommonGFFStructs) document. |
 | WeatherStarted | BYTE     | 1 if weather specified by CurrentWeather is starting, 0 otherwise.                                    |
 
 [↑ Back to Top](#bioware-aurora-engine)

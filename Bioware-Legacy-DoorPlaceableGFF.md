@@ -36,7 +36,7 @@ A **Door** is an object type that serves several functions. When closed, it bloc
 
 A **Placeable Object** is an object type that adds to the ambience of an area, beyond the level provided by the tiles in the area's tileset. They may be purely decorational and inactive, or they may be set to be useable by players, whether as operable switches, as containers, or as traps.
 
-Doors and Placeable objects are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware_Aurora_GFF_Format.md), and it is assumed that the reader of this document is familiar with GFF.
+Doors and Placeable objects are stored in the game and toolset using BioWare's [Generic File Format (GFF)](Bioware-Legacy-GFF_Format), and it is assumed that the reader of this document is familiar with GFF.
 
 Doors and Placeable objects can be blueprints or instances. Door blueprints are saved as GFF files having a UTD extension and "UTD" as the FileType string in their header. Door instances are stored as Door Structs within a module's GIT files. Similarly, Placeable object blueprints are UTP files with "UTP " as their FileType string, and Placeable instances are Placeable Structs within a module's GIT files.
 

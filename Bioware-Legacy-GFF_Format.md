@@ -232,7 +232,7 @@ A GFF file contains 7 distinct sections--1 fixed-size header, 5 arrays of fixed-
 
 ### Figure 3.1: GFF File Structure
 
-![GFF File Layout Diagram](images/gff_file_layout_diagram.gif)
+![GFF File Layout Diagram](Bioware-Legacy/images/gff_file_layout_diagram.gif)
 
 ### 3.2. Header
 
@@ -412,7 +412,7 @@ A List is an array of Structs, and being array, its length is variable. The form
 
 ### Figure 3.8: List Format
 
-![GFF Struct Array Indices](images/gff_struct_array_indices.gif)
+![GFF Struct Array Indices](Bioware-Legacy/images/gff_struct_array_indices.gif)
 
 The first DWORD is the Size of the List, and it specifies how many Struct elements the List contains. There are Size DWORDS after that, each one an index into the Struct Array.
 
@@ -442,7 +442,7 @@ A CExoString is a simple character string datatype. The figure below shows the l
 
 ### Figure 4.4: CExoString Format
 
-![GFF String Character Count](images/gff_string_character_count1.gif)
+![GFF String Character Count](Bioware-Legacy/images/gff_string_character_count1.gif)
 
 A CExoString begins with a single DWORD (4-byte unsigned integer) which stores the string's Size. It specifies how many characters are in the string. This character-count does not include a null terminator.
 
@@ -462,7 +462,7 @@ The diagram below shows the structure of a CResRef stored in a GFF:
 **Figure 4.5: CResRef Format**
 
 
-![GFF String Character Count](images/gff_string_character_count2.gif)
+![GFF String Character Count](Bioware-Legacy/images/gff_string_character_count2.gif)
 
 The first byte is a Size, an unsigned value specifying the number of characters to follow. The Size is 16 at most. The character string contains no null terminator.
 
@@ -496,7 +496,7 @@ A LocString SubString has almost the same format as a CExoString, but includes a
 
 ### Figure 4.6b: CExoLocString SubString Format
 
-![GFF String Character Count](images/gff_string_character_count3.gif)
+![GFF String Character Count](Bioware-Legacy/images/gff_string_character_count3.gif)
 
 The StringID stored in a GFF file does not match up exactly to the LanguageIDs shown in Table 2.2b. Instead, it is 2 times the Language ID, plus the Gender (0 for neutral or masculine, 1
 for feminine).
@@ -510,7 +510,7 @@ Void data is an arbitrary sequence of bytes to be interpreted by the application
 ### Figure 4.7: Void Format
 
 
-![GFF Data Bytes Diagram](images/gff_data_bytes_diagram.gif)
+![GFF Data Bytes Diagram](Bioware-Legacy/images/gff_data_bytes_diagram.gif)
 
 Size is a DWORD containing the number of bytes of data.
 The data itself is contained in the N bytes that follow, where N is equal to the Size value.

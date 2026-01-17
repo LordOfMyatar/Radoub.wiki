@@ -24,7 +24,7 @@ The Encapsulated Resource File
 BioWare Aurora Engine/Toolset files that use the ERF format include the following: .erf, .hak,
 .mod, and .nwm.
 
-![ERF File Layout Diagram](images/erf_file_layout_diagram.gif)
+![ERF File Layout Diagram](Bioware-Legacy/images/erf_file_layout_diagram.gif)
 
 ## ERF Header Format
 
@@ -58,7 +58,7 @@ The Localized String List is used to provide a description of the ERF. In .mod f
 The String List contains a series of ERF String elements one after another. Note that each element has a variable size, encoded within the element itself. The LanguageCount from the ERF Header specifies the number of String List Elements.
 
 
-![ERF String Table Size Diagram](images/erf_string_table_size_diagram.gif)
+![ERF String Table Size Diagram](Bioware-Legacy/images/erf_string_table_size_diagram.gif)
 
 [↑ Back to Top](#bioware-aurora-engine)
 
