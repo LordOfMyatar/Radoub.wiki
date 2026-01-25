@@ -6,21 +6,11 @@ Download, install, and configure Parley.
 
 ## Installation
 
-### Binary Releases (Recommended)
+### Download
 
-Download from [GitHub Releases](https://github.com/LordOfMyatar/Radoub/releases).
+Parley is included in the Radoub package. Download from [GitHub Releases](https://github.com/LordOfMyatar/Radoub/releases).
 
-**Self-Contained Builds** (No .NET required):
-
-| Platform | File | Instructions |
-|----------|------|--------------|
-| Windows | `Parley-win-x64.zip` | Extract and run `Parley.exe` |
-| macOS | `Parley-osx-arm64.zip` | Extract, open `Parley.app`. First launch: System Preferences → Security → Allow |
-| Linux | `Parley-linux-x64.tar.gz` | Extract, `chmod +x Parley`, run `./Parley` |
-
-**Framework-Dependent Builds** (Smaller, requires [.NET 9 Runtime](https://dotnet.microsoft.com/download/dotnet/9.0)):
-
-Files with `-fd` suffix: `Parley-win-x64-fd.zip`, etc.
+Run Parley from the Radoub folder, or launch via Trebuchet.
 
 ### Windows SmartScreen Warning
 

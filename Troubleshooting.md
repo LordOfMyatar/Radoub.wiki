@@ -46,28 +46,15 @@ See [Support Scope](Support-Scope) for how to report issues and [How to Capture 
 
 ---
 
-## Plugin Issues
-
-### Plugin Not Loading
-
-1. Check folder structure: `~/Parley/Plugins/name/plugin.json`
-2. Verify Python 3.10+ installed
-3. Check plugin logs: `~/Parley/Logs/Session_*/Plugin_*.log`
+## FlowView Issues
 
 ### FlowView Not Working
 
-FlowView is now a native Avalonia implementation (no longer a plugin). If FlowView isn't displaying:
+If FlowView isn't displaying:
 
 1. Ensure FlowView is enabled: View menu → FlowView
 2. Try SafeMode to reset FlowView state: `Parley --safemode`
 3. Check that a dialog file is open
-
-### Plugin Crashes Repeatedly
-
-- Auto-disabled after 3 crashes
-- Check logs for error details
-- Use SafeMode to reset plugin data: `Parley --safemode`
-- Or manually delete `~/Radoub/Parley/PluginSettings.json`
 
 ---
 
@@ -107,14 +94,12 @@ Quartermaster -s
 **Parley Additional**:
 - FlowView: Disabled
 - Parameter cache: Cleared
-- Plugin data: Reset
 - Optional: Clear scrap (deleted nodes history)
 
 ### When to Use SafeMode
 
 - UI is unreadable due to theme/font issues
 - App crashes on startup after changing settings
-- Plugin-related crashes
 
 ### After SafeMode
 

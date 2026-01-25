@@ -45,7 +45,13 @@
 
 ### Fence
 
-- [Fence](Fence) - Merchant/Store Editor (Coming Soon)
+- [Fence](Fence) - Merchant/Store Editor
+
+---
+
+### Trebuchet
+
+- [Trebuchet](Trebuchet) - Radoub Launcher
 
 ---
 
@@ -74,6 +80,9 @@
 
 **Fence Internals**
 - [Architecture](Fence-Developer-Architecture)
+
+**Trebuchet Internals**
+- [Architecture](Trebuchet-Developer-Architecture)
 
 **Radoub.UI**
 - [UI Components](Radoub-UI-Developer)

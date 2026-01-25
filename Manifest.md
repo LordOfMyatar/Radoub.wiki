@@ -26,20 +26,12 @@ Manifest edits module journal files (`module.jrl`), which contain quest categori
 
 ### Download
 
-Download Manifest from the [Releases](https://github.com/LordOfMyatar/Radoub/releases) page.
-
-Choose your platform:
-- **Windows**: `Manifest-win-x64.zip` (recommended)
-- **macOS**: `Manifest-osx-arm64.zip` (Apple Silicon)
-- **Linux**: `Manifest-linux-x64.tar.gz`
-
-Smaller framework-dependent versions are available if you have .NET 9 installed.
+Manifest is included in the Radoub package. Download from the [Releases](https://github.com/LordOfMyatar/Radoub/releases) page.
 
 ### First Launch
 
-1. Extract the archive to any folder
-2. Run `Manifest.exe` (Windows) or `Manifest` (Linux/macOS)
-3. Open a JRL file via **File > Open** or **File > Open from Module**
+1. Run Manifest from the Radoub folder, or launch via Trebuchet
+2. Open a JRL file via **File > Open** or **File > Open from Module**
 
 ---
 

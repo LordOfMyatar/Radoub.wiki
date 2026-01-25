@@ -68,6 +68,22 @@ The status bar shows hidden node count: "12 nodes shown (8 hidden)"
 
 Collapse state syncs with TreeView - collapsing in flowchart collapses in tree.
 
+### Context Menu
+
+Right-click a node in the flowchart to access the same operations available in TreeView:
+
+| Action | Description |
+|--------|-------------|
+| **Add Node** | Add child node |
+| **Add Sibling** | Add sibling node |
+| **Delete** | Delete selected node |
+| **Cut/Copy/Paste** | Clipboard operations |
+| **Paste as Link** | Create link to copied node |
+| **Move Up/Down** | Reorder among siblings |
+| **Expand/Collapse** | Toggle subtree visibility |
+| **Go to Parent** | Navigate to parent node |
+| **Go to Link Target** | Navigate to linked node |
+
 ### Zoom Controls
 
 | Control | Action |
@@ -186,6 +202,6 @@ Selection sync should work automatically. If a node seems not selected, try clic
 
 ---
 
-*Page freshness: 2025-12-20*
+*Page freshness: 2026-01-24*
 
 [Home](Home) | [Index](Index)

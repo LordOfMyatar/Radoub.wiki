@@ -23,8 +23,9 @@ Alphabetical listing of all wiki pages.
 ## F-G
 
 - [Faction Format (Bioware)](Bioware-Legacy-Faction_Format) - Legacy .fac spec
+- [Fence](Fence) - Merchant/Store Editor for UTM files
 - [Fence-Developer-Architecture](Fence-Developer-Architecture) - Merchant Editor architecture
-- [Flowchart View](Parley-Flowchart-View) - Visual flowchart plugin
+- [Flowchart View](Parley-Flowchart-View) - Visual flowchart view
 - [Getting Started](Parley-Getting-Started) - Installation and setup
 - [GFF Format (Bioware)](Bioware-Legacy-GFF_Format) - Legacy Generic File Format spec
 
@@ -49,7 +50,6 @@ Alphabetical listing of all wiki pages.
 - [Parley-Developer-Delete-Behavior](Parley-Developer-Delete-Behavior) - Delete and orphan handling
 - [Parley-Developer-Scrap-System](Parley-Developer-Scrap-System) - Scrap and restoration
 - [Parley-Developer-Testing](Parley-Developer-Testing) - Testing guide
-- [Plugin Development](Parley-Plugin-Development) - Create Python plugins
 - [Properties Panel](Parley-Properties-Panel) - Node details, scripts, sounds
 
 ## Q-S
@@ -85,9 +85,10 @@ Alphabetical listing of all wiki pages.
 - [Talk Table Format (Bioware)](Bioware-Legacy-TalkTable_Format) - Legacy .tlk spec
 - [Themes](Parley-Themes) - Available visual themes
 - [Token System](Token-System) - Dialog tokens and custom colors
+- [Trebuchet](Trebuchet) - Radoub Launcher and Module Manager
+- [Trebuchet-Developer-Architecture](Trebuchet-Developer-Architecture) - Launcher architecture
 - [Trigger Format (Bioware)](Bioware-Legacy-Trigger_Format) - Legacy .utt spec
 - [Troubleshooting](Troubleshooting) - Common issues and solutions
-- [Using Plugins](Using-Plugins) - Install and manage plugins
 - [Waypoint Format (Bioware)](Bioware-Legacy-Waypoint_Format) - Legacy .utw spec
 
 ---
@@ -101,9 +102,8 @@ Alphabetical listing of all wiki pages.
 3. [Properties Panel](Parley-Properties-Panel)
 4. [Sound Browser](Parley-Sound-Browser)
 5. [Script Browser](Parley-Script-Browser)
-6. [Using Plugins](Using-Plugins)
-7. [Keyboard Shortcuts](Parley-Keyboard-Shortcuts)
-8. [Settings](Parley-Settings)
+6. [Keyboard Shortcuts](Parley-Keyboard-Shortcuts)
+7. [Settings](Parley-Settings)
 
 ### Parley Features
 
@@ -122,10 +122,15 @@ Alphabetical listing of all wiki pages.
 
 - [Manifest](Manifest) - Journal Editor
 
-### For Developers
+### Fence
 
-**Plugin Development**
-- [Plugin Development](Parley-Plugin-Development)
+- [Fence](Fence) - Merchant/Store Editor
+
+### Trebuchet
+
+- [Trebuchet](Trebuchet) - Launcher and Module Manager
+
+### For Developers
 
 **Parley Internals**
 - [Parley-Developer-Architecture](Parley-Developer-Architecture)
@@ -142,6 +147,9 @@ Alphabetical listing of all wiki pages.
 
 **Fence Internals**
 - [Fence-Developer-Architecture](Fence-Developer-Architecture)
+
+**Trebuchet Internals**
+- [Trebuchet-Developer-Architecture](Trebuchet-Developer-Architecture)
 
 **Radoub.UI**
 - [Radoub-UI-Developer](Radoub-UI-Developer)

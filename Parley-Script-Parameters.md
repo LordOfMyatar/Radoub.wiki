@@ -235,7 +235,6 @@ Dynamic values require the journal cache to be populated:
 
 - [Script Browser](Parley-Script-Browser) - Find and select scripts
 - [Properties Panel](Parley-Properties-Panel) - Where parameters are edited
-- [Plugin Development](Parley-Plugin-Development) - Create custom parameter sources
 
 ---
 
@@ -243,4 +242,4 @@ Dynamic values require the journal cache to be populated:
 
 ---
 
-*Page freshness: 2025-12-15*
+*Page freshness: 2026-01-24*

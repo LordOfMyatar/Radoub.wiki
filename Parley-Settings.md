@@ -114,21 +114,6 @@ See [Troubleshooting](Troubleshooting) for using logs.
 
 ---
 
-## Plugins
-
-Manage Python-based plugins.
-
-<img src="images/SettingsUI_Plugins.png" alt="Settings - Plugins" width="60%">
-
-| Action | Description |
-|--------|-------------|
-| Enable/Disable | Toggle plugins on/off |
-| Refresh | Rescan plugin directory |
-
-See [Using Plugins](Using-Plugins) for details.
-
----
-
 ## See Also
 
 - [Getting Started](Parley-Getting-Started) - Initial configuration

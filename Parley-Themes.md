@@ -65,11 +65,9 @@ Custom speaker colors (per-tag) adapt to theme brightness.
 
 ---
 
-## Plugin Theme Support
+## Flowchart Theme Support
 
-Plugins like [Flowchart View](Parley-Flowchart-View) inherit theme colors.
-
-Flowchart View automatically updates when themes are changed.
+[Flowchart View](Parley-Flowchart-View) inherits theme colors and automatically updates when themes are changed.
 
 ---
 

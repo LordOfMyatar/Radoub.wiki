@@ -76,6 +76,25 @@ Customize per-speaker colors and shapes:
 
 Click speaker icon to customize. See [Color-Coded NPCs](Parley-Color-Coded-NPCs).
 
+### NPC Info Display
+
+For NPC dialog nodes, Parley displays additional creature information below the speaker field:
+
+| Info | Description |
+|------|-------------|
+| **Portrait** | Portrait ResRef from creature blueprint |
+| **Soundset** | Soundset name and gender from creature blueprint |
+
+This information is resolved by looking up the speaker tag in cached UTC files from your module.
+
+### Soundset Preview
+
+When an NPC has a valid soundset, a preview panel appears:
+
+1. Select a sound type from the dropdown (Hello, Goodbye, Attack, Death, etc.)
+2. Click the play button to hear the sound
+3. Sounds are loaded from SSF files via the game data service
+
 ---
 
 ## Scrap Panel

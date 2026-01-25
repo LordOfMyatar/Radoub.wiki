@@ -29,6 +29,34 @@ A journal editor for `.jrl` files.
 - TLK string resolution
 - Theme support
 
+### Fence - Merchant Editor
+
+A merchant/store editor for `.utm` files.
+
+- [Fence](Fence) - Full documentation
+- Configure store properties and pricing
+- Manage inventory with item palette
+- Buy restriction configuration
+
+### Quartermaster - Creature Editor
+
+A creature and inventory editor for `.utc` and `.bic` files. (Coming Soon)
+
+- [Quartermaster](Quartermaster) - Documentation
+- Edit creature blueprints and player characters
+- Visual equipment slots
+- Inventory management
+
+### Trebuchet - Launcher
+
+The central hub for Radoub tools.
+
+- [Trebuchet](Trebuchet) - Full documentation
+- Launch all Radoub tools from one place
+- Module info editor (IFO files)
+- Unpack and build modules
+- Launch NWN:EE for testing
+
 ### Radoub.Formats - Shared Library
 
 Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
@@ -74,9 +102,11 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 
 | Page | Description |
 |------|-------------|
-| [Parley-Developer-Architecture](Parley-Developer-Architecture) | Code organization and data flow |
-| [Parley-Developer-Testing](Parley-Developer-Testing) | Testing guide |
+| [Parley-Developer-Architecture](Parley-Developer-Architecture) | Parley code architecture |
+| [Parley-Developer-Testing](Parley-Developer-Testing) | Parley testing guide |
 | [Manifest-Developer-Architecture](Manifest-Developer-Architecture) | Manifest code architecture |
+| [Fence-Developer-Architecture](Fence-Developer-Architecture) | Fence code architecture |
+| [Trebuchet-Developer-Architecture](Trebuchet-Developer-Architecture) | Trebuchet code architecture |
 | [Radoub.Formats](Radoub-Formats) | Shared format parsing library |
 
 ---
