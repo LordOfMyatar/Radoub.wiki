@@ -9,6 +9,8 @@ Guide for writing and running tests in Parley.
 - [Overview](#overview)
 - [Running Tests](#running-tests)
 - [Test Types](#test-types)
+- [Controller Testing](#controller-testing)
+- [Testing with DI and Mocks](#testing-with-di-and-mocks)
 - [Writing New Tests](#writing-new-tests)
 - [Common Patterns](#common-patterns)
 - [Privacy and Security](#privacy-and-security)
@@ -22,9 +24,10 @@ Guide for writing and running tests in Parley.
 
 Parley uses **xUnit** for unit testing with **Avalonia.Headless** for GUI integration tests.
 
-**Current Coverage** (as of December 2025):
-- **461 tests** across **44 test files**
+**Current Coverage** (as of February 2026):
+- **587 tests** across **71 test files**
 - Parser/GFF, Copy/Paste, Delete, Undo/Redo, Orphan Detection
+- Controller unit tests (5 controller test classes)
 - Plugin Security (sandbox, permissions, rate limiting)
 - Settings, Logging, Script Services
 - Flowchart conversion
@@ -128,6 +131,99 @@ public async Task LoadDialog_SimpleFile_ParsesSuccessfully()
 
 ---
 
+## Controller Testing
+
+Controllers extracted during the Sprint 1-4 refactor have dedicated unit tests in `Parley.Tests/Controllers/`.
+
+### Test Files
+
+| Test Class | Controller Under Test |
+|------------|----------------------|
+| EditMenuControllerTests | EditMenuController |
+| FileMenuControllerTests | FileMenuController |
+| QuestUIControllerTests | QuestUIController |
+| SpeakerVisualControllerTests | SpeakerVisualController |
+| TreeViewUIControllerTests | TreeViewUIController |
+
+### Controller Test Pattern
+
+Controllers accept dependencies via constructor, making them testable with mocks:
+
+```csharp
+[Fact]
+public void Constructor_ValidArgs_CreatesInstance()
+{
+    // Arrange
+    var mockWindow = new MockWindow();
+    var mockSettings = new MockSettingsService();
+
+    // Act
+    var controller = new SpeakerVisualController(
+        mockWindow,
+        mockSettings,
+        () => false);  // isPopulatingProperties callback
+
+    // Assert
+    Assert.NotNull(controller);
+}
+```
+
+### What Controllers Test
+
+- Constructor validation (valid args, null args)
+- Method behavior with mock dependencies
+- State changes from UI interactions
+- Edge cases (no TreeView control, null selection, etc.)
+
+---
+
+## Testing with DI and Mocks
+
+### Mock Service Implementations
+
+Mock implementations exist for DI-registered service interfaces, enabling controller and integration testing without real services:
+
+| Mock | Interface |
+|------|-----------|
+| MockSettingsService | ISettingsService |
+| MockDialogContextService | IDialogContextService |
+| MockScriptService | IScriptService |
+| MockPortraitService | IPortraitService |
+| MockJournalService | IJournalService |
+
+### Creating Mock Services
+
+Mock services implement the interface with minimal behavior:
+
+```csharp
+public class MockSettingsService : ISettingsService
+{
+    public string ModulePath { get; set; } = "";
+    public string BaseGamePath { get; set; } = "";
+    // ... minimal property implementations
+}
+```
+
+### Testing Services with DI
+
+For integration tests that need the full DI container:
+
+```csharp
+[Fact]
+public void ServiceResolution_AllCoreServices_Resolve()
+{
+    var services = new ServiceCollection();
+    services.AddSingleton<ISettingsService>(new MockSettingsService());
+    // ... register test services
+    var provider = services.BuildServiceProvider();
+
+    var settings = provider.GetRequiredService<ISettingsService>();
+    Assert.NotNull(settings);
+}
+```
+
+---
+
 ## Writing New Tests
 
 ### Step 1: Choose Test Type
@@ -135,6 +231,7 @@ public async Task LoadDialog_SimpleFile_ParsesSuccessfully()
 | Scenario | Test Type | Attribute |
 |----------|-----------|-----------|
 | Business logic | Unit Test | `[Fact]` |
+| Controller behavior | Unit Test | `[Fact]` |
 | Dialog loading | Headless Test | `[AvaloniaFact]` |
 | File operations | Async Test | `[Fact]` + `async Task` |
 | UI interaction | Headless Test | `[AvaloniaFact]` |
@@ -142,7 +239,8 @@ public async Task LoadDialog_SimpleFile_ParsesSuccessfully()
 ### Step 2: Create Test File
 
 **Location**:
-- `Parley.Tests/` - Standard tests
+- `Parley.Tests/` - Standard service/model tests
+- `Parley.Tests/Controllers/` - Controller tests
 - `Parley.Tests/GUI/` - Headless tests
 - `Parley.Tests/Security/` - Security tests
 
@@ -321,6 +419,8 @@ Tests run automatically on PR creation via GitHub Actions:
 - Test edge cases and error conditions
 - Clean up test data in `Dispose()`
 - Use Arrange/Act/Assert pattern
+- Use mock services for controller tests
+- Test controllers independently of UI
 
 ### DON'T
 
@@ -329,6 +429,7 @@ Tests run automatically on PR creation via GitHub Actions:
 - Create dependencies between tests
 - Skip assertions (every test must assert something)
 - Test framework code (test your logic, not xUnit/Avalonia)
+- Instantiate real services when mocks suffice
 
 ---
 
@@ -341,6 +442,7 @@ Tests run automatically on PR creation via GitHub Actions:
 | Delete | `DeleteOperationTests`, `DeleteDeepTreeTests` | Node deletion |
 | Orphan | `OrphanNodeTests`, `OrphanNodeCleanupTests` | Orphan detection |
 | Undo/Redo | `UndoRedoTests`, `UndoStackLimitTests` | State management |
+| Controllers | `*ControllerTests` (5 files) | UI controller logic |
 | Security | `Security/*Tests` | Plugin sandbox, permissions |
 | Flowchart | `Flowchart*Tests`, `DialogToFlowchartConverterTests` | Visual conversion |
 | GUI | `GUI/*Tests` | Headless UI tests |
@@ -359,4 +461,4 @@ Tests run automatically on PR creation via GitHub Actions:
 
 ---
 
-*Page freshness: 2025-12-15*
+*Page freshness: 2026-02-07*

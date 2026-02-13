@@ -7,6 +7,17 @@ Code organization and data flow paths for Parley's core operations.
 ## Table of Contents
 
 - [Architecture Overview](#architecture-overview)
+- [Dependency Injection](#dependency-injection)
+  - [Service Interfaces](#service-interfaces)
+  - [DI Registration](#di-registration)
+  - [Initialization Chain](#initialization-chain)
+- [MainWindow Decomposition](#mainwindow-decomposition)
+  - [MainWindowServices Container](#mainwindowservices-container)
+  - [MainWindowControllers Container](#mainwindowcontrollers-container)
+  - [Controllers](#controllers)
+  - [Property Panel Populators](#property-panel-populators)
+  - [MainWindow Partial Files](#mainwindow-partial-files)
+- [MainViewModel Decomposition](#mainviewmodel-decomposition)
 - [Parsers and Writers](#parsers-and-writers)
 - [Services and Managers](#services-and-managers)
   - [Conversation Simulator](#conversation-simulator)
@@ -14,7 +25,6 @@ Code organization and data flow paths for Parley's core operations.
 - [TreeView Models](#treeview-models)
   - [View Synchronization](#view-synchronization)
   - [TreeView Node Models](#treeview-node-models)
-- [ViewModels and UI](#viewmodels-and-ui)
 - [Data Flow: Write Path](#data-flow-write-path)
 - [Data Flow: Read Path](#data-flow-read-path)
 - [Data Flow: Delete Path](#data-flow-delete-path)
@@ -23,7 +33,6 @@ Code organization and data flow paths for Parley's core operations.
 - [Data Flow: Undo/Redo](#data-flow-undoredo)
 - [Flowchart System](#flowchart-system)
 - [Token System](#token-system-v01113)
-- [MainWindow Organization](#mainwindow-organization-v0191)
 - [SettingsWindow Controllers](#settingswindow-controllers-v01105)
 - [Usage Guidelines](#usage-guidelines)
 
@@ -33,10 +42,25 @@ Code organization and data flow paths for Parley's core operations.
 
 ```mermaid
 graph TB
+    subgraph Entry["Application Entry"]
+        P[Program.cs]
+        DI[DI Container]
+    end
+
     subgraph UI["UI Layer"]
         MW[MainWindow.axaml.cs]
+        MWS[MainWindowServices]
+        MWC[MainWindowControllers]
         SW[SettingsWindow.axaml.cs]
-        VM[MainViewModel.cs]
+    end
+
+    subgraph VM["ViewModel Layer"]
+        MVM[MainViewModel]
+        MVMF[FileOperations]
+        MVME[EditOperations]
+        MVMN[NodeOperations]
+        MVMT[TreeOperations]
+        MVMS[ScrapOperations]
     end
 
     subgraph Services["Service Layer"]
@@ -54,10 +78,21 @@ graph TB
         DA[DlgAdapter]
     end
 
-    MW --> VM
-    VM --> DFS
-    VM --> NOM
-    VM --> DCS
+    P --> DI
+    DI --> MW
+    MW --> MWS
+    MW --> MWC
+    MWC --> MW
+    MWS --> MW
+    MW --> MVM
+    MVM --> MVMF
+    MVM --> MVME
+    MVM --> MVMN
+    MVM --> MVMT
+    MVM --> MVMS
+    MVM --> DFS
+    MVM --> NOM
+    MVM --> DCS
     DFS --> DA
     DA --> DR
     DA --> DW
@@ -65,6 +100,230 @@ graph TB
     NOM --> SM
     DCS --> POM
 ```
+
+**Refactoring Summary** (Sprints 1-4, v0.1.145-v0.1.149):
+- MainViewModel reduced from 3,500+ lines to ~1,500 lines across 5 partial files
+- MainWindow split into 8 partial files + 8 controllers
+- Dependency injection via `Microsoft.Extensions.DependencyInjection`
+- Singleton patterns replaced with constructor injection
+- Service interfaces defined for testability
+- SettingsService decomposed into 8 sub-services (#1269)
+- ScrapManager decomposed into ScrapSerializationService + ScrapRestoreService (#1271)
+- Controller unit tests added (587 tests across 71 files)
+
+---
+
+## Dependency Injection
+
+### Service Interfaces
+
+Five core interfaces in `Services/Interfaces/` enable testability and DI:
+
+| Interface | Implementation | Purpose |
+|-----------|---------------|---------|
+| `ISettingsService` | `SettingsService` | User settings and preferences |
+| `IDialogContextService` | `DialogContextService` | Current dialog/file context |
+| `IScriptService` | `ScriptService` | Script file lookup and caching |
+| `IPortraitService` | `PortraitService` | Portrait asset management |
+| `IJournalService` | `JournalService` | Journal/quest entry data |
+
+### DI Registration
+
+All services registered as **Singleton** in `Program.ConfigureServices()`:
+
+```csharp
+// Core services with interface registration
+services.AddSingleton<SettingsService>();
+services.AddSingleton<ISettingsService>(sp => sp.GetRequiredService<SettingsService>());
+services.AddSingleton<DialogContextService>();
+services.AddSingleton<IDialogContextService>(sp => sp.GetRequiredService<DialogContextService>());
+// ... ScriptService, PortraitService, JournalService follow same pattern
+```
+
+**DI-Registered Services**:
+
+| Category | Services |
+|----------|----------|
+| Core (interface + concrete) | SettingsService, DialogContextService, ScriptService, PortraitService, JournalService |
+| Sub-services | RecentFilesService, UISettingsService, WindowLayoutService, SpeakerPreferencesService, ParameterCacheService, LoggingSettingsService, ModulePathsService, EditorPreferencesService |
+| Legacy (migrated from static Instance) | GameResourceService, ExternalEditorService, SpellCheckService, SoundCache, CoverageTracker |
+| Factory-created | ITtsService (via `TtsServiceFactory.Create()`) |
+
+**Static access**: `Program.Services` (`IServiceProvider`) - available application-wide.
+
+### Initialization Chain
+
+```
+Program.Main()
+  → ConfigureServices() → BuildServiceProvider()
+  → App.axaml.cs
+  → MainWindow(IServiceProvider)
+      → MainWindowServices(serviceProvider)  // Resolves DI services
+      → MainWindowControllers()              // Empty container
+      → InitializeServices()                 // Deferred service init
+      → InitializeControllers()              // Controller init
+      → RegisterEventHandlers()
+      → SetupUILayout()
+```
+
+---
+
+## MainWindow Decomposition
+
+### MainWindowServices Container
+
+`Views/Helpers/MainWindowServices.cs` - Aggregates all window-level services.
+
+**DI-resolved** (from container):
+
+| Property | Type |
+|----------|------|
+| Settings | ISettingsService |
+| DialogContext | IDialogContextService |
+| Script | IScriptService |
+| Portrait | IPortraitService |
+| Journal | IJournalService |
+| UISettings | UISettingsService |
+
+**Locally instantiated** (not in DI):
+
+| Property | Type |
+|----------|------|
+| Audio | AudioService |
+| SoundPlayback | SoundPlaybackService |
+| Creature | CreatureService |
+| KeyboardShortcuts | KeyboardShortcutManager |
+| DragDrop | TreeViewDragDropService |
+| GameData | GameDataService |
+| ImageService | ImageService |
+
+**Deferred initialization** (set after MainWindow fully loads):
+
+| Property | Type |
+|----------|------|
+| PropertyPopulator | PropertyPanelPopulator |
+| PropertyAutoSave | PropertyAutoSaveService |
+| ParameterUI | ScriptParameterUIManager |
+| ScriptPreview | ScriptPreviewService |
+| NodeCreation | NodeCreationHelper |
+| ResourceBrowser | ResourceBrowserManager |
+| DebugLogging | DebugAndLoggingHandler |
+| WindowPersistence | WindowPersistenceManager |
+| Dialog | DialogFactory |
+
+Access pattern: `_services.Audio.Play()`, `_services.Settings.ModulePath`
+
+### MainWindowControllers Container
+
+`Views/Helpers/MainWindowControllers.cs` - Holds all UI coordination controllers.
+
+| Controller | Purpose |
+|------------|---------|
+| Flowchart | Flowchart layout, export, sync |
+| TreeView | TreeView UI interactions |
+| ScriptBrowser | Script browser window management |
+| ParameterBrowser | Parameter browser and declaration caching |
+| Quest | Quest/journal UI |
+| FileMenu | File operations (New, Open, Save, Rename) |
+| EditMenu | Edit operations (Undo, Redo, Cut, Copy, Paste) |
+| SpeakerVisual | Speaker avatar display and validation |
+
+Access pattern: `_controllers.Flowchart.OpenFloatingFlowchart()`, `_controllers.FileMenu.Save()`
+
+### Controllers
+
+Controllers in `Views/Helpers/` coordinate complex UI interactions between MainWindow, services, and the ViewModel. Each receives dependencies via constructor:
+
+```csharp
+// Typical controller signature
+public class SpeakerVisualController
+{
+    public SpeakerVisualController(
+        Window window,
+        ISettingsService settings,
+        Func<bool> isPopulatingProperties)
+```
+
+**Controller unit tests** exist in `Parley.Tests/Controllers/`:
+- EditMenuControllerTests
+- FileMenuControllerTests
+- QuestUIControllerTests
+- SpeakerVisualControllerTests
+- TreeViewUIControllerTests
+
+### Property Panel Populators
+
+`PropertyPanelPopulator` is a coordinator with three sub-populators:
+
+| Populator | Responsibility |
+|-----------|----------------|
+| PropertyPanelPopulator | Coordinates sub-populators, manages panel state |
+| SpeakerPropertiesPopulator | Speaker avatar, name, soundset display |
+| ScriptPropertiesPopulator | Script fields, parameter display |
+| QuestPropertiesPopulator | Quest/journal property fields |
+
+### MainWindow Partial Files
+
+MainWindow core is ~421 lines. Logic is split into partial files:
+
+| File | Purpose |
+|------|---------|
+| `MainWindow.axaml.cs` | Constructor, DI init, keyboard shortcuts |
+| `MainWindow.Lifecycle.cs` | Window open/close/loaded events |
+| `MainWindow.FileHandlers.cs` | File menu operations (new/open/save/rename) |
+| `MainWindow.MenuHandlers.cs` | View/Flowchart/Edit/Scrap/Help/Settings menus |
+| `MainWindow.NodeHandlers.cs` | Node CRUD, selection, drag-drop, clipboard |
+| `MainWindow.Properties.cs` | Property panel, auto-save, quest, resource browsers |
+| `MainWindow.TreeOps.cs` | Tree expand/collapse, refresh, expansion state |
+| `MainWindow.SoundHandlers.cs` | Sound playback handlers |
+| `MainWindow.Theme.cs` | Theme application and switching |
+
+**Key fields in MainWindow**:
+
+| Field | Type | Purpose |
+|-------|------|---------|
+| `_viewModel` | MainViewModel | Core state coordinator |
+| `_controls` | SafeControlFinder | Type-safe control lookup |
+| `_windows` | WindowLifecycleManager | Child window management |
+| `_services` | MainWindowServices | Service container |
+| `_controllers` | MainWindowControllers | Controller container |
+| `_uiState` | UiStateManager | UI state tracking |
+
+---
+
+## MainViewModel Decomposition
+
+MainViewModel core is ~343 lines. Business logic is split into partial files:
+
+| File | Lines | Purpose |
+|------|-------|---------|
+| `MainViewModel.cs` | ~343 | Properties, service fields, constructor |
+| `MainViewModel.FileOperations.cs` | ~200 | Load, Save, New, Close, Recent files |
+| `MainViewModel.EditOperations.cs` | ~381 | Undo, Redo, Cut, Copy, Paste |
+| `MainViewModel.NodeOperations.cs` | ~271 | Add, Delete, Move nodes |
+| `MainViewModel.TreeOperations.cs` | ~593 | Tree population, refresh, navigation |
+| `MainViewModel.ScrapOperations.cs` | ~99 | Scrap management and recovery |
+
+**Service dependencies** (locally created, not DI):
+
+| Field | Type |
+|-------|------|
+| `_settings` | ISettingsService |
+| `_dialogContext` | IDialogContextService |
+| `_undoRedoService` | UndoRedoService (capacity: 50) |
+| `_scrapManager` | ScrapManager |
+| `_editorService` | DialogEditorService |
+| `_clipboardService` | DialogClipboardService |
+| `_orphanManager` | OrphanNodeManager |
+| `_treeNavManager` | TreeNavigationManager |
+| `_nodeOpsManager` | NodeOperationsManager |
+| `_indexManager` | IndexManager |
+| `_cloningService` | NodeCloningService |
+| `_referenceManager` | ReferenceManager |
+| `_pasteManager` | PasteOperationsManager |
+| `_saveService` | DialogSaveService |
+
+**Key constraint**: MainViewModel is **closed for new logic**. New business logic goes to Services.
 
 ---
 
@@ -129,15 +388,17 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | Service | Purpose |
 |---------|---------|
 | **UndoRedoService** | Manages undo/redo state history |
-| **ScrapManager** | Manages deleted/scrapped nodes + restoration |
+| **ScrapManager** | Scrap coordinator, delegates to sub-services |
+| **ScrapSerializationService** | JSON persistence, migration of scrap data |
+| **ScrapRestoreService** | Node restoration logic |
 | **ReferenceManager** | Reference counting and pointer detachment |
 
-### MainWindow Services
+### UI Services
 
 | Service | Purpose |
 |---------|---------|
 | **PropertyAutoSaveService** | Auto-save property changes |
-| **ScriptParameterUIManager** | Parameter UI row management (v0.1.107: core only) |
+| **ScriptParameterUIManager** | Parameter UI row management |
 | **ParameterValidationService** | Duplicate key validation, theme-aware error colors |
 | **ParameterPersistenceService** | UI-to-model sync, auto-trim, parameter caching |
 | **NodeCreationHelper** | Smart node creation with debouncing |
@@ -219,12 +480,29 @@ graph TD
 
 | Service | Purpose |
 |---------|---------|
-| **SettingsService** | Application settings persistence |
+| **SettingsService** | Settings coordinator, delegates to sub-services |
 | **UnifiedLogger** | Session-based logging with path sanitization |
 | **ThemeManager** | Theme loading and application |
 | **GameResourceService** | NWN resource resolution |
 | **ScriptService** | Script file lookup and caching |
 | **SoundService** / **AudioService** | Sound playback |
+
+### SettingsService Sub-Services (v0.1.148+)
+
+SettingsService delegates to specialized sub-services for single responsibility:
+
+| Sub-Service | Responsibility |
+|-------------|----------------|
+| **RecentFilesService** | Recent files MRU list |
+| **UISettingsService** | Font, scrollbar, UI preferences |
+| **WindowLayoutService** | Window position and panel layout |
+| **SpeakerPreferencesService** | NPC speaker visual preferences (colors, shapes) |
+| **ParameterCacheService** | Script parameter cache configuration |
+| **LoggingSettingsService** | Log retention, log level, debug window visibility |
+| **ModulePathsService** | Module paths MRU list management |
+| **EditorPreferencesService** | Auto-save, NPC coloring, confirmations, simulator, script editor, spell check |
+
+All sub-services are DI-registered as Singletons and injected into SettingsService constructor.
 
 ### Sound Browser Services (v0.1.106+)
 
@@ -300,19 +578,6 @@ graph TD
 
 **TreeViewValidation**:
 - `CalculateUnreachableSiblings()` - Detects NPC entries unreachable due to prior unconditional sibling
-
----
-
-## ViewModels and UI
-
-**MainViewModel**: Core state coordinator
-- Manages CurrentDialog, SelectedNode
-- Coordinates services for operations
-- Handles undo/redo state
-
-**MainWindow.axaml.cs**: UI event handling
-- Uses container classes for organized service access
-- Keyboard shortcuts, menu actions, panel management
 
 ---
 
@@ -515,7 +780,7 @@ graph LR
 - `FlowchartGraph.CollapsedNodes` - HashSet tracking collapsed node IDs
 - `FlowchartPanelViewModel` manages collapse state
 - Double-click node or use toolbar buttons to toggle
-- Child count indicators show hidden children (▼ N / ▶ N)
+- Child count indicators show hidden children
 
 **FlowchartManager** (v0.1.73+):
 - `Views/Helpers/FlowchartManager.cs` - Centralized flowchart UI management
@@ -557,34 +822,6 @@ NWN color token parsing and rendering for dialog text.
 
 ---
 
-## MainWindow Organization (v0.1.91+)
-
-MainWindow dependencies are organized into two container classes:
-
-**MainWindowServices** (`Views/Helpers/MainWindowServices.cs`):
-| Category | Services |
-|----------|----------|
-| Core | Audio, Creature, SoundPlayback |
-| Property | PropertyPopulator, PropertyAutoSave, ParameterUI, ScriptPreview |
-| UI | NodeCreation, ResourceBrowser, KeyboardShortcuts |
-| Window | DebugLogging, WindowPersistence |
-| Other | DragDrop, Dialog, GameData, ImageService |
-
-**MainWindowControllers** (`Views/Helpers/MainWindowControllers.cs`):
-| Controller | Purpose |
-|------------|---------|
-| Flowchart | Flowchart layout, export, sync |
-| TreeView | TreeView UI interactions |
-| ScriptBrowser | Script browser window management |
-| ParameterBrowser | Parameter browser and declaration caching |
-| Quest | Quest/journal UI |
-| FileMenu | File operations |
-| EditMenu | Edit operations |
-
-Access pattern: `_services.Audio.Play()`, `_controllers.Flowchart.OpenFloatingFlowchart()`
-
----
-
 ## SettingsWindow Controllers (v0.1.105+)
 
 SettingsWindow code-behind is organized into section-specific controllers in `Views/Controllers/`:
@@ -621,10 +858,25 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 ### Before Adding New Logic
 
 1. Check this architecture map for correct location
-2. DO NOT add business logic to MainViewModel
+2. DO NOT add business logic to MainViewModel - it is **closed for new logic**
 3. Create new service/manager instead
-4. Add logging to confirm code executes in right place
-5. Run regression tests before committing
+4. Controllers go in `Views/Helpers/` for UI coordination
+5. Add logging to confirm code executes in right place
+6. Run regression tests before committing
+
+### Before Adding New Services
+
+1. If the service needs testability or DI, define an interface in `Services/Interfaces/`
+2. Register in `Program.ConfigureServices()` as Singleton
+3. Resolve via `MainWindowServices` constructor or `Program.Services`
+4. Add mock implementation for unit testing
+
+### Before Adding New Controllers
+
+1. Place in `Views/Helpers/`
+2. Accept dependencies via constructor (Window, services, callbacks)
+3. Add unit tests in `Parley.Tests/Controllers/`
+4. Register in `MainWindowControllers` container
 
 ### Before Adding New Write Logic
 
@@ -641,9 +893,10 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 
 ### Before Adding New UI Logic
 
-1. Check if handler class already exists
-2. Consider creating handler instead of adding to MainWindow
+1. Check if controller already exists in `Views/Helpers/`
+2. Consider creating controller instead of adding to MainWindow partial
 3. MainViewModel should only coordinate state
+4. Use `_services` and `_controllers` containers for access
 
 ---
 
@@ -660,4 +913,4 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 
 ---
 
-*Page freshness: 2026-01-24*
+*Page freshness: 2026-02-13*

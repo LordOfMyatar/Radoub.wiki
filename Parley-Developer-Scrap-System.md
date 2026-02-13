@@ -10,6 +10,7 @@ Scrap storage for deleted nodes with batch tracking for subtree restoration.
 - [Scrap Storage](#scrap-storage)
 - [Batch Tracking](#batch-tracking)
 - [Deletion Process](#deletion-process)
+- [ScrapManager Decomposition](#scrapmanager-decomposition-v01149)
 - [ScrapManager API](#scrapmanager-api)
 - [Restoration Process](#restoration-process)
 - [Role Swap](#role-swap)
@@ -162,6 +163,38 @@ private void CollectNodeAndChildren(DialogNode node, List<DialogNode> collected,
 
 ---
 
+## ScrapManager Decomposition (v0.1.149+)
+
+ScrapManager was decomposed (#1271) into focused sub-services:
+
+```mermaid
+graph TD
+    SM[ScrapManager] --> SSS[ScrapSerializationService]
+    SM --> SRS[ScrapRestoreService]
+    SRS --> SSS
+```
+
+| Component | Responsibility |
+|-----------|----------------|
+| **ScrapManager** | Coordinator - delegates to sub-services, manages ScrapEntries collection |
+| **ScrapSerializationService** | JSON persistence, deserialization, migration of scrap data |
+| **ScrapRestoreService** | Node restoration logic (single node and subtree) |
+
+**ScrapSerializationService** handles:
+- Reading/writing `scrap.json` with configured `JsonSerializerOptions`
+- Data migration between scrap format versions
+- `BuildChildrenRecursive()` hierarchy construction on load
+
+**ScrapRestoreService** handles:
+- `RestoreSingleNode()` - Restore one node to dialog tree
+- `RestoreSubtreeFromScrap()` - Restore node and all children
+- Type compatibility validation
+- Pointer index recalculation after restoration
+
+ScrapManager remains the public API - callers do not interact with sub-services directly.
+
+---
+
 ## ScrapManager API
 
 ```csharp
@@ -223,16 +256,19 @@ sequenceDiagram
     participant UI as Scrap Tab
     participant VM as MainViewModel
     participant SM as ScrapManager
+    participant SRS as ScrapRestoreService
     participant IM as IndexManager
 
     UI->>VM: RestoreFromScrap(entryId, parent)
-    VM->>SM: GetNodeFromScrap(entryId)
-    SM-->>VM: DialogNode
-    VM->>VM: Validate type compatibility
-    VM->>VM: Add to Entries/Replies
-    VM->>VM: Create pointer from parent
-    VM->>IM: RecalculatePointerIndices
-    VM->>SM: RemoveFromScrap (after success)
+    VM->>SM: RestoreSubtreeFromScrap(entryId, dialog, parent)
+    SM->>SRS: RestoreSingleNode(entry, dialog, parent, indexManager)
+    SRS->>SRS: Validate type compatibility
+    SRS->>SRS: Add to Entries/Replies
+    SRS->>SRS: Create pointer from parent
+    SRS->>IM: RecalculatePointerIndices
+    SRS-->>SM: RestoreResult
+    SM->>SM: RemoveFromScrap (after success)
+    SM-->>VM: RestoreResult
     VM->>VM: RefreshTreeView
 ```
 
@@ -328,4 +364,4 @@ Rather than manually recreating the content, swap roles fixes the node types whi
 
 ---
 
-*Page freshness: 2026-01-11*
+*Page freshness: 2026-02-13*
