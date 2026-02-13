@@ -103,13 +103,13 @@ graph TB
 
 **Refactoring Summary** (Sprints 1-4, v0.1.145-v0.1.149):
 - MainViewModel reduced from 3,500+ lines to ~1,500 lines across 5 partial files
-- MainWindow split into 8 partial files + 8 controllers
+- MainWindow split into 8 partial files + 9 controllers
 - Dependency injection via `Microsoft.Extensions.DependencyInjection`
 - Singleton patterns replaced with constructor injection
 - Service interfaces defined for testability
 - SettingsService decomposed into 8 sub-services (#1269)
 - ScrapManager decomposed into ScrapSerializationService + ScrapRestoreService (#1271)
-- Controller unit tests added (587 tests across 71 files)
+- Controller unit tests added (671 tests across 71 files)
 
 ---
 
@@ -227,6 +227,7 @@ Access pattern: `_services.Audio.Play()`, `_services.Settings.ModulePath`
 | FileMenu | File operations (New, Open, Save, Rename) |
 | EditMenu | Edit operations (Undo, Redo, Cut, Copy, Paste) |
 | SpeakerVisual | Speaker avatar display and validation |
+| DialogBrowser | Dialog browser panel, file selection, module path discovery |
 
 Access pattern: `_controllers.Flowchart.OpenFloatingFlowchart()`, `_controllers.FileMenu.Save()`
 
