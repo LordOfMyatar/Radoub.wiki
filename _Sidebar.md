@@ -39,7 +39,7 @@
 
 ### Quartermaster
 
-- [Quartermaster](Quartermaster) - Creature/Inventory Editor (Coming Soon)
+- [Quartermaster](Quartermaster) - Creature/Inventory Editor (Coming Spring 2026)
 
 ---
 
@@ -93,6 +93,8 @@
 
 **Library**
 - [Overview](Radoub-Formats)
+- [IGameDataService API](IGameDataService-API-Reference)
+- [Integration Guide](Game-Data-Integration-Guide)
 
 **Low-Level Formats**
 - [GFF Format](Radoub-Formats-GFF)

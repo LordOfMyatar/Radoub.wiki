@@ -26,6 +26,7 @@ Alphabetical listing of all wiki pages.
 - [Fence](Fence) - Merchant/Store Editor for UTM files
 - [Fence-Developer-Architecture](Fence-Developer-Architecture) - Merchant Editor architecture
 - [Flowchart View](Parley-Flowchart-View) - Visual flowchart view
+- [Game-Data-Integration-Guide](Game-Data-Integration-Guide) - Bootstrap, injection, caching patterns
 - [Getting Started](Parley-Getting-Started) - Installation and setup
 - [GFF Format (Bioware)](Bioware-Legacy-GFF_Format) - Legacy Generic File Format spec
 
@@ -33,6 +34,7 @@ Alphabetical listing of all wiki pages.
 
 - [Home](Home) - Wiki landing page
 - [How to Capture Logs](How-to-Capture-Logs) - Finding and attaching log files
+- [IGameDataService-API-Reference](IGameDataService-API-Reference) - Game data service method reference
 - [IFO Format (Bioware)](Bioware-Legacy-IFO_Format) - Legacy module info spec
 - [Item Format (Bioware)](Bioware-Legacy-Item_Format) - Legacy .uti spec
 - [Journal Format (Bioware)](Bioware-Legacy-Journal_Format) - Legacy .jrl spec
@@ -54,6 +56,7 @@ Alphabetical listing of all wiki pages.
 
 ## Q-S
 
+- [Quartermaster](Quartermaster) - Creature & Inventory Editor (Coming Spring 2026)
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) - Creature Editor architecture
 - [Radoub-Formats](Radoub-Formats) - Shared format parsing library
 - [SSF Format (Bioware)](Bioware-Legacy-SSF_Format) - Legacy sound set spec
@@ -122,6 +125,10 @@ Alphabetical listing of all wiki pages.
 
 - [Manifest](Manifest) - Journal Editor
 
+### Quartermaster
+
+- [Quartermaster](Quartermaster) - Creature & Inventory Editor (Coming Spring 2026)
+
 ### Fence
 
 - [Fence](Fence) - Merchant/Store Editor
@@ -156,6 +163,8 @@ Alphabetical listing of all wiki pages.
 
 **Radoub.Formats**
 - [Radoub-Formats](Radoub-Formats) - Overview
+- [IGameDataService-API-Reference](IGameDataService-API-Reference) - Game data service API
+- [Game-Data-Integration-Guide](Game-Data-Integration-Guide) - Integration patterns
 - [Radoub-Formats-GFF](Radoub-Formats-GFF) - Generic File Format
 - [Radoub-Formats-KEY](Radoub-Formats-KEY) - Resource Index
 - [Radoub-Formats-BIF](Radoub-Formats-BIF) - Binary Archive
