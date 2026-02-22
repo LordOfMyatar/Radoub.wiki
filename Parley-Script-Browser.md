@@ -19,18 +19,20 @@ The browser searches these locations:
 | Source | Icon | Description |
 |--------|------|-------------|
 | Module | (none) | `.nss` files in dialog directory |
-| HAK | 📦 | Scripts from HAK/ERF archives |
-| Built-in | 🎮 | Base game scripts from BIF archives |
+| HAK | [HAK] | Scripts from HAK/ERF archives |
+| Built-in | [BIF] | Base game scripts from BIF archives |
 
 ### Module Scripts
 
 - Searches dialog file's directory by default
+- Also checks `RadoubSettings.CurrentModulePath` (set by Trebuchet for cross-tool integration)
+- Handles `.mod` file unpacking (checks temp directories)
 - Finds all `.nss` files recursively
 - Can override location with browse button
 
 ### HAK Scripts
 
-- Toggle with "📦 Show HAK" checkbox
+- Toggle with "Show HAK" checkbox
 - Scans for HAK files in: dialog directory, override path, NWN user hak folder
 - Source shown as "HAK: filename.hak"
 - Full source preview available (extracts `.nss` from archives)
@@ -38,7 +40,7 @@ The browser searches these locations:
 
 ### Built-in Scripts
 
-- Toggle with "🎮 Show built-in" checkbox
+- Toggle with "Show built-in" checkbox
 - Requires game path configured in Settings
 - Source shown as "BIF: filename"
 - Full source preview available (NWN:EE includes `.nss` source files)
@@ -65,10 +67,10 @@ Shows scripts found in search location:
 | Icon | Meaning |
 |------|---------|
 | (none) | Module script (`.nss` available) |
-| 📦 | HAK script (from ERF/HAK archive) |
-| 🎮 | Built-in game script (from BIF) |
+| [HAK] | HAK script (from ERF/HAK archive) |
+| [BIF] | Built-in game script (from BIF) |
 
-Scripts are sorted by priority: module first, then HAK, then built-in (alphabetically within each).
+Scripts are sorted by priority: module first, then HAK, then built-in (alphabetically within each). This matches NWN's resource resolution order — module scripts override HAK scripts, which override built-in scripts.
 
 ---
 
@@ -130,6 +132,10 @@ Click **Edit Script** to open in your configured editor.
 
 ---
 
+## Implementation Notes
+
+The Script Browser uses a shared `ScriptBrowserWindow` from Radoub.UI (used by Parley, Fence, and other tools). Each tool provides a context via `IScriptBrowserContext` that controls search locations and resource availability.
+
 ## See Also
 
 - [Properties Panel](Parley-Properties-Panel) - Scripts tab details
@@ -139,4 +145,4 @@ Click **Edit Script** to open in your configured editor.
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2025-12-23*
+*Page freshness: 2026-02-21*

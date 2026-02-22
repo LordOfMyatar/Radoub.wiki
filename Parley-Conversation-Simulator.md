@@ -76,8 +76,10 @@ The simulator can read dialog text aloud using your system's TTS engine.
 | Platform | TTS Engine | Notes |
 |----------|------------|-------|
 | Windows | System.Speech.Synthesis | Built-in, uses installed voices |
-| macOS | `say` command | Built-in, uses system voices |
-| Linux | espeak-ng | Requires installation |
+| macOS | Piper (preferred) or `say` | Piper: neural voices; `say`: built-in system voices |
+| Linux | Piper (preferred) or espeak-ng | Piper: neural voices; espeak-ng: requires installation |
+
+Piper provides high-quality neural text-to-speech with 13 voice models covering NWN-supported languages. When available, Piper is preferred over platform-native engines.
 
 ### Enabling TTS
 
@@ -124,6 +126,14 @@ When **Auto-Advance** is enabled:
 
 ---
 
+## Text Validation
+
+The simulator validates dialog text for NWN compatibility (Windows-1252 character set). Unsupported characters (emoji, Cyrillic, etc.) are flagged with their position and context.
+
+Warnings show affected nodes grouped by entry/reply with the specific unsupported characters highlighted.
+
+---
+
 ## TTS Troubleshooting
 
 ### Windows
@@ -143,7 +153,11 @@ The `say` command is built into macOS. If unavailable:
 
 ### Linux
 
-Install espeak-ng:
+**Piper** (recommended for quality):
+
+See [Piper TTS](https://github.com/rhasspy/piper) for installation. Parley auto-detects Piper when available.
+
+**espeak-ng** (fallback):
 
 ```bash
 # Ubuntu/Debian
@@ -179,4 +193,4 @@ sudo pacman -S espeak-ng
 
 ---
 
-*Page freshness: 2025-12-21*
+*Page freshness: 2026-02-21*

@@ -70,12 +70,25 @@ Fence --safemode
 
 ### Main Window
 
-The interface has a two-panel layout:
+The interface has a three-panel layout:
 
 | Panel | Purpose |
 |-------|---------|
-| **Store Properties** (left) | Store settings, inventory grid, buy restrictions |
+| **Store Browser** (left, collapsible) | List all .utm files from module/HAKs for quick navigation |
+| **Store Properties** (center) | Store settings, inventory grid, buy restrictions |
 | **Item Palette** (right) | Browse available items to add to store |
+| **Item Details** (right, toggleable) | Selected item properties and pricing |
+
+### Store Browser Panel
+
+Toggle via **View > Store Browser** (`F4`).
+
+Features:
+- Search box to filter stores by name
+- "Show HAK" checkbox to include stores from HAK files
+- Single-click loads file (auto-saves current if unsaved)
+- Current file highlighted in list
+- Panel width persists across sessions
 
 ### Status Bar
 
@@ -175,6 +188,40 @@ Browse available items to add to your store.
 - **Double-click** an item in the palette to add it to the store
 - **Double-click** an item in store inventory to remove it
 
+Module items (loose `.uti` files in the module directory) are always visible in the palette regardless of the Standard/Custom filter.
+
+### Context Menus
+
+**Store Inventory** (right-click):
+- Toggle infinite stock
+- Copy ResRef / Copy Name
+- Remove from store
+- Select All / Select None
+
+**Item Palette** (right-click):
+- Add to Store
+- Copy ResRef / Copy Name
+
+### Item Details Panel
+
+Toggle via **View > Item Details** (`F5`).
+
+Shows properties of the selected item:
+
+| Field | Description |
+|-------|-------------|
+| **Name** | Item display name |
+| **Type** | Base item type |
+| **ResRef** | Resource reference (with copy button) |
+| **Tag** | Item tag (with copy button) |
+| **Value** | Base gold value |
+| **Sell Price** | Calculated from markup |
+| **Buy Price** | Calculated from markdown |
+| **Infinite** | Toggle unlimited stock |
+| **Store Panel** | Category assignment (Armor, Misc, Potions, Rings, Weapons) |
+
+Panel width persists across sessions.
+
 ---
 
 ## Buy Restrictions
@@ -241,6 +288,8 @@ Access via **Edit > Settings** or the gear icon.
 | `Ctrl+N` | New store |
 | `Ctrl+O` | Open file |
 | `Ctrl+S` | Save |
+| `F4` | Toggle Store Browser panel |
+| `F5` | Toggle Item Details panel |
 | `F1` | About dialog |
 
 ---
@@ -281,4 +330,4 @@ Start with `--safemode` to reset to light theme and system fonts.
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-01-24*
+*Page freshness: 2026-02-13*

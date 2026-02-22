@@ -34,6 +34,6 @@ Enable or disable spell check in **Settings > UI Settings**:
 
 ---
 
-*Page freshness: 2025-12-24*
+*Page freshness: 2026-02-21*
 
 [Home](Home) | [Index](Index)

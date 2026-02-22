@@ -53,6 +53,7 @@ Quick reference for all keyboard shortcuts.
 
 | Shortcut | Action |
 |----------|--------|
+| `F4` | Toggle Dialog Browser panel |
 | `F5` | Open Flowchart (⚠️ [#339](https://github.com/LordOfMyatar/Radoub/issues/339)) |
 | `F6` | Open Conversation Simulator |
 | `Ctrl+Mouse Wheel` | Zoom flowchart in/out |
@@ -85,4 +86,4 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-*Page freshness: 2025-12-21*
+*Page freshness: 2026-01-31*

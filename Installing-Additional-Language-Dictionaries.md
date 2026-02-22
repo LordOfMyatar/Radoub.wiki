@@ -228,4 +228,4 @@ LibreOffice dictionaries are available under various open-source licenses (typic
 
 ---
 
-*Page freshness: 2025-12-25*
+*Page freshness: 2026-02-21*
