@@ -9,7 +9,7 @@ Shared Aurora Engine file format parsing library for the Radoub toolset.
 Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
 
 **Status**: Stable
-**Tests**: 300+ tests across 18 test files
+**Tests**: 640+ tests across 28 test files
 **Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
 
 ---
@@ -21,7 +21,7 @@ Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used b
 | [GFF](Radoub-Formats-GFF) | .dlg, .utc, .uti, .jrl, etc. | Generic File Format (tree structure) | Yes | Yes |
 | [KEY](Radoub-Formats-KEY) | .key | Resource index for BIF archives | Yes | No |
 | [BIF](Radoub-Formats-BIF) | .bif | Binary archive containing resources | Yes | No |
-| [ERF](Radoub-Formats-ERF) | .erf, .hak, .mod, .sav | Encapsulated Resource File | Yes | No |
+| [ERF](Radoub-Formats-ERF) | .erf, .hak, .mod, .sav | Encapsulated Resource File | Yes | Yes |
 | [TLK](Radoub-Formats-TLK) | .tlk | Talk Table (string localization) | Yes | No |
 | [2DA](Radoub-Formats-2DA) | .2da | Two-Dimensional Array (data tables) | Yes | No |
 | [JRL](Radoub-Formats-JRL) | .jrl | Journal (GFF-based, high-level API) | Yes | Yes |
@@ -29,6 +29,9 @@ Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used b
 | UTC | .utc | Creature Blueprint (GFF-based, high-level API) | Yes | Yes |
 | UTM | .utm | Store/Merchant Blueprint (GFF-based) | Yes | Yes |
 | BIC | .bic | Player Character (extends UTC with player fields) | Yes | Yes |
+| IFO | .ifo | Module information file (GFF-based) | Yes | Yes |
+| FAC | .fac | Faction reputation table | Yes | Yes |
+| SSF | .ssf | Soundset file | Yes | No |
 
 ---
 
@@ -50,7 +53,11 @@ Radoub.Formats/
 ├── Utc/           # UTC creature blueprint reader/writer
 ├── Uti/           # UTI item blueprint reader/writer
 ├── Utm/           # UTM store/merchant blueprint reader/writer
-└── Bic/           # BIC player character reader/writer (extends UTC)
+├── Bic/           # BIC player character reader/writer (extends UTC)
+├── Ifo/           # IFO module information reader/writer
+├── Fac/           # FAC faction reputation reader/writer
+├── Ssf/           # SSF soundset reader
+└── Gff/Variable/  # VarTableHelper for local variable read/write
 ```
 
 ### Design Patterns
@@ -403,8 +410,10 @@ Tests cover:
 - Header parsing and validation
 - Field type handling (all 16 GFF types)
 - Edge cases (empty files, max values)
-- Round-trip for GFF/JRL write support
+- Round-trip for GFF/JRL/UTC/UTI/UTM/BIC/IFO write support
 - Resource resolution order
+- VarTableHelper read/write (48 tests)
+- GameDataService caching and resolution
 
 ---
 
@@ -420,4 +429,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2025-12-27*
+*Page freshness: 2026-02-21*

@@ -120,6 +120,8 @@ Creatures can have 1-3 classes:
 |----------|------|-------------|
 | Class | int | Index into classes.2da |
 | ClassLevel | short | Level in this class |
+| Domain1 | byte | First cleric domain index into domains.2da |
+| Domain2 | byte | Second cleric domain index into domains.2da |
 | KnownSpells[10] | List[] | Known spells per level (0-9) |
 | MemorizedSpells[10] | List[] | Memorized spells per level (0-9) |
 
@@ -212,6 +214,29 @@ Equipped items:
 - `RightHand = 0x10`, `LeftHand = 0x20`, `Cloak = 0x40`
 - `LeftRing = 0x80`, `RightRing = 0x100`, `Neck = 0x200`, `Belt = 0x400`
 - `Arrows = 0x800`, `Bullets = 0x1000`, `Bolts = 0x2000`
+
+### VarTable (Local Variables)
+
+Creatures can store local variables for scripting via the GFF VarTable structure:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| Name | string | Variable name (from SetLocal*() functions) |
+| Type | VariableType | Int (1), Float (2), String (3), Object (4), Location (5) |
+| Value | varies | Type-specific value |
+
+```csharp
+// Read variables
+var variables = utc.VarTable;
+foreach (var v in variables)
+    Console.WriteLine($"{v.Name} = {v.GetInt()}");
+
+// Modify variables
+utc.VarTable.Add(Variable.CreateInt("nw_health", 100));
+utc.VarTable.Add(Variable.CreateString("nw_tag", "custom"));
+```
+
+VarTable is shared across GFF-based formats (UTC, UTI, UTM, ARE, IFO) via `VarTableHelper`.
 
 ---
 
@@ -395,4 +420,4 @@ SkillList is a fixed-size array matching skills.2da row count. Index 0 = Animal 
 
 ---
 
-*Page freshness: 2026-01-03*
+*Page freshness: 2026-02-21*

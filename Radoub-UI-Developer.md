@@ -6,10 +6,9 @@ Shared Avalonia UI components for the Radoub toolset.
 
 ## Overview
 
-Radoub.UI provides reusable UI controls for inventory management across Radoub tools. Built on Avalonia 11.x, the library offers consistent item display, filtering, and equipment slot visualization.
+Radoub.UI provides reusable UI controls and shared infrastructure for all Radoub tools. Built on Avalonia 11.x, the library offers inventory management, file browsing, theming, and cross-tool consistency.
 
 **Status**: Stable
-**Tests**: 17 unit tests
 **Dependencies**: Radoub.Formats (for IGameDataService, UtiFile)
 
 ---
@@ -21,6 +20,9 @@ Radoub.UI provides reusable UI controls for inventory management across Radoub t
 | [ItemListView](#itemlistview) | DataGrid-based item display with sorting and selection |
 | [ItemFilterPanel](#itemfilterpanel) | Text search and category filtering |
 | [EquipmentSlotsPanel](#equipmentslotspanel) | Visual equipment slot layout |
+| [FileBrowserPanelBase](#filebrowserpanelbase) | Collapsible file browser panel (base class) |
+| [ScriptBrowserWindow](#scriptbrowserwindow) | Shared script discovery and assignment window |
+| [TokenTextBlock](#tokentextblock) | NWN color token rendering in text |
 
 ---
 
@@ -331,7 +333,112 @@ public class InventoryViewModel : ViewModelBase
 
 ---
 
+## FileBrowserPanelBase
+
+Base reusable control for embedding collapsible file browser panels into tool main windows. Uses the Template Method pattern — derived classes override specific methods while the base handles common UI flow.
+
+### Interface
+
+`IFileBrowserPanel` standardizes the contract for all browser panels.
+
+### Key Features
+
+- Search filtering with watermark text
+- ListBox with single-click select and double-click open
+- Count label showing file statistics (module + HAK totals)
+- Collapse/expand with visual toggle (F4 shortcut)
+- Context menu with delete support (disabled for HAK/vault entries)
+- Async file loading with progress states
+
+### Virtual Methods
+
+| Method | Purpose |
+|--------|---------|
+| `LoadFilesFromModuleAsync()` | Base scans for files matching extension |
+| `LoadAdditionalFilesAsync()` | Override for HAK/vault resources |
+| `ApplyCustomFilters()` | Tool-specific filtering logic |
+| `FormatCountLabel()` | Customizable count display |
+
+### Tool-Specific Implementations
+
+| Panel | Tool | Extension | Extra Features |
+|-------|------|-----------|----------------|
+| `DialogBrowserPanel` | Parley | `.dlg` | HAK scanning with static cache |
+| `StoreBrowserPanel` | Fence | `.utm` | HAK scanning with static cache |
+| `CreatureBrowserPanel` | Quartermaster | `.utc` | BIC/UTC distinction, vault support |
+
+---
+
+## ScriptBrowserWindow
+
+Shared script discovery and assignment window used by Parley, Fence, and other tools. Each tool provides context via `IScriptBrowserContext`.
+
+### IScriptBrowserContext
+
+| Property/Method | Purpose |
+|-----------------|---------|
+| `CurrentFileDirectory` | Primary script search location |
+| `NeverwinterNightsPath` | Game installation path for HAK/BIF lookup |
+| `ExternalEditorPath` | External script editor path |
+| `GameResourcesAvailable` | Flag for built-in script availability |
+| `ListBuiltInScripts()` | Returns BIF-based scripts |
+| `FindBuiltInResource()` | Extracts resource from BIF |
+
+### Supporting Services
+
+- `HakScriptScanner` — LRU cached HAK scanning (max 64 entries, metadata-only for performance)
+- `ScriptPreviewLoader` — Three-path priority: HAK extraction → filesystem → built-in game files
+
+---
+
+## TokenTextBlock
+
+Renders NWN color tokens (`<c###>`) as colored inline text. Used by Parley and Manifest for token preview.
+
+---
+
 ## Services
+
+### ThemeManager
+
+Centralized theme system supporting cross-tool consistency.
+
+**Discovery order**:
+1. Official themes (app-shipped)
+2. Radoub shared themes (`~/.Radoub/Themes/`)
+3. Tool-specific themes (`~/.Radoub/{ToolName}/Themes/`)
+
+**Theme manifest** (JSON):
+- `base_theme`: Light or Dark
+- `accessibility`: type (standard/colorblind/nightmare), condition (deuteranopia/protanopia/tritanopia)
+- `colors`: 30+ semantic color properties (background, sidebar, accent, error, warning, success, etc.)
+- `fonts`: primary, monospace, size, weight
+- `spacing`: control padding, margins, tree indent
+
+**Resource tiers**:
+1. **Tier 1**: Avalonia SystemColor primitives — Fluent derives control-state brushes automatically
+2. **Tier 1B**: SystemControl*Brush overrides — explicitly set because Fluent doesn't re-derive on same-variant swaps
+3. **Tier 2**: Custom Theme* resources — `{DynamicResource ThemeXxx}` in AXAML, generated via reflection from ThemeColors
+
+**Available themes**: Dark, Light, Fluent Light, VS Code Dark, Deuteranopia, Protanopia, Tritanopia, Sea Sick (8 total)
+
+### BrushManager
+
+Theme-aware semantic color service for accessibility:
+
+```csharp
+BrushManager.GetSuccessBrush(this)   // Green
+BrushManager.GetWarningBrush(this)   // Orange
+BrushManager.GetErrorBrush(this)     // Red
+BrushManager.GetInfoBrush(this)      // Blue
+BrushManager.GetDisabledBrush(this)  // Gray
+```
+
+Falls back to Material Design palette if theme doesn't define the semantic color.
+
+### SafeModeService
+
+Recovery from broken UI states (bad theme/font settings). Resets visual settings to defaults, with optional cache clearing (parameter_cache.json, PluginSettings.json, scrap.json). Activated before SettingsService initialization.
 
 ### EquipmentSlotValidator
 
@@ -380,4 +487,4 @@ Tests cover:
 
 ---
 
-*Page freshness: 2025-12-27*
+*Page freshness: 2026-02-21*

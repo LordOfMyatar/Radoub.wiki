@@ -29,6 +29,8 @@ Manifest is a journal editor for Neverwinter Nights `.jrl` files. It uses the Ra
 - Direct data binding to JrlFile model
 - TLK integration for StrRef resolution
 - Theme support via shared ThemeManager
+- Trebuchet integration (auto-load journal from module path)
+- Token support for NWN color tokens in entry text
 
 ---
 
@@ -46,6 +48,8 @@ graph TB
         TM[ThemeManager]
         SS[SettingsService]
         SCS[SpellCheckService]
+        CLS[CommandLineService]
+        MBC[ManifestBrowserContext]
         UL[UnifiedLogger]
     end
 
@@ -80,7 +84,8 @@ graph TB
 | **SettingsService** | Application settings persistence |
 | **SpellCheckService** | Spell-checking with Hunspell dictionaries (singleton) |
 | **UnifiedLogger** | Session-based logging with path sanitization |
-| **CommandLineService** | Command-line argument parsing for cross-tool integration |
+| **CommandLineService** | Command-line argument parsing (guarded Options access) |
+| **ManifestBrowserContext** | IScriptBrowserContext for journal file browsing |
 
 ### TlkService
 
@@ -161,6 +166,12 @@ if (options.QuestTag != null) { /* navigate to quest */ }
 
 ---
 
+## Data Flow: Startup (Trebuchet Integration)
+
+When launched without a `--file` argument, Manifest checks `RadoubSettings.CurrentModulePath` (set by Trebuchet). If a single `.jrl` file exists in the module directory, it auto-loads. Multiple `.jrl` files skip auto-load (logged at DEBUG).
+
+---
+
 ## Data Flow: Open JRL
 
 ```mermaid
@@ -182,7 +193,7 @@ sequenceDiagram
 ```
 
 **Key Steps**:
-1. User selects .jrl file via file picker
+1. User selects .jrl file via file picker (or auto-loaded from module)
 2. `JrlReader.Read()` parses binary JRL
 3. Tree populated with CategoryTreeItem/EntryTreeItem wrappers
 4. Display text resolved via TlkService
@@ -420,8 +431,10 @@ internal class EntryTreeItem
 |----------|--------|
 | Ctrl+O | Open file |
 | Ctrl+S | Save file |
+| Ctrl+N | New journal |
 | Ctrl+Shift+N | Add category |
 | Ctrl+E | Add entry |
+| Ctrl+T | Insert token |
 | Delete | Delete selected |
 | F1 | About dialog |
 
@@ -462,4 +475,4 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-01-17*
+*Page freshness: 2026-02-21*

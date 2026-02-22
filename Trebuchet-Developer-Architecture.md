@@ -4,67 +4,118 @@ Technical documentation for Trebuchet (Radoub Launcher) development.
 
 ---
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Project Structure](#project-structure)
+- [Architecture](#architecture)
+- [Main Window Layout](#main-window-layout)
+- [Services](#services)
+- [ViewModels](#viewmodels)
+- [Embedded Panels](#embedded-panels)
+- [Data Flows](#data-flows)
+- [Shared Dependencies](#shared-dependencies)
+- [Theme System](#theme-system)
+- [Testing](#testing)
+- [Related Documentation](#related-documentation)
+
+---
+
 ## Overview
 
-Trebuchet is the central hub for the Radoub toolset. It provides tool launching, module management, and shared settings configuration.
+[TOC](#table-of-contents)
 
-**Status**: Alpha (active development)
-**Current Version**: 1.4.0-alpha
-**Dependencies**: Radoub.Formats, Radoub.UI
+Trebuchet is the central hub for the Radoub toolset. It provides tool launching, module management, faction editing, game launching, and shared settings configuration.
+
+| | |
+|---|---|
+| **Status** | Alpha (active development) |
+| **Current Version** | 1.17.0-alpha |
+| **Namespace** | `RadoubLauncher` |
+| **Dependencies** | Radoub.Formats, Radoub.UI |
 
 ---
 
 ## Project Structure
 
+[TOC](#table-of-contents)
+
 ```
 Trebuchet/
 ├── CHANGELOG.md
-├── CLAUDE.md (tool-specific guidance)
+├── CLAUDE.md
+├── NonPublic/                          # Research docs, not published
 ├── Trebuchet/
 │   ├── Trebuchet.csproj
 │   ├── App.axaml(.cs)
 │   ├── Program.cs
-│   ├── Views/
-│   │   ├── MainWindow.axaml(.cs)
-│   │   ├── SettingsWindow.axaml(.cs)
-│   │   ├── ModuleEditorWindow.axaml(.cs)
-│   │   └── ThemeEditorWindow.axaml(.cs)
-│   ├── ViewModels/
-│   │   ├── MainWindowViewModel.cs
-│   │   ├── ModuleEditorViewModel.cs
-│   │   ├── SettingsWindowViewModel.cs
-│   │   └── ThemeEditorViewModel.cs
+│   ├── Controls/
+│   │   ├── ModuleEditorPanel.axaml(.cs)      # IFO editor embedded panel
+│   │   ├── FactionEditorPanel.axaml(.cs)     # Faction editor embedded panel
+│   │   ├── LaunchTestPanel.axaml(.cs)        # Game launch & build status panel
+│   │   ├── SidebarToolItemControl.axaml(.cs) # Tool card in sidebar
+│   │   └── ToolCardControl.axaml(.cs)        # (legacy, retained for reference)
 │   ├── Services/
 │   │   ├── CommandLineService.cs
+│   │   ├── GameLauncherService.cs
+│   │   ├── ScriptCompilerService.cs
 │   │   ├── SettingsService.cs
 │   │   ├── ToolLauncherService.cs
 │   │   ├── ToolRecentFilesService.cs
-│   │   ├── GameLauncherService.cs
 │   │   └── UpdateService.cs
-│   ├── Controls/
-│   │   └── ToolCardControl.axaml(.cs)
-│   └── Themes/
-│       ├── dark.json
-│       └── light.json
-└── Trebuchet.Tests/ (planned)
+│   ├── ViewModels/
+│   │   ├── MainWindowViewModel.cs            # Core: tools, sidebar, tab state
+│   │   ├── MainWindowViewModel.Build.cs      # Module build/pack logic
+│   │   ├── MainWindowViewModel.DefaultBic.cs # Default character config
+│   │   ├── MainWindowViewModel.GameLaunch.cs # NWN:EE launch commands
+│   │   ├── MainWindowViewModel.Modules.cs    # Module open/recent/unpack
+│   │   ├── ModuleEditorViewModel.cs          # IFO editing core
+│   │   ├── ModuleEditorViewModel.Changes.cs  # Dirty tracking
+│   │   ├── ModuleEditorViewModel.Collections.cs # HAKs, areas collections
+│   │   ├── ModuleEditorViewModel.Loading.cs  # IFO load from file/mod
+│   │   ├── ModuleEditorViewModel.Persistence.cs # IFO save
+│   │   ├── ModuleEditorViewModel.Scripts.cs  # Script field bindings
+│   │   ├── ModuleEditorViewModel.Sync.cs     # UI ↔ model sync
+│   │   ├── ModuleEditorViewModel.Version.cs  # Version/expansion fields
+│   │   ├── VariableViewModel.cs              # Single variable row
+│   │   ├── FactionEditorViewModel.cs
+│   │   ├── SettingsWindowViewModel.cs
+│   │   └── ThemeEditorViewModel.cs
+│   ├── Views/
+│   │   ├── MainWindow.axaml(.cs)             # Sidebar + workspace tabs layout
+│   │   ├── SettingsWindow.axaml(.cs)
+│   │   ├── ThemeEditorWindow.axaml(.cs)
+│   │   ├── AddFactionDialog.axaml(.cs)
+│   │   └── ConfirmDialog.axaml(.cs)
+│   ├── Themes/
+│   │   ├── light.json
+│   │   └── dark.json
+│   └── Assets/
+├── Trebuchet.Tests/                    # Unit tests (CommandLineService, SettingsService)
+└── (Radoub.IntegrationTests/Trebuchet/) # FlaUI UI tests (13 tests, in root project)
 ```
 
 ---
 
 ## Architecture
 
+[TOC](#table-of-contents)
+
 ```mermaid
 graph TB
     subgraph UI["UI Layer"]
-        MW[MainWindow.axaml.cs]
-        MEW[ModuleEditorWindow.axaml.cs]
-        SW[SettingsWindow.axaml.cs]
-        TC[ToolCardControl.axaml.cs]
+        MW[MainWindow]
+        MEP[ModuleEditorPanel]
+        FEP[FactionEditorPanel]
+        LTP[LaunchTestPanel]
+        STI[SidebarToolItemControl]
+        SW[SettingsWindow]
     end
 
     subgraph ViewModels["ViewModel Layer"]
-        MWVM[MainWindowViewModel]
-        MEVM[ModuleEditorViewModel]
+        MWVM[MainWindowViewModel<br/>5 partial files]
+        MEVM[ModuleEditorViewModel<br/>9 files]
+        FEVM[FactionEditorViewModel]
         SWVM[SettingsWindowViewModel]
     end
 
@@ -72,43 +123,99 @@ graph TB
         TLS[ToolLauncherService]
         TRFS[ToolRecentFilesService]
         GLS[GameLauncherService]
+        SCS[ScriptCompilerService]
         SS[SettingsService]
         CLS[CommandLineService]
+        US[UpdateService]
     end
 
     subgraph Formats["Radoub.Formats"]
         IR[IfoReader]
         IW[IfoWriter]
+        FR[FacReader]
+        FW[FacWriter]
         EW[ErfWriter]
         RS[RadoubSettings]
     end
 
     MW --> MWVM
-    MW --> TC
-    MEW --> MEVM
+    MW --> MEP
+    MW --> FEP
+    MW --> LTP
+    MW --> STI
+    MEP --> MEVM
+    FEP --> FEVM
+    LTP --> MWVM
+    STI --> TLS
+    STI --> TRFS
     SW --> SWVM
-    TC --> TLS
-    TC --> TRFS
+
     MWVM --> TLS
     MWVM --> GLS
+    MWVM --> SCS
     MEVM --> IR
     MEVM --> IW
     MEVM --> EW
-    SW --> SS
+    FEVM --> FR
+    FEVM --> FW
+    SWVM --> SS
     TLS --> RS
 ```
 
 ---
 
+## Main Window Layout
+
+[TOC](#table-of-contents)
+
+The main window uses a sidebar + workspace tab design (Epic #1160, Sprints 1-4):
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ Title Bar: "Trebuchet - ModuleName [Tab]"                │
+├──────────────────────────────────────────────────────────┤
+│ Toolbar: Module name | Open | Save Module | Test Module  │
+│          [Build Warning ⚠] | Settings | About            │
+├──────────┬───────────────────────────────────────────────┤
+│ SIDEBAR  │ WorkspaceTabs (TabControl)                    │
+│ (resiz.) │ ┌────────┬──────────┬──────────────┐          │
+│          │ │ Module │ Factions │ Build & Test │          │
+│ Tools    │ ├────────┴──────────┴──────────────┤          │
+│ ──────── │ │                                  │          │
+│ Parley   │ │  ModuleEditorPanel               │          │
+│ Manifest │ │  FactionEditorPanel              │          │
+│ QMaster  │ │  LaunchTestPanel                 │          │
+│ Fence    │ │                                  │          │
+│          │ │                                  │          │
+│ Recent   │ │                                  │          │
+│ Modules  │ │                                  │          │
+├──────────┴─┴──────────────────────────────────┴──────────┤
+│ Status Bar: Game | TLK | Build | Update | Version        │
+└──────────────────────────────────────────────────────────┘
+```
+
+Key behaviors:
+- Sidebar is resizable via GridSplitter
+- Workspace tabs only visible when a module is loaded
+- Empty state shows welcome message with "Open Module..." button
+- Dynamic window title: `Trebuchet - {ModuleName} [{TabName}]`
+- Keyboard shortcuts: Ctrl+1/2/3 to switch tabs
+
+---
+
 ## Services
+
+[TOC](#table-of-contents)
 
 | Service | Purpose |
 |---------|---------|
 | **ToolLauncherService** | Discovers and launches Radoub tools |
 | **ToolRecentFilesService** | Reads tool MRU lists from settings |
 | **GameLauncherService** | Launches NWN:EE for testing |
+| **ScriptCompilerService** | NWScript compiler wrapper |
 | **SettingsService** | Application settings persistence |
 | **CommandLineService** | Command-line argument parsing |
+| **UpdateService** | Checks for new Trebuchet versions |
 
 ### ToolLauncherService
 
@@ -117,125 +224,181 @@ Discovers and launches Radoub tools with multi-path resolution:
 ```csharp
 var launcher = ToolLauncherService.Instance;
 var tools = launcher.Tools;  // All tools with availability status
-launcher.LaunchTool("Parley");  // Launch by name
-launcher.LaunchTool(tool, "--file myfile.dlg");  // With arguments
+launcher.LaunchTool("Parley");
+launcher.LaunchTool(tool, "--file myfile.dlg");
 ```
 
-**Discovery Order**:
+Discovery order:
 1. `RadoubSettings.Instance.[ToolName]Path` (auto-registered when tools run)
 2. Same directory as Trebuchet
 3. Common installation paths
-
-### ToolRecentFilesService
-
-Reads recent files from each tool's settings JSON:
-
-```csharp
-var recentFiles = ToolRecentFilesService.GetRecentFiles("Parley");
-// Returns list of file paths from ParleySettings.json
-```
-
-Supports PathHelper `~` expansion for Parley's contracted paths.
 
 ### GameLauncherService
 
 Launches NWN:EE with module for testing:
 
 ```csharp
-GameLauncherService.LaunchTest(modulePath);  // +TestNewModule
-GameLauncherService.LaunchLoad(modulePath);  // +LoadNewModule
+var launcher = new GameLauncherService();
+await launcher.LaunchGameWithModule(modulePath, GameLaunchMode.Test);   // +TestNewModule
+await launcher.LaunchGameWithModule(modulePath, GameLaunchMode.Load);   // +LoadNewModule
 ```
+
+### ScriptCompilerService
+
+Wraps `nwn_script_comp` from [neverwinter.nim](https://github.com/niv/neverwinter.nim) for compiling NWScript (`.nss`) files before module packing.
+
+Key behaviors:
+- Discovers compiler in `tools/` subfolder or same directory as Trebuchet
+- Platform-aware: `nwn_script_comp.exe` (Windows), `nwn_script_comp_macos`, `nwn_script_comp_linux`
+- Detects stale scripts where `.nss` source is newer than compiled `.ncs`
+- Skips include/library scripts (no `void main` or `int StartingConditional` entry point)
+- Writes timestamped build logs to `%TEMP%/Radoub/BuildLogs/`
+- 30-second timeout per script compilation
 
 ### SettingsService
 
-Singleton service persisting to `~/Radoub/Trebuchet/TrebuchetSettings.json`:
+Singleton persisting to `~/Radoub/Trebuchet/TrebuchetSettings.json`:
 
-```csharp
-var settings = SettingsService.Instance;
-settings.FontSize = 14;
-settings.ThemeId = "dark";
-```
-
-**Tracked Settings**:
+Tracked settings:
 - Window position, size, maximized state
 - Font size and family
 - Theme ID
 - Recent modules list
+- Sidebar width
 
 ---
 
 ## ViewModels
 
-### MainWindowViewModel
+[TOC](#table-of-contents)
 
-Main window state and tool card data:
+### MainWindowViewModel (5 partial files)
+
+Split by responsibility for maintainability:
+
+| File | Responsibility |
+|------|---------------|
+| `MainWindowViewModel.cs` | Core: tool list, sidebar, tab selection, window title |
+| `MainWindowViewModel.Build.cs` | Module build/pack, dirty flag detection, backup |
+| `MainWindowViewModel.DefaultBic.cs` | Default character file configuration |
+| `MainWindowViewModel.GameLaunch.cs` | NWN:EE launch commands (test, load, plain launch) |
+| `MainWindowViewModel.Modules.cs` | Module open, recent modules, unpack |
+
+Key properties:
 
 | Property | Type | Purpose |
 |----------|------|---------|
-| `Tools` | `ObservableCollection<ToolInfo>` | Available tools with status |
-| `RecentModules` | `ObservableCollection<string>` | Recent module paths |
-| `CanEditModule` | `bool` | Module edit button enabled state |
+| `Tools` | `ObservableCollection<ToolInfo>` | Available tools with status badges |
+| `RecentModules` | `ObservableCollection<string>` | Recent module paths (sidebar) |
+| `SelectedTabIndex` | `int` | Active workspace tab (0=Module, 1=Factions, 2=Build&Test) |
+| `IsModuleLoaded` | `bool` | Controls workspace tab visibility |
+| `IsBuildWarningVisible` | `bool` | Stale module toolbar indicator |
 
-### ModuleEditorViewModel
+### ModuleEditorViewModel (9 files)
 
-Module info editing state:
+Split by IFO editing concern:
+
+| File | Responsibility |
+|------|---------------|
+| `ModuleEditorViewModel.cs` | Core properties, constructor |
+| `ModuleEditorViewModel.Loading.cs` | Load IFO from file or packed .mod |
+| `ModuleEditorViewModel.Persistence.cs` | Save IFO back to disk |
+| `ModuleEditorViewModel.Changes.cs` | Dirty tracking, unsaved changes |
+| `ModuleEditorViewModel.Collections.cs` | HAK list, area list management |
+| `ModuleEditorViewModel.Scripts.cs` | 16+ script field bindings |
+| `ModuleEditorViewModel.Sync.cs` | UI ↔ IfoFile model synchronization |
+| `ModuleEditorViewModel.Version.cs` | Version, expansion, XP scale fields |
+| `VariableViewModel.cs` | Extracted: single variable row in Variables tab |
+
+### FactionEditorViewModel
+
+Manages `repute.fac` editing:
 
 | Property | Type | Purpose |
 |----------|------|---------|
-| `IfoFile` | `IfoFile` | Current module info |
-| `IsReadOnly` | `bool` | True for packed modules |
-| `HasUnsavedChanges` | `bool` | Dirty flag |
-| `Areas` | `ObservableCollection<string>` | Available areas for start location |
-| `HakFiles` | `ObservableCollection<string>` | HAK file list |
-| `Variables` | `ObservableCollection<VarTableEntry>` | Module variables |
+| `Factions` | `ObservableCollection<FactionInfo>` | Faction list |
+| `ReputationMatrix` | `int[,]` | Faction-to-faction reputation grid |
+| `SelectedFaction` | `FactionInfo` | Currently selected faction |
 
 ---
 
-## Module Editor
+## Embedded Panels
 
-### Data Flow: Load Module
+[TOC](#table-of-contents)
+
+The workspace tabs each host an embedded UserControl (not a separate window):
+
+| Panel | Location | ViewModel | Purpose |
+|-------|----------|-----------|---------|
+| **ModuleEditorPanel** | Controls/ | ModuleEditorViewModel | IFO metadata editor (8 sub-tabs) |
+| **FactionEditorPanel** | Controls/ | FactionEditorViewModel | Faction relationship matrix |
+| **LaunchTestPanel** | Controls/ | MainWindowViewModel | Game launch, DefaultBic, build status |
+
+All panels auto-load data when a module is opened. Dialog operations (script browser, TLK browser, file pickers) route through the parent window via `TopLevel.GetTopLevel(this)`.
+
+Save in the toolbar coordinates across panels: IFO save + faction save + module pack.
+
+---
+
+## Data Flows
+
+[TOC](#table-of-contents)
+
+### Load Module
 
 ```mermaid
 sequenceDiagram
     participant User
-    participant MEW as ModuleEditorWindow
-    participant MEVM as ModuleEditorViewModel
+    participant MW as MainWindow
+    participant MWVM as MainWindowViewModel
+    participant MEP as ModuleEditorPanel
+    participant FEP as FactionEditorPanel
     participant IR as IfoReader
+    participant FR as FacReader
 
-    User->>MEW: Open Module
-    MEW->>MEW: Check for unpacked directory
+    User->>MW: Open Module
+    MW->>MWVM: OpenModuleCommand
+    MWVM->>MWVM: Check for unpacked directory
     alt Unpacked exists
-        MEW->>IR: IfoReader.Read(directory/module.ifo)
-        MEW->>MEVM: IsReadOnly = false
+        MWVM->>IR: IfoReader.Read(directory/module.ifo)
+        MWVM->>MWVM: IsReadOnly = false
     else Packed only
-        MEW->>MEW: ErfReader.Read(module.mod)
-        MEW->>IR: IfoReader.Read(ifo bytes)
-        MEW->>MEVM: IsReadOnly = true
+        MWVM->>MWVM: ErfReader.Read(module.mod)
+        MWVM->>IR: IfoReader.Read(ifo bytes)
+        MWVM->>MWVM: IsReadOnly = true
     end
-    IR-->>MEVM: IfoFile
-    MEVM->>MEVM: Populate all tabs
+    IR-->>MEP: IfoFile → ModuleEditorPanel
+    MWVM->>FR: FacReader.Read(repute.fac)
+    FR-->>FEP: FacFile → FactionEditorPanel
+    MWVM->>MWVM: IsModuleLoaded = true
+    MW->>MW: Show workspace tabs
 ```
 
-### Data Flow: Save Module
+### Save Module
 
 ```mermaid
 sequenceDiagram
     participant User
+    participant MW as MainWindow
+    participant MWVM as MainWindowViewModel
     participant MEVM as ModuleEditorViewModel
+    participant FEVM as FactionEditorViewModel
     participant IW as IfoWriter
+    participant FW as FacWriter
     participant EW as ErfWriter
 
-    User->>MEVM: Save
+    User->>MW: Save Module (toolbar)
+    MW->>MEVM: SaveIfo()
     MEVM->>MEVM: UpdateIfoFromUI()
     MEVM->>IW: IfoWriter.Write(ifoFile)
-    IW-->>MEVM: byte[] ifoData
-    alt Unpacked
-        MEVM->>MEVM: File.WriteAllBytes(module.ifo)
-    else Packed
-        MEVM->>EW: ErfWriter.Update(mod, ifoData)
-        EW->>EW: Create backup
-        EW-->>MEVM: Updated MOD
-    end
+    IW-->>MEVM: Written to working dir
+    MW->>FEVM: SaveFactions()
+    FEVM->>FW: FacWriter.Write(facFile)
+    FW-->>FEVM: Written to working dir
+    MW->>MWVM: BuildModule()
+    MWVM->>EW: ErfWriter.Write(resources)
+    EW->>EW: Create timestamped backup
+    EW-->>MWVM: module.mod updated
 ```
 
 ### Unpack/Build Flow
@@ -243,35 +406,38 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant User
-    participant MEVM as ModuleEditorViewModel
+    participant MWVM as MainWindowViewModel
     participant ER as ErfReader
     participant EW as ErfWriter
 
-    User->>MEVM: Unpack
-    MEVM->>ER: ErfReader.Read(module.mod)
-    ER-->>MEVM: List<ResourceEntry>
+    User->>MWVM: Unpack
+    MWVM->>ER: ErfReader.Read(module.mod)
+    ER-->>MWVM: List<ResourceEntry>
     loop Each resource
-        MEVM->>MEVM: Write to directory
+        MWVM->>MWVM: Write to directory
     end
-    MEVM->>MEVM: Reload as editable
+    MWVM->>MWVM: Reload as editable
 
-    User->>MEVM: Build
-    MEVM->>MEVM: Glob directory for resources
-    MEVM->>EW: ErfWriter.Write(resources)
+    User->>MWVM: Build
+    MWVM->>MWVM: Glob directory for resources
+    MWVM->>EW: ErfWriter.Write(resources)
     EW->>EW: Create timestamped backup
-    EW-->>MEVM: byte[] modData
-    MEVM->>MEVM: File.WriteAllBytes(module.mod)
+    EW-->>MWVM: byte[] modData
+    MWVM->>MWVM: File.WriteAllBytes(module.mod)
 ```
 
 ---
 
 ## Shared Dependencies
 
+[TOC](#table-of-contents)
+
 ### Radoub.Formats
 
 | Component | Usage |
 |-----------|-------|
 | `IfoReader` / `IfoWriter` | Read/write module.ifo |
+| `FacReader` / `FacWriter` | Read/write repute.fac |
 | `ErfReader` / `ErfWriter` | Read/write MOD files |
 | `RadoubSettings` | Shared game path configuration |
 | `UnifiedLogger` | Session-based logging |
@@ -281,30 +447,58 @@ sequenceDiagram
 
 | Component | Usage |
 |-----------|-------|
-| `ThemeManager` | Theme loading and switching |
+| `ThemeManager` / `BrushManager` | Theme loading, DynamicResource brushes |
 | `SafeModeService` | Visual reset functionality |
 | `ModuleBrowserWindow` | Custom module file browser |
 | `ScriptBrowserWindow` | Script selection for IFO |
+| `TlkBrowserWindow` | TLK string lookup |
 
 ---
 
 ## Theme System
 
-Uses `Radoub.UI.ThemeManager` for consistent theming:
+[TOC](#table-of-contents)
+
+Uses `Radoub.UI.ThemeManager` and `BrushManager` for consistent theming:
 
 - Theme files in `Themes/` folder
 - On startup, copies bundled themes to `~/Radoub/Themes/`
 - Shared themes accessible by all Radoub tools
 - Theme ID format: `org.radoub.theme.{name}`
+- All UI elements use DynamicResource brushes from BrushManager
+
+---
+
+## Testing
+
+[TOC](#table-of-contents)
+
+### Unit Tests
+
+Located in `Trebuchet.Tests/`:
+- CommandLineService parsing
+- SettingsService persistence
+
+### FlaUI Integration Tests
+
+Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
+- Window launch and layout verification
+- Tab switching (Ctrl+1/2/3)
+- Module open/save workflow
+- Sidebar tool card interaction
+- Empty state display
 
 ---
 
 ## Related Documentation
 
-- [Radoub.Formats](Radoub-Formats) - IFO, ERF parsers
+[TOC](#table-of-contents)
+
+- [Trebuchet](Trebuchet) - User documentation
+- [Radoub.Formats](Radoub-Formats) - IFO, ERF, FAC parsers
 - [Radoub.UI](Radoub-UI-Developer) - Shared UI components
 - [Parley-Developer-Architecture](Parley-Developer-Architecture) - Similar tool architecture
 
 ---
 
-*Page freshness: 2026-01-24*
+*Page freshness: 2026-02-14*

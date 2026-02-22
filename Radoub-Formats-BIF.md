@@ -143,4 +143,4 @@ Fixed resources are primarily used for tileset data. Most tools only need variab
 
 ---
 
-*Page freshness: 2025-12-15*
+*Page freshness: 2026-02-21*

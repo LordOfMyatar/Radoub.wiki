@@ -25,6 +25,9 @@ Fence/
 │   ├── Program.cs
 │   ├── Views/
 │   │   ├── MainWindow.axaml(.cs)
+│   │   ├── MainWindow.FileOps.cs (partial - file operations)
+│   │   ├── MainWindow.Scripts.cs (partial - script browser)
+│   │   ├── MainWindow.StoreOperations.cs (partial - store editing)
 │   │   └── SettingsWindow.axaml(.cs)
 │   ├── ViewModels/
 │   │   ├── StoreItemViewModel.cs
@@ -34,7 +37,8 @@ Fence/
 │   │   ├── CommandLineService.cs
 │   │   ├── SettingsService.cs
 │   │   ├── BaseItemTypeService.cs
-│   │   └── ItemResolutionService.cs
+│   │   ├── ItemResolutionService.cs
+│   │   └── FenceScriptBrowserContext.cs
 │   └── Themes/
 │       ├── dark.json
 │       ├── light.json
@@ -43,7 +47,6 @@ Fence/
 │       ├── protanopia.json
 │       └── sea-sick.json
 ├── Fence.Tests/
-│   └── (empty - tests planned for Phase 2)
 └── NonPublic/
 ```
 
@@ -56,6 +59,7 @@ graph TB
     subgraph UI["UI Layer"]
         MW[MainWindow.axaml.cs]
         SW[SettingsWindow.axaml.cs]
+        SBP[StoreBrowserPanel]
     end
 
     subgraph ViewModels["ViewModel Layer"]
@@ -69,6 +73,13 @@ graph TB
         BIS[BaseItemTypeService]
         SS[SettingsService]
         CLS[CommandLineService]
+        FSBC[FenceScriptBrowserContext]
+    end
+
+    subgraph SharedUI["Radoub.UI"]
+        TM[ThemeManager]
+        SBW[ScriptBrowserWindow]
+        FBPB[FileBrowserPanelBase]
     end
 
     subgraph Formats["Radoub.Formats"]
@@ -84,7 +95,10 @@ graph TB
     MW --> IRS
     MW --> BIS
     MW --> SS
+    MW --> SBP
+    SBP --> FBPB
     SW --> SS
+    FSBC --> SBW
     IRS --> GDS
     IRS --> UTIR
     BIS --> GDS
@@ -96,10 +110,11 @@ graph TB
 
 | Service | Purpose |
 |---------|---------|
-| **ItemResolutionService** | Resolves item data from ResRef, calculates prices |
+| **ItemResolutionService** | Resolves item data from ResRef, calculates prices (language-aware) |
 | **BaseItemTypeService** | Loads base item types from baseitems.2da |
 | **SettingsService** | Application settings persistence (singleton) |
 | **CommandLineService** | Command-line argument parsing |
+| **FenceScriptBrowserContext** | IScriptBrowserContext for shared ScriptBrowserWindow |
 
 ### ItemResolutionService
 
@@ -237,14 +252,16 @@ Checkbox item for buy restrictions:
 
 ## UI Layout
 
-MainWindow two-panel layout:
+MainWindow three-panel layout:
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ Menu Bar                                                        │
+│ Status Bar (top)                                                │
 ├─────────────────────────────────────────────────────────────────┤
-│ ┌─────────────────────────────┐ ┌─────────────────────────────┐ │
-│ │ Store Properties            │ │ Item Palette                │ │
+│ Menu Bar                                                        │
+├─────┬───────────────────────────────────────────────────────────┤
+│ Store│ ┌─────────────────────────┐ ┌─────────────────────────┐ │
+│ Brow-│ │ Store Properties        │ │ Item Palette            │ │
 │ │ ┌─────────────────────────┐ │ │ ┌─────────────────────────┐ │ │
 │ │ │ Name: [____________]    │ │ │ │ [Search Box]            │ │ │
 │ │ │ Tag:  [____________]    │ │ │ ├─────────────────────────┤ │ │
@@ -401,15 +418,6 @@ public async Task SaveFileAsync()
 dotnet test Fence/Fence.Tests
 ```
 
-**Status**: Empty - tests planned for Phase 2
-
-**Planned Test Coverage**:
-- CommandLineService argument parsing
-- SettingsService singleton and persistence
-- ItemResolutionService item lookup
-- BaseItemTypeService 2DA loading
-- Price calculation accuracy
-
 ---
 
 ## Development Phases
@@ -428,15 +436,22 @@ dotnet test Fence/Fence.Tests
 - [x] Command-line support
 - [x] Theme system (8 themes)
 
-### Phase 2 (Planned)
+### Phase 2 (Complete)
 
-- [ ] Create new store (File → New)
-- [ ] Add/remove items between palette and store
-- [ ] Search/filter for both grids
-- [ ] Type filter dropdown
-- [ ] Standard/Custom content checkboxes
-- [ ] Double-click transfer
-- [ ] Unit tests
+- [x] Create new store (File → New)
+- [x] Add/remove items between palette and store
+- [x] Search/filter for both grids
+- [x] Type filter dropdown
+- [x] Standard/Custom content checkboxes
+- [x] Double-click transfer
+- [x] Script fields (OnOpenStore, OnStoreClosed) via shared ScriptBrowserWindow
+- [x] Variables panel (local variable editing via VarTableHelper)
+- [x] Comment field (multi-line developer notes)
+- [x] StoreBrowserPanel (collapsible left panel with HAK support, F4 toggle)
+- [x] Status bar moved to top with themed styling
+- [x] TLK language support (View menu language selection)
+- [x] File delete from browser panel
+- [x] Performance optimization (DataGrid refresh, atomic file writes)
 
 ---
 
@@ -471,4 +486,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-01-17*
+*Page freshness: 2026-02-21*
