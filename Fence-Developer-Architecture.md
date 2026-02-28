@@ -418,6 +418,14 @@ public async Task SaveFileAsync()
 dotnet test Fence/Fence.Tests
 ```
 
+| Test Class | Coverage |
+|------------|----------|
+| CommandLineServiceTests | Help flags, file flags, bare paths, case insensitivity |
+| SettingsServiceTests | Singleton, persistence, property validation, recent files |
+| PaletteCacheServiceTests | Palette caching, invalidation |
+| BaseItemTypeServiceWithGameDataTests | Base item type resolution from 2DA |
+| ItemResolutionServiceWithGameDataTests | Item resolution with game data lookups |
+
 ---
 
 ## Development Phases
@@ -486,4 +494,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-02-21*
+*Page freshness: 2026-02-28*

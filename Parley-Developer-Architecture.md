@@ -101,15 +101,19 @@ graph TB
     DCS --> POM
 ```
 
-**Refactoring Summary** (Sprints 1-4, v0.1.145-v0.1.149):
+**Refactoring Summary** (Sprints 1-7, v0.1.145-v0.1.154):
 - MainViewModel reduced from 3,500+ lines to ~1,500 lines across 5 partial files
-- MainWindow split into 8 partial files + 9 controllers
+- MainWindow split into 11 partial files + 9 controllers
 - Dependency injection via `Microsoft.Extensions.DependencyInjection`
 - Singleton patterns replaced with constructor injection
 - Service interfaces defined for testability
 - SettingsService decomposed into 8 sub-services (#1269)
 - ScrapManager decomposed into ScrapSerializationService + ScrapRestoreService (#1271)
-- Controller unit tests added (671 tests across 71 files)
+- NodeOperationsManager split into 3 partials (#1540)
+- FileMenuController split into 3 partials (#1540)
+- ConversationSimulatorViewModel split into 3 partials (#1530)
+- FlowchartManager split into 5 partials (#1530)
+- Controller unit tests added (675 tests across 71 files)
 
 ---
 
@@ -224,7 +228,7 @@ Access pattern: `_services.Audio.Play()`, `_services.Settings.ModulePath`
 | ScriptBrowser | Script browser window management |
 | ParameterBrowser | Parameter browser and declaration caching |
 | Quest | Quest/journal UI |
-| FileMenu | File operations (New, Open, Save, Rename) |
+| FileMenu | File operations (New, Open, Save, Rename) - 3 partials: base + Dialogs + ModuleInfo |
 | EditMenu | Edit operations (Undo, Redo, Cut, Copy, Paste) |
 | SpeakerVisual | Speaker avatar display and validation |
 | DialogBrowser | Dialog browser panel, file selection, module path discovery |
@@ -265,7 +269,7 @@ public class SpeakerVisualController
 
 ### MainWindow Partial Files
 
-MainWindow core is ~421 lines. Logic is split into partial files:
+MainWindow core is ~421 lines. Logic is split into 11 partial files:
 
 | File | Purpose |
 |------|---------|
@@ -274,7 +278,9 @@ MainWindow core is ~421 lines. Logic is split into partial files:
 | `MainWindow.FileHandlers.cs` | File menu operations (new/open/save/rename) |
 | `MainWindow.MenuHandlers.cs` | View/Flowchart/Edit/Scrap/Help/Settings menus |
 | `MainWindow.NodeHandlers.cs` | Node CRUD, selection, drag-drop, clipboard |
-| `MainWindow.Properties.cs` | Property panel, auto-save, quest, resource browsers |
+| `MainWindow.Properties.cs` | Property panel, quest properties |
+| `MainWindow.AutoSave.cs` | Auto-save timer management and property-level auto-save |
+| `MainWindow.ResourceBrowsing.cs` | Resource browser dialog coordination (sound/creature pickers) |
 | `MainWindow.TreeOps.cs` | Tree expand/collapse, refresh, expansion state |
 | `MainWindow.SoundHandlers.cs` | Sound playback handlers |
 | `MainWindow.Theme.cs` | Theme application and switching |
@@ -371,7 +377,9 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 
 | Service | Purpose |
 |---------|---------|
-| **NodeOperationsManager** | Node add/delete/move operations |
+| **NodeOperationsManager** | Node add/delete operations (3 partials) |
+| **NodeOperationsManager.MoveOperations** | Move, reorder, reparent operations |
+| **NodeOperationsManager.TreeHelpers** | FindParentNode, sibling lookup, tree navigation |
 | **TreeNavigationManager** | Tree traversal, expansion state, node finding |
 | **OrphanNodeManager** | Orphan detection and cleanup |
 | **IndexManager** | Pointer index management and validation |
@@ -403,7 +411,7 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | **ParameterValidationService** | Duplicate key validation, theme-aware error colors |
 | **ParameterPersistenceService** | UI-to-model sync, auto-trim, parameter caching |
 | **NodeCreationHelper** | Smart node creation with debouncing |
-| **ResourceBrowserManager** | Sound/Creature browser dialogs |
+| **ResourceBrowserManager** | Sound/Creature browser dialogs, recent items persistence |
 | **KeyboardShortcutManager** | Data-driven keyboard shortcuts |
 | **DebugAndLoggingHandler** | Log export, scrap operations |
 | **WindowPersistenceManager** | Window/panel persistence |
@@ -412,7 +420,9 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 
 | Service | Purpose |
 |---------|---------|
-| **ConversationSimulatorViewModel** | Manages dialog walker state and coverage tracking |
+| **ConversationSimulatorViewModel** | Core conversation state and properties (3 partials) |
+| **ConversationSimulatorViewModel.ConversationFlow** | StartConversation, AdvanceConversation, SelectReply |
+| **ConversationSimulatorViewModel.CoverageAnalysis** | Path tracking, entry/reply coverage calculation |
 | **ConversationManager** | Low-level dialog traversal logic |
 | **CoverageTracker** | Persists visited node tracking per dialog file |
 
@@ -783,12 +793,12 @@ graph LR
 - Double-click node or use toolbar buttons to toggle
 - Child count indicators show hidden children
 
-**FlowchartManager** (v0.1.73+):
-- `Views/Helpers/FlowchartManager.cs` - Centralized flowchart UI management
-- Layout modes: Floating, Side-by-Side, Tabbed
-- PNG/SVG export functionality
-- FlowView ↔ TreeView bidirectional sync
-- Collapse/expand event handling from FlowView
+**FlowchartManager** (v0.1.73+, 5 partials):
+- `FlowchartManager.cs` - Base constructor and state tracking
+- `FlowchartManager.Layout.cs` - Layout mode switching (Floating, Side-by-Side, Tabbed)
+- `FlowchartManager.PanelSync.cs` - Flowchart panel update and dialog change sync
+- `FlowchartManager.Export.cs` - PNG/SVG export functionality
+- `FlowchartManager.NodeSync.cs` - Node click ↔ tree selection sync, keyboard parity
 
 **View Synchronization**:
 - `DialogChangeEventBus` notifies FlowView of TreeView changes
@@ -914,4 +924,4 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 
 ---
 
-*Page freshness: 2026-02-13*
+*Page freshness: 2026-02-28*

@@ -448,7 +448,9 @@ Located in `Manifest.Tests/` (xUnit framework):
 |------------|-------|----------|
 | **SettingsServiceTests** | 18 | Singleton, persistence, property validation, recent files |
 | **TlkServiceTests** | 14 | StrRef resolution, language fallback, cache invalidation |
-| **SpellCheckTests** | 11 | Dictionary loading, word checking, suggestions |
+| **SpellCheckServiceTests** | 11 | Dictionary loading, word checking, suggestions |
+| **EditOpsTests** | - | Edit operations (add/delete category/entry) |
+| **PropertyPanelTests** | - | Property panel population and change handling |
 
 **Running Tests**:
 ```bash
@@ -475,4 +477,4 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-02-21*
+*Page freshness: 2026-02-28*
