@@ -21,8 +21,8 @@ The browser searches multiple locations:
 | Source | Icon | Description |
 |--------|------|-------------|
 | Override | (none) | Loose files in dialog directory |
-| HAK files | 📦 | Module HAK archives |
-| BIF archives | 🎮 | Base game resources |
+| HAK files | ☐ | Module HAK archives |
+| BIF archives | ○ | Base game resources |
 
 ### Source Checkboxes
 
@@ -93,5 +93,7 @@ The mono-only filter (default ON) hides incompatible stereo files.
 - [Settings](Parley-Settings) - Resource path configuration
 
 ---
+
+*Page freshness: 2025-12-20*
 
 [Home](Home) | [Index](Index)

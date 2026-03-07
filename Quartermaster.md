@@ -138,6 +138,8 @@ Features:
 
 ### Character Panel
 
+![Character panel](images/Quartermaster_Character.png)
+
 Basic identity information:
 
 | Field | Description |
@@ -153,6 +155,8 @@ Basic identity information:
 
 ### Classes Panel
 
+![Classes panel](images/Quartermaster_Classes.png)
+
 Class levels and alignment:
 
 | Field | Description |
@@ -163,6 +167,8 @@ Class levels and alignment:
 | **Levelup Package** | AI levelup behavior |
 
 ### Stats Panel
+
+![Stats panel](images/Quartermaster_Stats.png)
 
 Combat statistics (calculated from class/ability):
 
@@ -178,6 +184,8 @@ Combat statistics (calculated from class/ability):
 
 ### Skills Panel
 
+![Skills panel](images/Quartermaster_Skills.png)
+
 Skill ranks with class awareness:
 
 - Shows all skills with current ranks
@@ -187,6 +195,8 @@ Skill ranks with class awareness:
 
 ### Feats Panel
 
+![Feats panel](images/Quartermaster_Feats.png)
+
 Feat selection with prerequisites:
 
 - Available feats shown with [Y]/[N] prerequisite status
@@ -195,6 +205,8 @@ Feat selection with prerequisites:
 - Search by name
 
 ### Spells Panel
+
+![Spells panel](images/Quartermaster_Spells.png)
 
 Spell management per class:
 
@@ -207,6 +219,8 @@ Spell management per class:
 
 ### Appearance Panel
 
+![Appearance panel with 3D preview](images/Quartermaster_Appearance.png)
+
 Visual customization with 3D preview:
 
 - 3D model preview with rotation/zoom
@@ -216,6 +230,8 @@ Visual customization with 3D preview:
 - Portrait selection
 
 ### Inventory Panel
+
+![Inventory panel](images/Quartermaster_Inventory.png)
 
 Equipment and backpack management:
 
@@ -240,6 +256,30 @@ Equipment and backpack management:
 - Unequip to Backpack
 - Remove from slot
 - Copy ResRef
+
+### Advanced Panel
+
+![Advanced panel](images/Quartermaster_Advanced.png)
+
+Blueprint-level properties and behavior settings:
+
+| Section | Fields |
+|---------|--------|
+| **Identity** | Blueprint ResRef, Tag, Comment, Palette Category |
+| **Flags** | Plot, Immortal, No Perm Death, Is PC, Disarmable, Lootable, Interruptable |
+| **Behavior** | Faction, Perception Range, Movement Speed, Decay Time, Body Bag |
+| **Local Variables** | Name/Type/Value table with Add/Remove |
+
+### Scripts Panel
+
+![Scripts panel](images/Quartermaster_Scripts.png)
+
+All 13 creature event scripts:
+- OnSpawnIn, OnHeartbeat, OnPerception, OnConversation
+- OnPhysicalAttacked, OnDamaged, OnDeath, OnDisturbed
+- OnEndCombatRound, OnBlocked, OnRested, OnSpellCastAt, OnUserDefined
+
+Script names are limited to 16 characters (Aurora Engine constraint).
 
 ---
 
@@ -352,4 +392,4 @@ Start with `--safemode` to reset to light theme and system fonts.
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-02-13*
+*Page freshness: 2026-03-05*

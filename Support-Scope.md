@@ -41,3 +41,7 @@ The Aurora file formats (GFF, DLG, JRL, etc.) are the same between 1.69 and EE. 
 - General NWN modding tutorials
 - Issues with other tools (Aurora Toolset, nwnexplorer, etc.)
 - Problems caused by modified/corrupted game files
+
+---
+
+*Page freshness: 2025-12-31*

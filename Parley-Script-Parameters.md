@@ -203,11 +203,14 @@ Dynamic values require the journal cache to be populated:
 
 | File | Purpose |
 |------|---------|
-| `ParameterCacheService.cs` | MRU cache management |
+| `ParameterCacheService.cs` | MRU cache management (DI-injected) |
 | `ScriptParameterParser.cs` | Parse script declarations |
 | `ScriptParameterDeclarations.cs` | Declaration data model |
 | `ParameterBrowserWindow.axaml` | Browser UI |
+| `ParameterBrowserController.cs` | Browser lifecycle and declaration loading |
 | `ScriptParameterUIManager.cs` | UI synchronization |
+| `ParameterValidationService.cs` | Parameter validation logic |
+| `ParameterPersistenceService.cs` | Cache persistence |
 
 ### Cache File Format
 
@@ -242,4 +245,4 @@ Dynamic values require the journal cache to be populated:
 
 ---
 
-*Page freshness: 2026-01-24*
+*Page freshness: 2026-02-25*

@@ -9,6 +9,24 @@ A journal editor for Neverwinter Nights `.jrl` files.
 
 ---
 
+## Table of Contents
+
+- [Overview](#overview)
+- [Getting Started](#getting-started)
+- [Command-Line Arguments](#command-line-arguments)
+- [User Interface](#user-interface)
+- [Working with Journals](#working-with-journals)
+- [TLK Integration](#tlk-integration)
+- [Tokens](#tokens)
+- [Spell Check](#spell-check)
+- [Themes](#themes)
+- [Keyboard Shortcuts](#keyboard-shortcuts)
+- [File Locations](#file-locations)
+- [Technical Notes](#technical-notes)
+- [Troubleshooting](#troubleshooting)
+
+---
+
 ## Overview
 
 Manifest edits module journal files (`module.jrl`), which contain quest categories and entries that appear in the player's journal in-game.
@@ -111,6 +129,8 @@ Shows:
 
 Categories are quest groupings shown in the player's journal.
 
+![Category properties](images/Manifest_CategoryProperties.png)
+
 **Category Properties** (in panel order):
 
 | Field | Description |
@@ -129,6 +149,8 @@ Categories are quest groupings shown in the player's journal.
 ### Entries
 
 Entries are individual journal updates within a category.
+
+![Entry properties](images/Manifest_EntryProperties.png)
 
 **Entry Properties** (in panel order):
 
@@ -178,9 +200,65 @@ When a category name or entry text has a StrRef:
 - Use the language dropdown to view different translations
 - Click **View All...** to see all available languages
 
+![Entry text in French](images/Manifest_Entry_French.png)
+
+---
+
+## Tokens
+
+NWN journal text supports token placeholders that are replaced with dynamic values in-game. Click the **Token...** button next to any text field to open the Select Token dialog.
+
+### Standard Tokens
+
+![Standard token tab](images/Manifest_Token_Standard.png)
+
+Standard tokens insert player-specific text:
+
+| Token | In-Game Result |
+|-------|----------------|
+| `<FirstName>` | Player's first name |
+| `<LastName>` | Player's last name |
+| `<FullName>` | First + last name |
+| `<PlayerName>` | Account name |
+| `<Boy/Girl>` | Gender-specific text |
+| `<Brother/Sister>` | Gender-specific text |
+| `<He/She>` | Gender-specific pronoun |
+
+### Highlight Tokens
+
+![Highlight token tab](images/Manifest_Token_Highlight.png)
+
+Highlight tokens add visual formatting in the journal:
+
+| Type | Purpose | Example |
+|------|---------|---------|
+| **Action** | Character actions (green italic) | `<StartAction>[Chef waves]</Start>` |
+| **Highlight** | Important text emphasis | Draws attention to key information |
+| **Skill Check** | Skill-gated text | Shows text based on skill result |
+
+### Custom Color Tokens
+
+![Custom color token tab](images/Manifest_Token_CustomColors.png)
+
+Custom color tokens wrap text in color tags. Colors are defined in `~/Radoub/token-colors.json` and require matching `SetCustomToken()` calls in module scripts.
+
+Example: `<CUSTOM1003>Your text here<CUSTOM1000>` renders as colored text.
+
+### Token Preview
+
+Entry text with tokens can be previewed using the **Token Preview** expander below the text field:
+
+![Token Preview showing custom color](images/Manifest_TokenPreview_CustomColor.png)
+
+![Token Preview showing FirstName token](images/Manifest_TokenPreview_FirstName.png)
+
+The preview renders token placeholders with visual styling so you can verify formatting before testing in-game.
+
 ---
 
 ## Spell Check
+
+![Spell check context menu](images/Manifest_SpellCheck.png)
 
 Manifest includes spell checking for journal text fields.
 
@@ -288,5 +366,7 @@ JRL File
 - Some strings may only have English text
 
 ---
+
+*Page freshness: 2026-03-05*
 
 [Home](Home) | [Index](Index)

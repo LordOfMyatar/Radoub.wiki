@@ -78,4 +78,6 @@ Custom speaker colors (per-tag) adapt to theme brightness.
 
 ---
 
+*Page freshness: 2026-01-24*
+
 [Home](Home) | [Index](Index)

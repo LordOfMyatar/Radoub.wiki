@@ -217,4 +217,6 @@ Original BioWare Aurora Engine file format specifications.
 
 ---
 
+*Page freshness: 2026-02-13*
+
 [Home](Home)

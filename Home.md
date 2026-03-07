@@ -124,3 +124,7 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 ## About
 
 This toolset is developed through AI-human collaboration. See [About/](https://github.com/LordOfMyatar/Radoub/tree/main/About) for development history.
+
+---
+
+*Page freshness: 2026-01-24*

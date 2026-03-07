@@ -7,6 +7,8 @@ Common issues and solutions.
 ## Known Issues & Bugs
 
 For the current list of known issues and bugs, see:
+- [Open known issues](https://github.com/LordOfMyatar/Radoub/issues?q=is%3Aissue+label%3A%22Known+Issue%22+is%3Aopen)
+- [All known issues (open and closed)](https://github.com/LordOfMyatar/Radoub/issues?q=is%3Aissue+label%3A%22Known+Issue%22)
 - [Open bugs](https://github.com/LordOfMyatar/Radoub/issues?q=is%3Aissue+is%3Aopen+label%3Abug)
 - [All open issues](https://github.com/LordOfMyatar/Radoub/issues?q=is%3Aissue+is%3Aopen)
 
@@ -181,5 +183,7 @@ See [How to Capture Logs](How-to-Capture-Logs) for log file locations and how to
 - [GitHub Discussions](https://github.com/LordOfMyatar/Radoub/discussions) - Questions
 
 ---
+
+*Page freshness: 2026-01-24*
 
 [Home](Home) | [Index](Index)

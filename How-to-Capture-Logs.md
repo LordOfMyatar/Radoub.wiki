@@ -27,3 +27,7 @@ On Windows, `~` means `C:\Users\YourUsername\`.
 ## Privacy Note
 
 Logs are designed to strip sensitive information (like full file paths). If you see something that shouldn't be in the logs, please let us know.
+
+---
+
+*Page freshness: 2025-12-22*

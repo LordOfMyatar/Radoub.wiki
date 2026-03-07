@@ -108,4 +108,6 @@ Select **ROOT** node for conversation-wide properties:
 
 ---
 
+*Page freshness: 2025-12-23*
+
 [Home](Home) | [Index](Index)

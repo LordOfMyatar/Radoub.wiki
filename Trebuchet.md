@@ -11,7 +11,6 @@ The central hub for the Radoub toolset - launch tools, manage modules, edit fact
 - [Overview](#overview)
 - [Getting Started](#getting-started)
 - [Command-Line Arguments](#command-line-arguments)
-- [Window Layout](#window-layout)
 - [Tool Launcher (Sidebar)](#tool-launcher-sidebar)
 - [Workspace Tabs](#workspace-tabs)
   - [Module Tab](#module-tab)
@@ -77,73 +76,24 @@ Trebuchet [options]
 
 ---
 
-## Window Layout
-
-[TOC](#table-of-contents)
-
-Trebuchet uses a sidebar + workspace layout:
-
-```
-┌──────────────────────────────────────────────────────────┐
-│ Title Bar: "Trebuchet - ModuleName [Tab]"                │
-├──────────────────────────────────────────────────────────┤
-│ Toolbar: Module name | Open | Save Module | Test Module  │
-│          [Build Warning ⚠] | Settings | About            │
-├──────────┬───────────────────────────────────────────────┤
-│ SIDEBAR  │ Workspace Tabs                                │
-│          │ ┌────────┬──────────┬──────────────┐          │
-│ Tools    │ │ Module │ Factions │ Build & Test │          │
-│ ──────── │ ├────────┴──────────┴──────────────┤          │
-│ Parley   │ │                                  │          │
-│ Manifest │ │  Active tab content              │          │
-│ QMaster  │ │                                  │          │
-│ Fence    │ │                                  │          │
-│          │ │                                  │          │
-│ Recent   │ │                                  │          │
-│ Modules  │ │                                  │          │
-│ ──────── │ │                                  │          │
-│ mod1     │ │                                  │          │
-│ mod2     │ │                                  │          │
-├──────────┴─┴──────────────────────────────────┴──────────┤
-│ Status Bar: Game | TLK | Build Progress | Version        │
-└──────────────────────────────────────────────────────────┘
-```
-
-When no module is loaded, the workspace shows a welcome screen with an "Open Module..." button.
-
-The window title updates dynamically to show the loaded module name and current tab.
-
----
-
 ## Tool Launcher (Sidebar)
 
 [TOC](#table-of-contents)
 
-The left sidebar displays compact cards for each Radoub tool:
+The left sidebar lists each Radoub tool with its name, description, and maturity badge (color-coded: blue=Beta, orange=Alpha). A green dot indicates the tool is available on your system.
 
 | Tool | Purpose | Status |
 |------|---------|--------|
-| **Parley** | Dialog editor (.dlg files) | Beta |
-| **Manifest** | Journal editor (.jrl files) | Beta |
-| **Quartermaster** | Creature/inventory editor (.utc/.bic files) | Alpha |
-| **Fence** | Merchant/store editor (.utm files) | Alpha |
+| **Parley** | Dialog Editor | Beta |
+| **Manifest** | Journal Editor | Beta |
+| **Quartermaster** | Creature Editor | Alpha |
+| **Fence** | Merchant Editor | Alpha |
 
-Each tool card displays a maturity badge (color-coded: green=Stable, blue=Beta, yellow=Alpha, gray=In Development).
-
-### Launching Tools
-
-Click a tool card to launch that application.
-
-### Recent Files
-
-Each tool card has a dropdown menu showing recently opened files:
-- Click a file to launch the tool with that file open
-- "Launch App Only" opens the tool without a file
-- Files are validated before display (missing files are hidden)
+Click a tool name to launch it.
 
 ### Recent Modules
 
-Below the tool cards, the sidebar lists recently opened modules for quick access.
+Below the tool list, the **Recent Modules** section shows previously opened modules for quick access. Click a module name to reopen it, or click **Clear** to reset the list.
 
 ---
 
@@ -158,6 +108,9 @@ When a module is loaded, the workspace area displays three tabs. Switch tabs by 
 The default tab. Edits the module's IFO file with sub-tabs for each section:
 
 #### Metadata Tab
+
+![Module Metadata tab](images/Trebuchet_Module_Metadata.png)
+
 | Field | Description |
 |-------|-------------|
 | **Module Name** | Display name shown in game |
@@ -165,7 +118,14 @@ The default tab. Edits the module's IFO file with sub-tabs for each section:
 | **Tag** | Module tag for scripting |
 | **Custom TLK** | Custom talk table file name |
 
+Modules using custom content packs will show a Custom TLK filename (e.g., `cep3.1.2`):
+
+![Metadata with Custom TLK](images/Trebuchet_Module_Metadata_CustomTLK.png)
+
 #### Version Tab
+
+![Module Version tab](images/Trebuchet_Module_Version.png)
+
 | Field | Description |
 |-------|-------------|
 | **Min Game Version** | Minimum NWN version required |
@@ -174,11 +134,17 @@ The default tab. Edits the module's IFO file with sub-tabs for each section:
 | **Start Movie** | Movie to play on module start |
 
 #### HAK Files Tab
+
+![HAK Files tab with CEP3 haks](images/Trebuchet_Module_HAKFiles_Populated.png)
+
 - Ordered list of HAK files used by the module
 - Add, remove, and reorder HAK entries
 - HAK files load in listed order (later files override earlier)
 
 #### Time Tab
+
+![Module Time tab](images/Trebuchet_Module_Time.png)
+
 | Field | Description |
 |-------|-------------|
 | **Dawn Hour** | Hour when dawn begins |
@@ -187,12 +153,18 @@ The default tab. Edits the module's IFO file with sub-tabs for each section:
 | **Start Date/Time** | Initial calendar date and time |
 
 #### Entry Point Tab
+
+![Module Entry Point tab](images/Trebuchet_Module_EntryPoint.png)
+
 | Field | Description |
 |-------|-------------|
 | **Starting Area** | Area where players spawn (set valid areas in Aurora Toolset) |
 | **X/Y/Z Coordinates** | Exact spawn position |
 
 #### Scripts Tab
+
+![Module Scripts tab](images/Trebuchet_Module_Scripts.png)
+
 All 16 module event scripts:
 - OnAcquireItem, OnActivateItem, OnClientEnter, OnClientLeave
 - OnCutsceneAbort, OnHeartbeat, OnModuleLoad, OnModuleStart
@@ -200,15 +172,23 @@ All 16 module event scripts:
 - OnPlayerLevelUp, OnPlayerRespawn, OnPlayerRest, OnUnaquireItem, OnUserDefined
 
 #### NWN:EE Scripts Tab (1.80+)
+
+![NWN:EE Scripts tab](images/Trebuchet_Module_NWNEEScripts.png)
+
 Extended event scripts for Enhanced Edition:
 - OnPlayerTarget, OnPlayerGuiEvent, OnPlayerTileAction, OnNuiEvent
 
 #### Variables Tab
+
+![Variables tab with data](images/Trebuchet_Module_Variables_WithData.png)
+
 - View and edit module-level local variables
 - Add new variables (int, float, string, location)
 - Edit or delete existing variables
 
 ### Factions Tab
+
+![Factions tab with reputation matrix](images/Trebuchet_Factions_Matrix.png)
 
 Visual matrix editor for managing faction relationships in the module's `repute.fac` file. Loads automatically when a module is opened.
 
@@ -250,6 +230,8 @@ The matrix displays reputation values (0-100) for each faction pair:
 
 ### Build and Test Tab
 
+![Build and Test tab](images/Trebuchet_BuildAndTest.png)
+
 Controls for building modules and launching NWN:EE for testing.
 
 #### Game Launch
@@ -263,6 +245,16 @@ Controls for building modules and launching NWN:EE for testing.
 #### Default BIC
 
 Set a default character file (`.bic`) for testing. When configured, Test Module and Load Module use this character instead of prompting for character selection or useing the alphabetically first bic file found.
+
+#### Build Options
+
+| Option | Description |
+|--------|-------------|
+| **Compile scripts before saving** | Enable/disable script compilation during build |
+| **Compile all scripts** | Recompile every script in the module |
+| **Only compile changed scripts** | Only recompile scripts where `.nss` is newer than `.ncs` |
+| **Script Compiler** | Path to `nwn_script_comp` (leave blank to use bundled) |
+| **Code Editor** | Path to external code editor (VS Code, Notepad++, etc.) for opening script files |
 
 #### Build Status
 
@@ -299,7 +291,7 @@ When an unpacked working directory exists, click **Save Module** in the toolbar 
 - Automatically creates timestamped backup of existing `.mod`
 - Shows progress in status bar
 
-### Module Dirty Flag
+### Unsaved Changes
 
 Trebuchet detects when your working directory has changes newer than the packed `.mod` file:
 
@@ -415,4 +407,4 @@ The editor is read-only for packed modules. Click **Unpack** to extract and enab
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-02-14*
+*Page freshness: 2026-03-05*

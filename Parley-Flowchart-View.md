@@ -57,8 +57,8 @@ Manage visual complexity by collapsing subtrees:
 | Control | Action |
 |---------|--------|
 | **Double-click node** | Toggle collapse/expand for that subtree |
-| **📁 Collapse All** button | Collapse all nodes with children |
-| **📂 Expand All** button | Expand all collapsed nodes |
+| **▶ Collapse All** button | Collapse all nodes with children |
+| **▼ Expand All** button | Expand all collapsed nodes |
 
 Collapsed nodes show a child count indicator:
 - **▶ 5** = 5 hidden children (collapsed)
@@ -117,7 +117,8 @@ The flowchart shows a ROOT node at the top displaying the dialog filename. All s
 
 ### Colors
 
-Nodes have theme-aware backgrounds for text readability, with thick colored borders showing speaker identity:
+Nodes have theme-aware backgrounds for text readability, with thick colored borders showing speaker identity. All colors use semantic theme resources (DynamicResource) for proper light/dark mode support.
+
 - **ROOT**: Neutral gray (structural node)
 - **PC (Reply)**: Blue border
 - **Owner**: Orange border
@@ -163,8 +164,8 @@ Exports as SVG vector format. Uses hierarchical tree layout with subtree width b
 | **-** | Zoom out |
 | **Reset** | Reset to 100% zoom |
 | **Fit** | Fit to window |
-| **📁 Collapse All** | Collapse all subtrees |
-| **📂 Expand All** | Expand all subtrees |
+| **▶ Collapse All** | Collapse all subtrees |
+| **▼ Expand All** | Expand all subtrees |
 
 ---
 
@@ -202,6 +203,6 @@ Selection sync should work automatically. If a node seems not selected, try clic
 
 ---
 
-*Page freshness: 2026-01-24*
+*Page freshness: 2026-02-25*
 
 [Home](Home) | [Index](Index)
