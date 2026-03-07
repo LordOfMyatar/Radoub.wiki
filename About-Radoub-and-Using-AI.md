@@ -14,7 +14,7 @@ EDITING RULES:
 
 - [The Story](#the-story)
 - [The Saga Continues (12-12-2025)](#the-saga-continues-12-12-2025)
-
+- [The Wizard Returns (02-21-2026)](#the-wizard-returns-02-21-2026)
 ---
 
 ## The Story
@@ -98,6 +98,17 @@ As someone who works in the tech industry and is mindful of security I am extrem
 Today we hit a pretty cool milestone in that Parley can support 100 nodes deep and handle deletions when child links were present. Early on we had some problems getting past 20 nodes down. I still need to add more stress tests. Which makes me laugh a bit. More tests? We're already at 461. As I said earlier, I'm not a developer so I don't know what the norm is here. Claude assures me it's just fine.
 
 
+## The Wizard Returns (02-21-2026)
+
+It has been quite a wild ride getting this built. At this time Parley and Manifest need touch-ups and Fence and Trebuchet has been added to releases. This is quite exciting as Fence, the store editor, takes solves one of my most infuriating issues module building. That is, after Parley. Trebuchet was created to solve a bit of the sprawl problem. When I first dreamt of Radoub it was going to be a bunch of individual tools that were self contained. That didn't work out. What I was building was far too complex for that. I created Trebuchet to prevent people from having to dig for exes in the middle of what feels like a thousand dll files.
+
+Claude is still pretty terrible at following certain instructions. Any instructions regarding themes get done poorly. I now have in my pre-merge checklist to check for hard coded values. Once found, it's pretty easy to get corrected.
+
+I've gotten a pretty good workflow with Claude at this point though at times I feel more like I am doing a tone of maintenance and less work on new features and products. Quartermaster feels like it is taking a lifetime. I've only been Clauding it for a couple of months -- which is five Claude years.
+
+A lot of that maintenance is for supportability and for Claude to effectively read the code.  I've noticed that Claude still does much better when it's dealing with smaller files though he is epic at making large ones.
+
+This isn't too bad really. Before work I can give Claude the task list of refactoring or checking for dead code while I work on balancing my checkbook. Remember those old things? So quaint.
 
 <!-- END HUMAN-ONLY SECTION -->
 
