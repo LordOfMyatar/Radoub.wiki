@@ -1,5 +1,7 @@
 ### [Home](Home)
 
+- [About Radoub and Using AI](About-Radoub-and-Using-AI)
+
 ---
 
 ### Parley

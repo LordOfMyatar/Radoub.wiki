@@ -6,6 +6,7 @@ Alphabetical listing of all wiki pages.
 
 ## A-C
 
+- [About Radoub and Using AI](About-Radoub-and-Using-AI) - The story of building Radoub with AI
 - [Area File Format (Bioware)](Bioware-Legacy-AreaFile_Format) - Legacy .are/.git/.gic spec
 - [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker visual customization
 - [Common GFF Structs (Bioware)](Bioware-Legacy-CommonGFFStructs) - Legacy shared structs
