@@ -9,7 +9,7 @@ Technical documentation for Fence (Merchant/Store Editor) development.
 Fence is a merchant/store editor for Neverwinter Nights. It edits UTM (Store Blueprint) files.
 
 **Status**: Alpha (active development)
-**Current Version**: 0.1.0
+**Current Version**: 0.1.19-alpha
 **Dependencies**: Radoub.Formats, Radoub.UI
 
 ---
@@ -24,10 +24,15 @@ Fence/
 │   ├── App.axaml(.cs)
 │   ├── Program.cs
 │   ├── Views/
-│   │   ├── MainWindow.axaml(.cs)
+│   │   ├── MainWindow.axaml(.cs) (core + store property change tracking)
 │   │   ├── MainWindow.FileOps.cs (partial - file operations)
+│   │   ├── MainWindow.ItemDetails.cs (partial - item detail panel)
+│   │   ├── MainWindow.ItemPalette.cs (partial - item palette)
+│   │   ├── MainWindow.LanguageMenu.cs (partial - TLK language selection)
 │   │   ├── MainWindow.Scripts.cs (partial - script browser)
+│   │   ├── MainWindow.StoreBrowser.cs (partial - store browser panel)
 │   │   ├── MainWindow.StoreOperations.cs (partial - store editing)
+│   │   ├── MainWindow.Variables.cs (partial - variable editing)
 │   │   └── SettingsWindow.axaml(.cs)
 │   ├── ViewModels/
 │   │   ├── StoreItemViewModel.cs
@@ -304,6 +309,7 @@ sequenceDiagram
     MW->>UR: UtmReader.Read(filePath)
     UR-->>MW: UtmFile
     MW->>MW: _currentStore = utmFile
+    MW->>MW: IsLoading = true
     MW->>MW: PopulateStoreProperties()
     loop For each inventory item
         MW->>IRS: ResolveItem(resRef)
@@ -311,6 +317,7 @@ sequenceDiagram
         MW->>MW: Create StoreItemViewModel
     end
     MW->>MW: Update DataGrid
+    MW->>MW: IsLoading = false
     MW->>MW: UpdateRecentFiles(path)
 ```
 
@@ -372,6 +379,24 @@ sequenceDiagram
 | Sea Sick | sea-sick.json | Easter egg |
 
 **SafeMode**: Resets to light theme + system fonts for troubleshooting.
+
+---
+
+## Document State and Dirty Tracking
+
+Fence uses a `DocumentState` service to track unsaved changes. Store property fields (TextBoxes, CheckBoxes, ComboBox) are wired to `MarkDirty()` via `WireUpStorePropertyTracking()` in MainWindow initialization.
+
+**IsLoading guard**: During `PopulateStoreProperties()` and `ClearStoreProperties()`, `_documentState.IsLoading` is set to `true` to suppress false dirty flags from programmatic field population.
+
+**Tracked controls**:
+
+| Type | Controls |
+|------|----------|
+| TextBox | StoreName, StoreTag, SellMarkup, BuyMarkdown, IdentifyPrice, OnOpenStore, OnStoreClosed, MaxBuyPrice, StoreGold, BlackMarketMarkdown, Comment |
+| CheckBox | BlackMarket, MaxBuyPrice, LimitedGold |
+| ComboBox | StoreCategory |
+
+Flow: `UI Change → MarkDirty() → Title bar asterisk + save prompt on close`
 
 ---
 
@@ -494,4 +519,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-02-28*
+*Page freshness: 2026-03-15*
