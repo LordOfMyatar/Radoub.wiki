@@ -30,7 +30,7 @@ Trebuchet is the central hub for the Radoub toolset. It provides tool launching,
 | | |
 |---|---|
 | **Status** | Alpha (active development) |
-| **Current Version** | 1.17.0-alpha |
+| **Current Version** | 1.23.0-alpha |
 | **Namespace** | `RadoubLauncher` |
 | **Dependencies** | Radoub.Formats, Radoub.UI |
 
@@ -56,8 +56,10 @@ Trebuchet/
 │   │   ├── SidebarToolItemControl.axaml(.cs) # Tool card in sidebar
 │   │   └── ToolCardControl.axaml(.cs)        # (legacy, retained for reference)
 │   ├── Services/
+│   │   ├── AreaScanService.cs              # Static: faction reference scanning in .git/.utc
 │   │   ├── CommandLineService.cs
 │   │   ├── GameLauncherService.cs
+│   │   ├── ModuleFileLockService.cs        # Static: .mod file lock detection
 │   │   ├── ScriptCompilerService.cs
 │   │   ├── SettingsService.cs
 │   │   ├── ToolLauncherService.cs
@@ -86,12 +88,13 @@ Trebuchet/
 │   │   ├── SettingsWindow.axaml(.cs)
 │   │   ├── ThemeEditorWindow.axaml(.cs)
 │   │   ├── AddFactionDialog.axaml(.cs)
+│   │   ├── AlertDialog.axaml(.cs)            # Simple modal notification dialog
 │   │   └── ConfirmDialog.axaml(.cs)
 │   ├── Themes/
 │   │   ├── light.json
 │   │   └── dark.json
 │   └── Assets/
-├── Trebuchet.Tests/                    # Unit tests (CommandLineService, SettingsService)
+├── Trebuchet.Tests/                    # Unit tests
 └── (Radoub.IntegrationTests/Trebuchet/) # FlaUI UI tests (13 tests, in root project)
 ```
 
@@ -127,6 +130,8 @@ graph TB
         SS[SettingsService]
         CLS[CommandLineService]
         US[UpdateService]
+        ASS[AreaScanService]
+        MFLS[ModuleFileLockService]
     end
 
     subgraph Formats["Radoub.Formats"]
@@ -158,8 +163,10 @@ graph TB
     MEVM --> EW
     FEVM --> FR
     FEVM --> FW
+    FEVM --> ASS
     SWVM --> SS
     TLS --> RS
+    MWVM --> MFLS
 ```
 
 ---
@@ -216,6 +223,8 @@ Key behaviors:
 | **SettingsService** | Application settings persistence |
 | **CommandLineService** | Command-line argument parsing |
 | **UpdateService** | Checks for new Trebuchet versions |
+| **AreaScanService** | Scans .git/.utc files for faction references; reindexes on faction deletion |
+| **ModuleFileLockService** | Detects if .mod file is locked by another process |
 
 ### ToolLauncherService
 
@@ -266,6 +275,29 @@ Tracked settings:
 - Recent modules list
 - Sidebar width
 
+### AreaScanService
+
+Static service that scans module areas (.git files) and creature blueprints (.utc) for faction references. Used during faction deletion to reindex remaining references.
+
+Key methods:
+- `FindGitFiles(workingDirectory)` — Locates all .git files in module
+- `ScanFactionReferences(workingDirectory)` — Returns `List<AreaFactionRefs>` with creature/encounter faction IDs
+- `HasFactionReferences(workingDirectory, factionIndex)` — Boolean check if faction is used
+- `ReindexFactions(workingDirectory, deletedIndex, parentFactionId)` — Reassigns creatures on deleted faction to parent, decrements higher IDs. Returns `ReindexResult` with statistics
+
+**GFF field type safety**: Preserves WORD (ushort) vs DWORD (uint) field types during reindex to prevent silent write failures.
+
+### ModuleFileLockService
+
+Static service detecting Windows file sharing violations on .mod files:
+
+```csharp
+if (ModuleFileLockService.IsFileLocked(modPath))
+    // Show AlertDialog warning about Aurora Toolset lock
+```
+
+Detects HResult `0x80070020` (sharing violation) and `0x80070021` (lock violation).
+
 ---
 
 ## ViewModels
@@ -312,13 +344,16 @@ Split by IFO editing concern:
 
 ### FactionEditorViewModel
 
-Manages `repute.fac` editing:
+Manages `repute.fac` editing with area-aware faction deletion:
 
 | Property | Type | Purpose |
 |----------|------|---------|
 | `Factions` | `ObservableCollection<FactionInfo>` | Faction list |
 | `ReputationMatrix` | `int[,]` | Faction-to-faction reputation grid |
 | `SelectedFaction` | `FactionInfo` | Currently selected faction |
+| `StatusText` | `string` | Reindex summary after faction removal |
+
+`RemoveFaction()` calls `AreaScanService.ReindexFactions()` to reassign creatures/encounters referencing the deleted faction and decrement higher faction IDs across .git and .utc files.
 
 ---
 
@@ -439,6 +474,7 @@ sequenceDiagram
 | `IfoReader` / `IfoWriter` | Read/write module.ifo |
 | `FacReader` / `FacWriter` | Read/write repute.fac |
 | `ErfReader` / `ErfWriter` | Read/write MOD files |
+| `GffReader` / `GffWriter` | Read/write .git/.utc for faction reindexing |
 | `RadoubSettings` | Shared game path configuration |
 | `UnifiedLogger` | Session-based logging |
 | `VarTableHelper` | Module variable handling |
@@ -476,8 +512,14 @@ Uses `Radoub.UI.ThemeManager` and `BrushManager` for consistent theming:
 ### Unit Tests
 
 Located in `Trebuchet.Tests/`:
-- CommandLineService parsing
-- SettingsService persistence
+
+| Test Class | Coverage |
+|------------|----------|
+| CommandLineServiceTests | CLI parsing |
+| SettingsServiceTests | Settings persistence |
+| AreaScanServiceTests | File discovery, faction scanning, reindex operations, type preservation (~37 tests) |
+| ModuleFileLockServiceTests | Lock detection, sharing violations, edge cases (~7 tests) |
+| FactionEditorReindexTests | ViewModel integration: RemoveFaction triggers reindex (~10 tests) |
 
 ### FlaUI Integration Tests
 
@@ -501,4 +543,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-02-14*
+*Page freshness: 2026-03-15*

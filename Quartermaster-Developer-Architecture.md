@@ -29,7 +29,7 @@ Technical documentation for Quartermaster (Creature Editor) development.
 Quartermaster is a creature and inventory editor for Neverwinter Nights. It edits UTC (creature blueprint) and BIC (player character) files.
 
 **Status**: Alpha (active development)
-**Current Version**: v0.2.18-alpha
+**Current Version**: v0.2.46-alpha
 **Dependencies**: Radoub.Formats, Radoub.UI, Radoub.TestUtilities
 
 ---
@@ -62,17 +62,20 @@ Quartermaster/
 │   │   ├── Dialogs/
 │   │   │   ├── SettingsWindow.axaml(.cs)  # Settings (2 partials)
 │   │   │   ├── SettingsWindow.Paths.cs
-│   │   │   ├── NewCharacterWizardWindow.axaml(.cs) # Wizard (9 partials)
+│   │   │   ├── NewCharacterWizardWindow.axaml(.cs) # Wizard (10 partials)
 │   │   │   ├── NewCharacterWizardWindow.Race.cs
+│   │   │   ├── NewCharacterWizardWindow.Identity.cs    # Name/portrait/voice/filename
 │   │   │   ├── NewCharacterWizardWindow.Appearance.cs
 │   │   │   ├── NewCharacterWizardWindow.ClassSelection.cs
 │   │   │   ├── NewCharacterWizardWindow.Abilities.cs
 │   │   │   ├── NewCharacterWizardWindow.Skills.cs
 │   │   │   ├── NewCharacterWizardWindow.Feats.cs
+│   │   │   ├── NewCharacterWizardWindow.Spells.cs
 │   │   │   ├── NewCharacterWizardWindow.EquipmentAndSummary.cs
 │   │   │   ├── NewCharacterWizardWindow.BuildCreature.cs
-│   │   │   ├── LevelUpWizardWindow.axaml(.cs)     # Wizard (6 partials)
+│   │   │   ├── LevelUpWizardWindow.axaml(.cs)     # Wizard (7 partials)
 │   │   │   ├── LevelUpWizardWindow.ClassSelection.cs
+│   │   │   ├── LevelUpWizardWindow.AbilityScore.cs    # Ability increase at 4/8/12/etc.
 │   │   │   ├── LevelUpWizardWindow.FeatSelection.cs
 │   │   │   ├── LevelUpWizardWindow.SkillAllocation.cs
 │   │   │   ├── LevelUpWizardWindow.SpellSelection.cs
@@ -81,8 +84,8 @@ Quartermaster/
 │   │   │   ├── ClassPickerWindow.axaml(.cs)
 │   │   │   ├── ColorPickerWindow.axaml(.cs)
 │   │   │   ├── FactionPickerWindow.axaml(.cs)
-│   │   │   ├── PackagePickerWindow.axaml(.cs)
-│   │   │   └── SpellPickerWindow.axaml(.cs)
+│   │   │   ├── PackagePickerWindow.axaml(.cs)      # With search/filter
+│   │   │   └── SpellPickerWindow.axaml(.cs)        # UserType filtering
 │   │   └── Panels/
 │   │       ├── BasePanelControl.cs         # Abstract base class
 │   │       ├── ComboBoxHelper.cs           # Generic tag selection
@@ -92,16 +95,16 @@ Quartermaster/
 │   │       ├── StatsPanel.Saves.cs
 │   │       ├── ClassesPanel.axaml(.cs)     # Class levels, alignment
 │   │       ├── SkillsPanel.axaml(.cs)      # Skill ranks with progress bars
-│   │       ├── FeatsPanel.axaml(.cs)       # Feat selection (5 partials)
+│   │       ├── FeatsPanel.axaml(.cs)       # Feat selection (4 partials)
 │   │       ├── FeatsPanel.Display.cs
 │   │       ├── FeatsPanel.Search.cs
 │   │       ├── FeatsPanel.Selection.cs
-│   │       ├── FeatsPanel.SpecialAbilities.cs
 │   │       ├── SpellsPanel.axaml(.cs)      # Known/memorized spells (4 partials)
 │   │       ├── SpellsPanel.DataLoading.cs
 │   │       ├── SpellsPanel.EventHandlers.cs
 │   │       ├── SpellsPanel.SummaryBuilders.cs
 │   │       ├── InventoryPanel.axaml(.cs)   # Equipment/backpack/palette
+│   │       ├── SpecialAbilitiesPanel.axaml(.cs) # Spell-like abilities (extracted from FeatsPanel)
 │   │       ├── ScriptsPanel.axaml(.cs)     # Event scripts
 │   │       ├── AdvancedPanel.axaml(.cs)    # Flags, behavior, variables
 │   │       ├── AppearancePanel.axaml(.cs)  # 3D preview + colors (3 partials)
@@ -121,38 +124,62 @@ Quartermaster/
 │   │   └── VariableViewModel.cs
 │   └── Services/
 │       ├── AbilityPointBuyService.cs       # D&D 3.5e point-buy allocation
-│       ├── AppearanceService.cs            # Appearance/portrait/soundset data
+│       ├── AppearanceFilterHelper.cs       # Static: appearance list filtering logic
+│       ├── AppearanceService.cs            # Appearance/portrait/soundset data + source resolution
 │       ├── CharacterCreationService.cs     # NCW build logic (UI-independent)
 │       ├── CharacterSheetService.cs        # Text/Markdown export
-│       ├── ClassService.cs                 # NWN class data
+│       ├── ClassService.cs                 # NWN class data + alignment validation
 │       ├── CommandLineService.cs           # CLI argument parsing
 │       ├── CreatureDisplayService.cs       # Core lookups (partial)
-│       ├── CreatureDisplayService.Combat.cs # Combat stats (partial)
+│       ├── CreatureDisplayService.Combat.cs # Combat stats: BAB, saves, APR (partial)
+│       ├── DomainService.cs               # Cleric domain spells/feats from domains.2da
 │       ├── FeatCacheService.cs             # Feat data caching
-│       ├── FeatService.cs                  # Feat lookup, prereqs, auto-assign
+│       ├── FeatService.cs                  # Feat lookup, categories (partial)
+│       ├── FeatService.Prerequisites.cs    # Feat prereq validation (partial)
+│       ├── FeatService.LevelUp.cs          # Level-up feat granting/auto-assign (partial)
 │       ├── ItemIconService.cs              # Item icon resolution
 │       ├── LevelHistoryService.cs          # Level progression tracking
 │       ├── LevelUpApplicationService.cs    # LUW apply logic (UI-independent)
-│       ├── ModelService.cs                 # 3D model loading
-│       ├── ModularPaletteCacheService.cs   # Multi-source item caching
+│       ├── ModelService.cs                 # 3D model loading (hardened MDL parser)
 │       ├── PaletteColorService.cs          # PLT color palette data
 │       ├── QuartermasterScriptBrowserContext.cs
+│       ├── ScriptTemplateService.cs        # Aurora Toolset script template INI import/export
 │       ├── SettingsService.cs              # User preferences
+│       ├── SkillDisplayHelper.cs           # Static: skill display text for wizards
 │       ├── SkillService.cs                 # Skill calculations
-│       ├── SpellService.cs                 # Spell lookup, auto-assign
-│       └── TextureService.cs               # PLT/TGA/DDS texture handling
+│       ├── SpellService.cs                 # Spell lookup, auto-assign, caster detection
+│       ├── TextureService.cs               # PLT/TGA/DDS texture handling
+│       └── ValidationLevel.cs             # Enum: None/Warning/Strict rule enforcement
 └── Quartermaster.Tests/
     ├── TestCollections.cs
     ├── AbilityPointBuyServiceTests.cs
+    ├── AlignmentRestrictionTests.cs
     ├── AppearanceAnalysisTests.cs
+    ├── AppearanceFilterTests.cs
+    ├── AppearanceServiceTests.cs
     ├── CharacterCreationServiceTests.cs
     ├── CharacterSheetServiceTests.cs
+    ├── ClassAlignmentValidationTests.cs
+    ├── ClassDomainAndFamiliarTests.cs
+    ├── CombatCalculationTests.cs
     ├── CommandLineServiceTests.cs
     ├── CreatureDisplayServiceTests.cs
+    ├── DomainServiceTests.cs
+    ├── FeatCacheServiceTests.cs
+    ├── FeatServiceAdvancedTests.cs
     ├── FeatServiceTests.cs
     ├── LevelHistoryServiceTests.cs
     ├── LevelUpApplicationServiceTests.cs
+    ├── LevelUpSkillDisplayTests.cs
+    ├── MetamagicTests.cs
+    ├── ModelServiceBoneTransformTests.cs
+    ├── ModelServiceSeamOverlapTests.cs
+    ├── NcwHardeningTests.cs
+    ├── PaletteColorServiceTests.cs
+    ├── PrestigePrerequisiteTests.cs
     ├── RoundTripValidationTests.cs
+    ├── ScriptBrowserContextTests.cs
+    ├── ScriptTemplateServiceTests.cs
     ├── SettingsServiceTests.cs
     ├── SkillServiceTests.cs
     └── SpellServiceTests.cs
@@ -199,18 +226,19 @@ flowchart LR
 
 Quartermaster uses C# partial classes extensively (~500 lines max per file).
 
-| Class | Partials | Total Lines |
-|-------|----------|-------------|
-| **MainWindow** | 9 | ~3,392 |
-| **NewCharacterWizardWindow** | 9 | ~3,572 |
-| **LevelUpWizardWindow** | 6 | ~2,100 |
-| **FeatsPanel** | 5 | ~1,109 |
-| **SpellsPanel** | 4 | ~1,810 |
-| **StatsPanel** | 4 | ~880 |
-| **AppearancePanel** | 3 | ~921 |
-| **CharacterPanel** | 3 | ~959 |
-| **CreatureDisplayService** | 2 | ~927 |
-| **SettingsWindow** | 2 | ~805 |
+| Class | Partials | Notes |
+|-------|----------|-------|
+| **MainWindow** | 9 | Core + FileOps, CreatureBrowser, Inventory, ItemPalette, etc. |
+| **NewCharacterWizardWindow** | 10 | Added Identity.cs, Spells.cs |
+| **LevelUpWizardWindow** | 7 | Added AbilityScore.cs |
+| **FeatService** | 3 | Split: core + Prerequisites + LevelUp |
+| **FeatsPanel** | 4 | SpecialAbilities extracted to own panel |
+| **SpellsPanel** | 4 | DataLoading, EventHandlers, SummaryBuilders |
+| **StatsPanel** | 4 | Abilities, Combat, Saves |
+| **AppearancePanel** | 3 | DataLoading, EventHandlers |
+| **CharacterPanel** | 3 | Dialogs, Soundset |
+| **CreatureDisplayService** | 2 | Core + Combat |
+| **SettingsWindow** | 2 | Core + Paths |
 
 Naming convention: `ClassName.Concern.cs` (e.g., `MainWindow.FileOps.cs`)
 
@@ -221,16 +249,18 @@ Central service for 2DA/TLK lookups. Delegates to focused services for specific 
 ```mermaid
 flowchart TB
     CDS[CreatureDisplayService] --> SS[SkillService]
-    CDS --> FS[FeatService]
+    CDS --> FS[FeatService<br/>3 partials]
     CDS --> AS[AppearanceService]
     CDS --> SPS[SpellService]
     CDS --> CS[ClassService]
+    CDS --> DS[DomainService]
     SS --> GDS[IGameDataService]
     FS --> GDS
+    FS --> SS
     AS --> GDS
     SPS --> GDS
     CS --> GDS
-    FS --> SS
+    DS --> GDS
 ```
 
 **Core methods** (CreatureDisplayService):
@@ -249,21 +279,31 @@ flowchart TB
 | Service | Key Methods |
 |---------|-------------|
 | `SkillService` | `GetSkillName()`, `IsClassSkill()`, `GetCombinedClassSkillIds()` |
-| `FeatService` | `GetFeatName()`, `GetFeatCategory()`, `CheckFeatPrerequisites()`, `GetClassFeatsGrantedAtLevel()`, `GetLevelUpFeatCount()` |
-| `ClassService` | Class data, levels, abilities |
-| `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()`, `GetPackagesForClass()` |
-| `SpellService` | `GetSpellName()`, `GetSpellInfo()`, `IsCasterClass()` |
+| `FeatService` (3 partials) | Core: `GetFeatName()`, `GetFeatCategory()`. Prerequisites: `CheckFeatPrerequisites()`, OR-required feats, BAB/spell/skill checks. LevelUp: `GetClassFeatsGrantedAtLevel()`, `GetLevelUpFeatCount()`, auto-assign |
+| `ClassService` | Class data, levels, abilities, alignment restriction validation (per-axis LC/GE logic) |
+| `DomainService` | `GetDomainSpells()`, `GetDomainGrantedFeat()`, `GetDomainDescription()` from domains.2da |
+| `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()`, `GetPackagesForClass()`, `ResolveAppearanceSources()` (BIF/HAK/Override) |
+| `SpellService` | `GetSpellName()`, `GetSpellInfo()`, `IsCasterClass()`, `IsArcaneCaster()`, `IsDivineCaster()` |
 | `ItemIconService` | `GetItemIconPath()`, `ResolveIcon()` |
-| `ModelService` | `GetModelPath()`, `FindModelResource()` |
-| `TextureService` | `GetTexturePath()`, `LoadTexture()` (PLT → TGA → DDS fallback) |
-| `PaletteColorService` | `GetColorByIndex()`, `GetPaletteColors()` |
+| `ModelService` | `GetModelPath()`, `FindModelResource()` (hardened: depth/recursion limits, cycle detection) |
+| `TextureService` | `GetTexturePath()`, `LoadTexture()` (PLT → TGA → DDS fallback, BioWare DDS conversion) |
+| `PaletteColorService` | `GetColorByIndex()`, `GetPaletteColors()` (cached) |
+| `ScriptTemplateService` | `LoadTemplate()`, `SaveTemplate()` — Aurora Toolset INI format import/export |
 | `CharacterSheetService` | `ExportAsText()`, `ExportAsMarkdown()` |
 | `LevelHistoryService` | Level progression tracking (Readable/Binary/JsonCompressed encoding) |
 | `AbilityPointBuyService` | `GetCostForScore()`, `GetIncreaseCost()`, point-buy costs |
 | `CharacterCreationService` | `BuildCreature()` from `CharacterCreationInput` |
-| `LevelUpApplicationService` | `ApplyLevelUp()` from `LevelUpInput` |
+| `LevelUpApplicationService` | `ApplyLevelUp()` from `LevelUpInput` (CON retroactivity, ability increases at 4/8/12/.../40) |
 
 **Pattern**: All game data sourced from 2DA files — no hardcoded race, class, feat, or skill IDs. Dynamic `RowCount` iteration replaces fixed limits.
+
+**Static Helpers** (extracted for testability):
+
+| Helper | Purpose |
+|--------|---------|
+| `AppearanceFilterHelper` | Pure filtering logic: text search, BIF/HAK/Override source, exclude patterns |
+| `SkillDisplayHelper` | Skill display text: class/cross-class indicators, color determination, name filtering |
+| `ValidationLevel` | Enum controlling rule enforcement: None (Chaotic Evil), Warning (True Neutral), Strict (Lawful Good) |
 
 ### Service Singleton Pattern
 
@@ -301,18 +341,19 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 
 ### Wizard Steps
 
-| Step | Concern | Description |
-|------|---------|-------------|
-| 1 | File Type | UTC/BIC selection with save location picker |
-| 2 | Race & Sex | Searchable race list with racial info panel (modifiers, favored class, size) |
-| 3 | Appearance | Searchable appearance list, phenotype, portrait browser, body parts, PLT colors |
-| 4 | Class & Package | Class selection with detail panel, cleric domains, familiar selection |
-| 5 | Abilities | Point-buy allocation with racial modifiers (pool from racialtypes.2da) |
-| 6 | Feats | Available/selected lists with prereq checking, auto-assign from package |
-| 7 | Alignment | 3x3 alignment grid with class restriction validation |
-| 8 | Skills | Skill point allocation with class/cross-class costs |
-| 9 | Spells | Spontaneous/divine/wizard spell selection with auto-assign |
-| 10 | Equipment & Summary | Package equipment loading, name/tag/resref, faction |
+| Step | Concern | Partial | Description |
+|------|---------|---------|-------------|
+| 1 | File Type | (base) | UTC/BIC selection with save location picker |
+| 2 | Race & Sex | Race.cs | Searchable race list with racial info panel (modifiers, favored class, size) |
+| 3 | Identity | Identity.cs | Name, portrait, voice set, age, description, filename (16-char Aurora limit) |
+| 4 | Appearance | Appearance.cs | Searchable appearance list with BIF/HAK/Override source filter, phenotype, body parts, PLT colors |
+| 5 | Class & Package | ClassSelection.cs | Class selection with detail panel, cleric domains, familiar selection |
+| 6 | Abilities | Abilities.cs | Point-buy allocation with racial modifiers (pool from racialtypes.2da) |
+| 7 | Feats | Feats.cs | Available/selected lists with prereq checking, auto-assign from package |
+| 8 | Alignment | (base) | 3x3 alignment grid with class restriction validation (per-axis LC/GE logic) |
+| 9 | Skills | Skills.cs | Skill point allocation with class/cross-class costs |
+| 10 | Spells | Spells.cs | Spontaneous/divine/wizard spell selection with auto-assign |
+| 11 | Equipment & Summary | EquipmentAndSummary.cs | Package equipment loading, name/tag/resref, faction |
 
 ### Key Design Decisions
 
@@ -321,7 +362,8 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 - Custom factions from module's `repute.fac`
 - Familiar support via `hen_familiar.2da`
 - Equipment from `packeq*.2da` referenced by `packages.2da`
-- Split into 9 partial files for maintainability
+- Split into 10 partial files for maintainability
+- ValidationLevel enum controls rule enforcement (None/Warning/Strict)
 
 ---
 
@@ -329,27 +371,31 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 
 [Table of Contents](#table-of-contents)
 
-5-step wizard for class level progression with auto-assign support. Split into 6 files (base + 5 step partials).
+6-step wizard for class level progression with auto-assign support. Split into 7 files (base + 6 step partials).
 
 ### Wizard Steps (Partials)
 
 | Step | Partial File | Description |
 |------|-------------|-------------|
 | 1 | `LevelUpWizardWindow.ClassSelection.cs` | Class selection with prerequisite filtering |
-| 2 | `LevelUpWizardWindow.FeatSelection.cs` | General + class bonus feat selection |
-| 3 | `LevelUpWizardWindow.SkillAllocation.cs` | Skill point allocation |
-| 4 | `LevelUpWizardWindow.SpellSelection.cs` | Spell selection for casters |
-| 5 | `LevelUpWizardWindow.SummaryAndApply.cs` | Summary and apply via LevelUpApplicationService |
+| 2 | `LevelUpWizardWindow.AbilityScore.cs` | Ability increase at levels 4/8/12/16/20/24/28/32/36/40 (CON shows retroactive HP) |
+| 3 | `LevelUpWizardWindow.FeatSelection.cs` | General + class bonus feat selection |
+| 4 | `LevelUpWizardWindow.SkillAllocation.cs` | Skill point allocation with SkillDisplayHelper |
+| 5 | `LevelUpWizardWindow.SpellSelection.cs` | Spell selection for casters (arcane/divine detection) |
+| 6 | `LevelUpWizardWindow.SummaryAndApply.cs` | Summary and apply via LevelUpApplicationService |
 
 ### Features
 
 - Auto-assign buttons for skills, feats, and spells using package-based defaults
+- Ability score increases at milestone levels with CON retroactive HP recalculation
 - Divine/auto-grant caster spell display (Ranger, Paladin, Cleric, Druid)
 - Spell selection UI for spontaneous casters (Sorcerer/Bard)
 - Spell selection UI for prepared casters (Wizard)
+- Arcane/divine caster detection via 2DA columns (ArcSpellLvlMod, MemorizesSpells)
 - Bonus feat restriction for Fighter/Wizard class bonus slots
 - Auto-granted class feats (List=3) applied during level-up
 - Repeatable feats handling (GAINMULTIPLE in feat.2da)
+- ValidationLevel enforcement (None/Warning/Strict)
 - Deep copy for cancel/undo safety (`UtcFile.DeepCopy()`)
 
 ### Service Extraction (v0.2.20+)
@@ -579,21 +625,39 @@ public async Task SaveFileAsync()
 dotnet test Quartermaster/Quartermaster.Tests
 ```
 
-| Test Class | Tests | Coverage |
-|------------|-------|----------|
-| CommandLineServiceTests | - | Help flags, file flags, bare paths, case insensitivity |
-| SettingsServiceTests | - | Singleton, property ranges, recent files, persistence |
-| CreatureDisplayServiceTests | - | Race/class lookups, BAB calculation, saves, ability bonuses, hit points, multiclass |
-| AppearanceAnalysisTests | - | 3D model diagnostics: model types, textures, transforms, problematic creatures |
-| LevelHistoryServiceTests | - | Readable/Binary/JsonCompressed encoding round-trips, format detection |
-| FeatServiceTests | 53 | Feat lookup, prereqs, auto-assign, category filtering |
-| SkillServiceTests | 25 | Skill calculations, class/cross-class costs |
-| SpellServiceTests | 26 | Spell lookup, caster type handling, auto-assign |
-| CharacterSheetServiceTests | 38 | Text/Markdown export, multi-class formatting |
-| AbilityPointBuyServiceTests | - | Point-buy costs, score validation |
-| CharacterCreationServiceTests | - | NCW build logic, round-trip validation |
-| LevelUpApplicationServiceTests | - | LUW apply logic, round-trip validation |
-| RoundTripValidationTests | - | Character creation and level-up round-trips |
+| Test Class | Coverage |
+|------------|----------|
+| CommandLineServiceTests | Help flags, file flags, bare paths, case insensitivity |
+| SettingsServiceTests | Singleton, property ranges, recent files, persistence |
+| CreatureDisplayServiceTests | Race/class lookups, BAB, saves, ability bonuses, HP, multiclass |
+| CombatCalculationTests | BAB progression, saves, APR, equipment bonuses (~110 tests) |
+| AppearanceAnalysisTests | 3D model diagnostics: model types, textures, transforms |
+| AppearanceServiceTests | All 21 AppearanceService methods (~85 tests) |
+| AppearanceFilterTests | Text/source/exclude pattern filtering |
+| AlignmentRestrictionTests | Alignment validation logic |
+| ClassAlignmentValidationTests | Per-axis LC/GE class restrictions (~24 tests) |
+| ClassDomainAndFamiliarTests | Domain and familiar selection (~22 tests) |
+| DomainServiceTests | Domain spell and feat lookups |
+| LevelHistoryServiceTests | Readable/Binary/JsonCompressed encoding round-trips |
+| FeatServiceTests | Feat lookup, prereqs, auto-assign, category filtering (~53 tests) |
+| FeatServiceAdvancedTests | OR-required feats, epic feats, spell level reqs (~65 tests) |
+| FeatCacheServiceTests | In-memory caching, lazy init, clear (~20 tests) |
+| PrestigePrerequisiteTests | BAB, feat, skill, FEATOR, ARCSPELL prereqs (~28 tests) |
+| SkillServiceTests | Skill calculations, class/cross-class costs (~25 tests) |
+| LevelUpSkillDisplayTests | SkillDisplayHelper output (~15 tests) |
+| SpellServiceTests | Spell lookup, caster type handling, auto-assign (~26 tests) |
+| MetamagicTests | Metamagic feats, variant spells, flag storage (~34 tests) |
+| CharacterSheetServiceTests | Text/Markdown export, multi-class formatting (~38 tests) |
+| AbilityPointBuyServiceTests | Point-buy costs, score validation |
+| CharacterCreationServiceTests | NCW build logic, round-trip validation |
+| LevelUpApplicationServiceTests | LUW apply logic, CON retroactivity, round-trip validation |
+| NcwHardeningTests | Invalid feats, voice set req, point-buy variance |
+| PaletteColorServiceTests | Color utilities (~24 tests) |
+| ModelServiceBoneTransformTests | SRT transforms, seam overlap detection |
+| ModelServiceSeamOverlapTests | Vertex overlap at joints |
+| ScriptBrowserContextTests | Path resolution, module dirs |
+| ScriptTemplateServiceTests | INI parsing, save, round-trip (~13 tests) |
+| RoundTripValidationTests | Character creation and level-up round-trips |
 
 **Testing Notes**:
 - `TestCollections.cs` disables test parallelization to avoid singleton conflicts
@@ -664,4 +728,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-02-28*
+*Page freshness: 2026-03-15*
