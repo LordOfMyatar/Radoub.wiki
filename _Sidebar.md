@@ -45,6 +45,12 @@
 
 ---
 
+### Relique
+
+- [Relique](Relique) - Item Editor (Coming Soon)
+
+---
+
 ### Fence
 
 - [Fence](Fence) - Merchant/Store Editor
@@ -79,6 +85,9 @@
 
 **Quartermaster Internals**
 - [Architecture](Quartermaster-Developer-Architecture)
+
+**Relique Internals**
+- [Architecture](Relique-Developer-Architecture)
 
 **Fence Internals**
 - [Architecture](Fence-Developer-Architecture)

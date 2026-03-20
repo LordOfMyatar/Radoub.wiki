@@ -569,6 +569,47 @@ MainWindow sidebar navigation + content panel layout:
 
 Inventory panel uses a 3-column layout: Equipment Slots | Backpack (ItemListView) | Item Palette
 
+### Panel Layout Standards
+
+All content panels follow the SkillsPanel reference layout. Two panel families exist:
+
+**List panels** (SkillsPanel, FeatsPanel, SpellsPanel): sidebar summary + header + scrollable item list
+
+**Form panels** (StatsPanel, ClassesPanel, CharacterPanel, AdvancedPanel, ScriptsPanel): scrollable bordered sections with label/value grids
+
+| Element | Value | Notes |
+|---------|-------|-------|
+| Outer Border padding | `20` | All panels |
+| Scrollable content right margin | `Margin="0,0,15,0"` | Accommodates vertical scrollbar |
+| List row padding | `Padding="10,6,25,6"` | 6px vertical, 25px right for scrollbar |
+| List header padding | `Padding="10,8,25,8"` | Matches row scrollbar space |
+| Row separator | `BorderThickness="0,0,0,1"` | `SystemControlForegroundBaseLowBrush` |
+| Section border (forms) | `Padding="15"`, `CornerRadius="4"`, `BorderThickness="1"` | Between-section `Spacing="20"` |
+| No MaxHeight on sidebars | Grid layout constrains naturally | — |
+| Fonts/colors | All `DynamicResource` | No hardcoded values |
+
+**ListBox panels** (Feats, Spells) require `ItemContainerTheme` to zero out default ListBoxItem padding:
+
+```xml
+<ListBox.ItemContainerTheme>
+    <ControlTheme TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="MinHeight" Value="0"/>
+    </ControlTheme>
+</ListBox.ItemContainerTheme>
+```
+
+**SharedSizeGroup pattern** (StatsPanel): When multiple independent Grid elements need aligned columns, use `Grid.IsSharedSizeScope="True"` on the parent StackPanel and `SharedSizeGroup` on each `ColumnDefinition`. Use `Auto` width with `MinWidth` floors for font-size scaling.
+
+### Default Sort Orders
+
+| Panel | Default Sort |
+|-------|-------------|
+| SkillsPanel | Class Skills First (index 2) |
+| FeatsPanel | Assigned first, then alphabetical |
+| SpellsPanel | Known first, then alphabetical |
+
 ---
 
 ## File Operations
@@ -728,4 +769,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-03-15*
+*Page freshness: 2026-03-19*

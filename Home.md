@@ -47,6 +47,12 @@ A creature and inventory editor for `.utc` and `.bic` files. (Coming Soon)
 - Visual equipment slots
 - Inventory management
 
+### Relique - Item Editor
+
+An item editor for `.uti` files. (Coming Soon)
+
+- [Relique](Relique) - Documentation
+
 ### Trebuchet - Launcher
 
 The central hub for Radoub tools.

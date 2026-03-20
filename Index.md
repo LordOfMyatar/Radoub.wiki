@@ -58,6 +58,8 @@ Alphabetical listing of all wiki pages.
 ## Q-S
 
 - [Quartermaster](Quartermaster) - Creature & Inventory Editor (Coming Spring 2026)
+- [Relique](Relique) - Item Editor (Coming Soon)
+- [Relique-Developer-Architecture](Relique-Developer-Architecture) - Item Editor architecture
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) - Creature Editor architecture
 - [Radoub-Formats](Radoub-Formats) - Shared format parsing library
 - [SSF Format (Bioware)](Bioware-Legacy-SSF_Format) - Legacy sound set spec
@@ -130,6 +132,10 @@ Alphabetical listing of all wiki pages.
 
 - [Quartermaster](Quartermaster) - Creature & Inventory Editor (Coming Spring 2026)
 
+### Relique
+
+- [Relique](Relique) - Item Editor (Coming Soon)
+
 ### Fence
 
 - [Fence](Fence) - Merchant/Store Editor
@@ -152,6 +158,9 @@ Alphabetical listing of all wiki pages.
 
 **Quartermaster Internals**
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture)
+
+**Relique Internals**
+- [Relique-Developer-Architecture](Relique-Developer-Architecture)
 
 **Fence Internals**
 - [Fence-Developer-Architecture](Fence-Developer-Architecture)

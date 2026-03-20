@@ -344,7 +344,7 @@ Base reusable control for embedding collapsible file browser panels into tool ma
 ### Key Features
 
 - Search filtering with watermark text
-- ListBox with single-click select and double-click open
+- ListBox with single-click select and double-click open (`Padding="4,2"` on item TextBlock)
 - Count label showing file statistics (module + HAK totals)
 - Collapse/expand with visual toggle (F4 shortcut)
 - Context menu with delete support (disabled for HAK/vault entries)
@@ -422,6 +422,16 @@ Centralized theme system supporting cross-tool consistency.
 
 **Available themes**: Dark, Light, Fluent Light, VS Code Dark, Deuteranopia, Protanopia, Tritanopia, Sea Sick (8 total)
 
+**Per-tool theme override** (#1533):
+
+Tools inherit Trebuchet's shared theme by default. Users can override per-tool via View > Use Radoub Theme toggle. Implementation:
+
+- `BaseToolSettingsService.UseSharedTheme` (bool, default `true`) — persisted in tool's settings JSON
+- `ThemeManager.GetEffectiveThemeId(toolThemeId, useSharedTheme?)` — optional override parameter
+- `ThemeManager.ApplyEffectiveTheme(toolThemeId, useSharedTheme?)` — same pattern
+- When user changes theme in Settings, `UseSharedTheme` auto-sets to `false`
+- Parley: plumbed through `ISettingsService` → `UISettingsService` (doesn't use `BaseToolSettingsService`)
+
 ### BrushManager
 
 Theme-aware semantic color service for accessibility:
@@ -470,6 +480,38 @@ public static class ItemIconHelper
 }
 ```
 
+### CommandLineParser
+
+Shared CLI argument parser used by all tools. Handles common flags; tools add custom flags via `CustomFlagHandler` callback.
+
+**Base options** (`CommandLineOptions`):
+- `ShowHelp` — `--help`, `-h`, `-?`, `/?`
+- `SafeMode` — `--safemode`, `-s`
+- `FilePath` — `--file`, `-f`
+- `ModuleName` — `--mod`, `-m` (module name for path resolution, #1781)
+
+**Extension pattern**: Tools inherit `CommandLineOptions` and add custom properties (e.g., `ParleyCommandLineOptions` adds `ExportScreenplay`, `OutputFile`).
+
+### ProjectPathResolver
+
+Resolves `--mod` module name + relative `--file` path to absolute file paths (#1781).
+
+```csharp
+// Resolve module name + relative file → absolute path
+ProjectPathResolver.ResolveFilePath("LNS", "dialog.dlg", modulesDir);
+// → ~/Documents/Neverwinter Nights/modules/LNS/dialog.dlg
+
+// Resolve module name → module directory
+ProjectPathResolver.ResolveModulePath("LNS", modulesDir);
+// → ~/Documents/Neverwinter Nights/modules/LNS
+
+// Absolute file paths returned as-is (--mod ignored)
+ProjectPathResolver.ResolveFilePath("LNS", "/full/path/file.dlg");
+// → /full/path/file.dlg
+```
+
+Falls back to `RadoubSettings.NeverwinterNightsPath` if `modulesDirectory` not provided.
+
 ---
 
 ## Testing
@@ -484,7 +526,10 @@ Tests cover:
 - ItemViewModelFactory name resolution
 - FilterState serialization
 - EquipmentSlotValidator rules
+- ThemeOverride UseSharedTheme serialization (#1533)
+- CommandLineParser --mod/-m flag parsing (#1781)
+- ProjectPathResolver path resolution (#1781)
 
 ---
 
-*Page freshness: 2026-02-21*
+*Page freshness: 2026-03-20*
