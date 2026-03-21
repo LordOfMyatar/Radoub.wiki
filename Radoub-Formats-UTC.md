@@ -420,4 +420,4 @@ SkillList is a fixed-size array matching skills.2da row count. Index 0 = Animal 
 
 ---
 
-*Page freshness: 2026-02-21*
+*Page freshness: 2026-03-21*

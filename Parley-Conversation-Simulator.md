@@ -193,4 +193,4 @@ sudo pacman -S espeak-ng
 
 ---
 
-*Page freshness: 2026-02-21*
+*Page freshness: 2026-03-21*
