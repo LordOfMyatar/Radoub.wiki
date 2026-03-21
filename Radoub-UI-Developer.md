@@ -365,7 +365,7 @@ Base reusable control for embedding collapsible file browser panels into tool ma
 |-------|------|-----------|----------------|
 | `DialogBrowserPanel` | Parley | `.dlg` | HAK scanning with static cache |
 | `StoreBrowserPanel` | Fence | `.utm` | HAK scanning with static cache |
-| `CreatureBrowserPanel` | Quartermaster | `.utc` | BIC/UTC distinction, vault support |
+| `CreatureBrowserPanel` | Quartermaster | `.utc` | BIC/UTC distinction, vault support (local/server/DM) |
 
 ---
 
@@ -532,4 +532,4 @@ Tests cover:
 
 ---
 
-*Page freshness: 2026-03-20*
+*Page freshness: 2026-03-21*

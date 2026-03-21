@@ -93,7 +93,7 @@ Quartermaster/
 │   │       ├── StatsPanel.Abilities.cs
 │   │       ├── StatsPanel.Combat.cs
 │   │       ├── StatsPanel.Saves.cs
-│   │       ├── ClassesPanel.axaml(.cs)     # Class levels, alignment
+│   │       ├── ClassesPanel.axaml(.cs)     # Class levels, alignment (slider + NumericUpDown)
 │   │       ├── SkillsPanel.axaml(.cs)      # Skill ranks with progress bars
 │   │       ├── FeatsPanel.axaml(.cs)       # Feat selection (4 partials)
 │   │       ├── FeatsPanel.Display.cs
@@ -110,7 +110,7 @@ Quartermaster/
 │   │       ├── AppearancePanel.axaml(.cs)  # 3D preview + colors (3 partials)
 │   │       ├── AppearancePanel.DataLoading.cs
 │   │       ├── AppearancePanel.EventHandlers.cs
-│   │       ├── CharacterPanel.axaml(.cs)   # Name, portrait, soundset (3 partials)
+│   │       ├── CharacterPanel.axaml(.cs)   # Name, file/metadata, portrait, soundset (3 partials)
 │   │       ├── CharacterPanel.Dialogs.cs
 │   │       ├── CharacterPanel.Soundset.cs
 │   │       ├── QuickBarPanel.axaml(.cs)    # Quick access bar
@@ -279,7 +279,7 @@ flowchart TB
 | Service | Key Methods |
 |---------|-------------|
 | `SkillService` | `GetSkillName()`, `IsClassSkill()`, `GetCombinedClassSkillIds()` |
-| `FeatService` (3 partials) | Core: `GetFeatName()`, `GetFeatCategory()`. Prerequisites: `CheckFeatPrerequisites()`, OR-required feats, BAB/spell/skill checks. LevelUp: `GetClassFeatsGrantedAtLevel()`, `GetLevelUpFeatCount()`, auto-assign |
+| `FeatService` (3 partials) | Core: `GetFeatName()`, `GetFeatCategory()`. Prerequisites: `CheckFeatPrerequisites()` with optional `FeatPrereqOverrides` for projected state (class levels, abilities, skills, total level), OR-required feats, BAB/spell/skill checks. LevelUp: `GetClassFeatsGrantedAtLevel()`, `GetLevelUpFeatCount()`, auto-assign |
 | `ClassService` | Class data, levels, abilities, alignment restriction validation (per-axis LC/GE logic) |
 | `DomainService` | `GetDomainSpells()`, `GetDomainGrantedFeat()`, `GetDomainDescription()` from domains.2da |
 | `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()`, `GetPackagesForClass()`, `ResolveAppearanceSources()` (BIF/HAK/Override) |
@@ -364,6 +364,7 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 - Equipment from `packeq*.2da` referenced by `packages.2da`
 - Split into 10 partial files for maintainability
 - ValidationLevel enum controls rule enforcement (None/Warning/Strict)
+- Feat prereq checking delegated to `FeatService.CheckFeatPrerequisites()` with `FeatPrereqOverrides` for projected wizard state (abilities + racial mods, skill allocations, level 1)
 
 ---
 
@@ -397,6 +398,7 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 - Repeatable feats handling (GAINMULTIPLE in feat.2da)
 - ValidationLevel enforcement (None/Warning/Strict)
 - Deep copy for cancel/undo safety (`UtcFile.DeepCopy()`)
+- Consolidated mode projects class levels, total level, and BAB via `FeatPrereqOverrides` so feat prereqs evaluate post-level-up state
 
 ### Service Extraction (v0.2.20+)
 
@@ -431,15 +433,50 @@ PLT → TGA → DDS → Human fallback bitmap
 - BioWare proprietary DDS format conversion (20-byte → standard 128-byte header)
 - Grayscale TGA support (type 3/11) for ghost creatures
 - GPU texture cache cleared on color change
+- `LoadTexturePreferBIF()` for creature models — Override → BIF (skip HAK), falls back to full resolution for CEP-only textures
+
+### Texture Orientation and Channel Handling
+
+UV coordinates are passed raw to the shader (no V-flip), matching nwnexplorer behavior.
+
+| Format | Orientation Fix | Channel Fix |
+|--------|----------------|-------------|
+| TGA | Flip vertically (top-down → OpenGL bottom-up) | None (TgaReader outputs RGBA) |
+| PLT | Flip vertically (top-down → OpenGL bottom-up) | None (PltReader outputs RGBA) |
+| DDS (BioWare) | None (Pfim output is OpenGL-native) | R↔B swap (BioWare stores BGR 5:6:5 endpoints) |
+| DDS (standard) | None (Pfim output is OpenGL-native) | None (Pfim outputs RGBA) |
+
+### Lighting
+
+Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin single-layer surfaces (bat wings, dragon membranes) are lit from both sides.
+
+### Mesh Filtering
+
+- Meshes with `Render=false` are skipped (146/486 standalone models have hidden meshes)
+- Meshes with 0 vertices or 0 faces are skipped
+- NaN vertices excluded from rendering and bounds computation
 
 ### Model Transform
 
 - 30° FOV perspective projection (replaced orthographic)
+- All meshes (skin + trimesh) use full hierarchy world transform
 - Pre-centered mesh vertices at geometric center
 - System.Numerics row-vector → GLSL column-vector matrix convention
 - Camera auto-framing via `CreateLookAt` based on model radius
-- NaN vertex exclusion from bounds computation
-- Skin meshes skip transform; trimeshes use full hierarchy
+
+### Model Source Logging
+
+`ModelService` logs which BIF/HAK file each model was loaded from via `FindResourceWithSource`. Helps identify when CEP overrides affect base game creatures.
+
+### Module Switch Detection
+
+`MainWindow.FileOps.LoadFile()` tracks `_lastLoadedModuleDir`. When a file is loaded from a different module directory, it calls `ConfigureModuleHaks()` to update HAK resolution and clears model/texture caches via `AppearancePanel.ClearResourceCaches()`. Prevents stale CEP HAK resources from persisting across module switches.
+
+### Appearance List Diagnostics
+
+Each appearance list entry shows `[ID] Name` format with a tooltip containing model name (RACE column), model type (Static/Part-Based), and 2DA LABEL. Selection events log display text alongside appearance ID.
+
+`AppearanceService.GetAllAppearances()` logs wraith/spectre 2DA rows at INFO level for model name mapping diagnostics. This was added after discovering CEP `appearance.2da` maps some entries to incorrect models (e.g., "Hooded One" labels pointing to skeleton-only models).
 
 ---
 
@@ -681,7 +718,8 @@ dotnet test Quartermaster/Quartermaster.Tests
 | DomainServiceTests | Domain spell and feat lookups |
 | LevelHistoryServiceTests | Readable/Binary/JsonCompressed encoding round-trips |
 | FeatServiceTests | Feat lookup, prereqs, auto-assign, category filtering (~53 tests) |
-| FeatServiceAdvancedTests | OR-required feats, epic feats, spell level reqs (~65 tests) |
+| FeatServiceAdvancedTests | OR-required feats, epic feats, spell level reqs (~66 tests) |
+| FeatServicePrereqOverrideTests | Projected state overrides: class levels, total level, skills, abilities, spell access (~12 tests) |
 | FeatCacheServiceTests | In-memory caching, lazy init, clear (~20 tests) |
 | PrestigePrerequisiteTests | BAB, feat, skill, FEATOR, ARCSPELL prereqs (~28 tests) |
 | SkillServiceTests | Skill calculations, class/cross-class costs (~25 tests) |
@@ -769,4 +807,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-03-21*

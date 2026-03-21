@@ -105,6 +105,6 @@ In **Settings → Auto-Save**:
 
 ---
 
-*Page freshness: 2026-01-24*
+*Page freshness: 2026-03-19*
 
 [Home](Home) | [Index](Index)

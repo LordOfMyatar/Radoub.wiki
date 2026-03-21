@@ -179,6 +179,18 @@ byte[]? dlgData = service.FindResource("conv001", ResourceTypes.Dlg);
 byte[]? utcData = service.FindResource("goblin01", ResourceTypes.Utc);
 ```
 
+### FindBaseResource
+
+```csharp
+byte[]? FindBaseResource(string resRef, ushort resourceType)
+```
+
+Find a resource in Override and BIF only, skipping HAK files. Use for resources that must come from the base game regardless of HAK overrides (e.g., standard race skeletons that CEP HAKs may replace with incompatible versions).
+
+```csharp
+byte[]? skelData = service.FindBaseResource("c_human", ResourceTypes.Mdl);
+```
+
 ### ListResources
 
 ```csharp
@@ -276,6 +288,18 @@ void ReloadConfiguration()
 
 Reload configuration from `RadoubSettings`. Call after the user changes game paths in settings. Clears all caches.
 
+### ConfigureModuleHaks
+
+```csharp
+void ConfigureModuleHaks(string moduleDirectory)
+```
+
+Configure module-aware HAK scanning by reading the module's IFO HakList. Only HAK files referenced by the module will be loaded into the resolver, avoiding the performance penalty of scanning all HAK files (80+ files, 15+ seconds). Clears all caches (2DA, SSF, palette) since resource resolution order changes.
+
+```csharp
+service.ConfigureModuleHaks(@"C:\NWN\modules\MyModule");
+```
+
 ---
 
 ## Supporting Types
@@ -331,4 +355,4 @@ public class PaletteCategory
 
 ---
 
-*Page freshness: 2026-02-13*
+*Page freshness: 2026-03-19*

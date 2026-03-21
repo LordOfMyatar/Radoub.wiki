@@ -188,6 +188,17 @@ private void SyncToRadoubSettings()
 
 Other tools pick up the change via `ReloadConfiguration()` or by creating a new `GameDataService` instance.
 
+### Module-Aware HAK Scanning
+
+When a tool opens a module, call `ConfigureModuleHaks()` to load only the HAK files referenced by that module's IFO HakList. This avoids the performance penalty of scanning all HAK files (80+ files, 15+ seconds):
+
+```csharp
+// After opening a module directory
+_gameDataService.ConfigureModuleHaks(moduleDirectory);
+```
+
+This reads `module.ifo` from the directory, extracts the HakList, resolves HAK file paths, and configures the resolver. All caches (2DA, SSF, palette) are cleared since resource resolution order changes.
+
 ### Direct SetCustomTlk
 
 For tools that need immediate TLK switching without full reload:
@@ -288,6 +299,15 @@ if (utiData != null)
     var item = UtiReader.Read(utiData);
     // Use item
 }
+```
+
+### Load a Base Game Resource (Skip HAKs)
+
+Use `FindBaseResource()` when you need the original base game version of a resource, bypassing HAK overrides. This checks Override and BIF only:
+
+```csharp
+// Get the standard race skeleton, even if a CEP HAK replaces it
+var skelData = service.FindBaseResource("c_human", ResourceTypes.Mdl);
 ```
 
 ### List All Resources of a Type
@@ -449,4 +469,4 @@ public class MockGameDataService : IGameDataService
 
 ---
 
-*Page freshness: 2026-02-13*
+*Page freshness: 2026-03-19*
