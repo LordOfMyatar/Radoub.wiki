@@ -113,7 +113,7 @@ graph TB
 - FileMenuController split into 3 partials (#1540)
 - ConversationSimulatorViewModel split into 3 partials (#1530)
 - FlowchartManager split into 5 partials (#1530)
-- Controller unit tests added (675 tests across 71 files)
+- Controller unit tests added (678 tests across 71 files)
 
 ---
 
@@ -924,4 +924,4 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 
 ---
 
-*Page freshness: 2026-02-28*
+*Page freshness: 2026-03-21*

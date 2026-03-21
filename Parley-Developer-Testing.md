@@ -24,8 +24,8 @@ Guide for writing and running tests in Parley.
 
 Parley uses **xUnit** for unit testing with **Avalonia.Headless** for GUI integration tests.
 
-**Current Coverage** (as of February 2026):
-- **675 tests** across **71 test files**
+**Current Coverage** (as of March 2026):
+- **678 tests** across **71 test files**
 - Parser/GFF, Copy/Paste, Delete, Undo/Redo, Orphan Detection
 - Controller unit tests (5 controller test classes)
 - ScrapSerializationService tests (round-trip, persistence, migration)
@@ -466,4 +466,4 @@ Tests run automatically on PR creation via GitHub Actions:
 
 ---
 
-*Page freshness: 2026-02-28*
+*Page freshness: 2026-03-21*

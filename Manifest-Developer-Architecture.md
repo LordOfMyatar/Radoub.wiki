@@ -83,6 +83,7 @@ graph TB
 | **ThemeManager** | Theme loading and application |
 | **SettingsService** | Application settings persistence |
 | **SpellCheckService** | Spell-checking with Hunspell dictionaries (singleton) |
+| **FileSessionLockService** | File locking to prevent concurrent edits across tools |
 | **UnifiedLogger** | Session-based logging with path sanitization |
 | **CommandLineService** | Command-line argument parsing (guarded Options access) |
 | **ManifestBrowserContext** | IScriptBrowserContext for journal file browsing |
@@ -194,9 +195,10 @@ sequenceDiagram
 
 **Key Steps**:
 1. User selects .jrl file via file picker (or auto-loaded from module)
-2. `JrlReader.Read()` parses binary JRL
-3. Tree populated with CategoryTreeItem/EntryTreeItem wrappers
-4. Display text resolved via TlkService
+2. `FileSessionLockService.AcquireLock()` — if lock fails, file opens read-only (WARN logged)
+3. `JrlReader.Read()` parses binary JRL
+4. Tree populated with CategoryTreeItem/EntryTreeItem wrappers
+5. Display text resolved via TlkService
 
 ---
 
@@ -218,7 +220,7 @@ sequenceDiagram
 ```
 
 **Key Points**:
-- No pre-save validation (yet)
+- Save blocked when file is read-only (lock not held)
 - Dirty flag cleared on success
 - Title updated to remove asterisk
 
@@ -431,7 +433,7 @@ internal class EntryTreeItem
 |----------|--------|
 | Ctrl+O | Open file |
 | Ctrl+S | Save file |
-| Ctrl+N | New journal |
+| Ctrl+N | New journal (releases current file lock) |
 | Ctrl+Shift+N | Add category |
 | Ctrl+E | Add entry |
 | Ctrl+T | Insert token |
@@ -446,11 +448,11 @@ Located in `Manifest.Tests/` (xUnit framework):
 
 | Test Class | Tests | Coverage |
 |------------|-------|----------|
-| **SettingsServiceTests** | 18 | Singleton, persistence, property validation, recent files |
-| **TlkServiceTests** | 14 | StrRef resolution, language fallback, cache invalidation |
-| **SpellCheckServiceTests** | 11 | Dictionary loading, word checking, suggestions |
-| **EditOpsTests** | - | Edit operations (add/delete category/entry) |
-| **PropertyPanelTests** | - | Property panel population and change handling |
+| **SettingsServiceTests** | 13 | Singleton, persistence, property validation, recent files |
+| **TlkServiceTests** | 15 | StrRef resolution, language fallback, cache invalidation |
+| **SpellCheckServiceTests** | 12 | Dictionary loading, word checking, suggestions |
+| **EditOpsTests** | 6 | Edit operations (add/delete category/entry) |
+| **PropertyPanelTests** | 5 | Property panel population and change handling |
 
 **Running Tests**:
 ```bash
@@ -477,4 +479,4 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-02-28*
+*Page freshness: 2026-03-21*

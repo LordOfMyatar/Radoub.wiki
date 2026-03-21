@@ -25,6 +25,7 @@ Quick reference for all keyboard shortcuts.
 | `Ctrl+C` | Copy node |
 | `Ctrl+V` | Paste node |
 | `Delete` | Delete node |
+| `Ctrl+T` | Insert token |
 
 ---
 
@@ -86,4 +87,4 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-*Page freshness: 2026-02-25*
+*Page freshness: 2026-03-21*
