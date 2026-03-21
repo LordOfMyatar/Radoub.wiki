@@ -85,6 +85,7 @@
 
 **Quartermaster Internals**
 - [Architecture](Quartermaster-Developer-Architecture)
+- [Model Learnings](Quartermaster-Model-Learnings)
 
 **Relique Internals**
 - [Architecture](Relique-Developer-Architecture)

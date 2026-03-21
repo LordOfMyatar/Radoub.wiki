@@ -61,6 +61,7 @@ Alphabetical listing of all wiki pages.
 - [Relique](Relique) - Item Editor (Coming Soon)
 - [Relique-Developer-Architecture](Relique-Developer-Architecture) - Item Editor architecture
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) - Creature Editor architecture
+- [Quartermaster-Model-Learnings](Quartermaster-Model-Learnings) - MDL model types, rendering pipeline, and bug patterns
 - [Radoub-Formats](Radoub-Formats) - Shared format parsing library
 - [SSF Format (Bioware)](Bioware-Legacy-SSF_Format) - Legacy sound set spec
 - [Sound Object Format (Bioware)](Bioware-Legacy-SoundObject_Format) - Legacy .uts spec
@@ -158,6 +159,7 @@ Alphabetical listing of all wiki pages.
 
 **Quartermaster Internals**
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture)
+- [Quartermaster-Model-Learnings](Quartermaster-Model-Learnings)
 
 **Relique Internals**
 - [Relique-Developer-Architecture](Relique-Developer-Architecture)
