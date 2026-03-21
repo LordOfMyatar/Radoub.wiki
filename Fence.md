@@ -15,6 +15,7 @@ Fence edits store blueprint files (`.utm`), which define merchants and their inv
 - Configure store properties (pricing, restrictions, gold limits)
 - Manage store inventory with searchable item palette
 - Buy restriction configuration via checkboxes
+- Edit items in Relique directly from store inventory
 - Local variables editing
 - Theme support (dark/light modes, accessibility themes)
 
@@ -190,16 +191,22 @@ Browse available items to add to your store.
 
 Module items (loose `.uti` files in the module directory) are always visible in the palette regardless of the Standard/Custom filter.
 
+### Refreshing the Item Palette
+
+**View > Refresh Item Palette** reloads the palette from disk. Use this after adding or modifying `.uti` files in the module directory while Fence is open.
+
 ### Context Menus
 
 **Store Inventory** (right-click):
 - Toggle infinite stock
+- Edit in Relique (opens item in the Relique item editor)
 - Copy ResRef / Copy Name
 - Remove from store
 - Select All / Select None
 
 **Item Palette** (right-click):
 - Add to Store
+- Edit in Relique (opens item in the Relique item editor)
 - Copy ResRef / Copy Name
 
 ### Item Details Panel
@@ -330,4 +337,4 @@ Start with `--safemode` to reset to light theme and system fonts.
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-02-13*
+*Page freshness: 2026-03-19*

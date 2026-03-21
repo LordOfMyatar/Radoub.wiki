@@ -54,7 +54,7 @@ See [Support Scope](Support-Scope) for how to report issues and [How to Capture 
 
 If FlowView isn't displaying:
 
-1. Ensure FlowView is enabled: View menu → FlowView
+1. Ensure FlowView is enabled: View menu > FlowView
 2. Try SafeMode to reset FlowView state: `Parley --safemode`
 3. Check that a dialog file is open
 
@@ -85,6 +85,20 @@ Manifest -s
 Quartermaster --safemode
 # or
 Quartermaster -s
+```
+
+**Fence**:
+```bash
+Fence --safemode
+# or
+Fence -s
+```
+
+**Relique**:
+```bash
+Relique --safemode
+# or
+Relique -s
 ```
 
 ### What SafeMode Resets
@@ -127,7 +141,7 @@ BIF scanning is slow on large installs.
 
 #### SmartScreen Warning
 
-When first launching Parley or Manifest, Windows may display a "Windows protected your PC" warning. This is expected behavior for unsigned applications.
+When first launching a Radoub tool, Windows may display a "Windows protected your PC" warning. This is expected behavior for unsigned applications.
 
 <img src="images/WindowsProtectedYourPC_a.png" alt="Windows SmartScreen Warning" width="50%">
 
@@ -141,7 +155,7 @@ This warning appears because our applications are not yet code-signed. Code sign
 
 ### macOS
 
-- **"Cannot be opened"**: System Preferences → Security → Allow
+- **"Cannot be opened"**: System Preferences > Security > Allow
 - **Apple Silicon**: Use `osx-arm64` build
 
 ### Linux
@@ -167,7 +181,7 @@ sudo pacman -S ffmpeg
 
 Restart Parley after installation. Check logs for `LinuxAudioPlayer: Using ffplay` to confirm.
 
-**Player Preference**: Parley selects players in order: ffplay → paplay → aplay. ffplay supports all NWN audio formats including IMA ADPCM.
+**Player Preference**: Parley selects players in order: ffplay > paplay > aplay. ffplay supports all NWN audio formats including IMA ADPCM.
 
 ---
 
@@ -184,6 +198,6 @@ See [How to Capture Logs](How-to-Capture-Logs) for log file locations and how to
 
 ---
 
-*Page freshness: 2026-01-24*
+*Page freshness: 2026-03-19*
 
 [Home](Home) | [Index](Index)

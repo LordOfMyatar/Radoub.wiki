@@ -11,7 +11,7 @@ Visual flowchart for dialog structure using native Avalonia controls.
 Displays your dialog as a flowchart with:
 - Hierarchical node layout (Sugiyama algorithm)
 - Color-coded speakers
-- Script indicators
+- Script and quest tag indicators
 - Bidirectional selection sync
 - Multiple layout modes
 - Collapse/expand subtrees (v0.1.71+)
@@ -26,13 +26,13 @@ Press **F5** to open the flowchart in Floating Window mode.
 
 ### Menu
 
-**View → Flowchart → Open** (or F5)
+**View > Flowchart > Open** (or F5)
 
 ---
 
 ## Layout Modes
 
-Choose your preferred layout from **View → Flowchart → Layout**:
+Choose your preferred layout from **View > Flowchart > Layout**:
 
 | Mode | Description |
 |------|-------------|
@@ -57,12 +57,12 @@ Manage visual complexity by collapsing subtrees:
 | Control | Action |
 |---------|--------|
 | **Double-click node** | Toggle collapse/expand for that subtree |
-| **▶ Collapse All** button | Collapse all nodes with children |
-| **▼ Expand All** button | Expand all collapsed nodes |
+| **Collapse All** button | Collapse all nodes with children |
+| **Expand All** button | Expand all collapsed nodes |
 
 Collapsed nodes show a child count indicator:
-- **▶ 5** = 5 hidden children (collapsed)
-- **▼ 5** = 5 visible children (expanded)
+- **5** = 5 hidden children (collapsed)
+- **5** = 5 visible children (expanded)
 
 The status bar shows hidden node count: "12 nodes shown (8 hidden)"
 
@@ -124,12 +124,13 @@ Nodes have theme-aware backgrounds for text readability, with thick colored bord
 - **Owner**: Orange border
 - **Named NPCs**: Custom or hash-assigned border colors
 
-### Script Indicators
+### Node Indicators
 
 | Icon | Meaning |
 |------|---------|
 | ⚡ | Has action script |
 | ❓ | Has condition script |
+| 📋 | Has quest tag assigned |
 
 ### Link Nodes
 
@@ -144,13 +145,13 @@ Referenced nodes (links) show:
 
 ### PNG Export
 
-**View → Flowchart → Export → PNG**
+**View > Flowchart > Export > PNG**
 
 Exports the current flowchart view as a PNG image at 96 DPI. The export captures the actual rendered graph with proper hierarchical layout.
 
 ### SVG Export
 
-**View → Flowchart → Export → SVG**
+**View > Flowchart > Export > SVG**
 
 Exports as SVG vector format. Uses hierarchical tree layout with subtree width balancing for readable output.
 
@@ -164,8 +165,8 @@ Exports as SVG vector format. Uses hierarchical tree layout with subtree width b
 | **-** | Zoom out |
 | **Reset** | Reset to 100% zoom |
 | **Fit** | Fit to window |
-| **▶ Collapse All** | Collapse all subtrees |
-| **▼ Expand All** | Expand all subtrees |
+| **Collapse All** | Collapse all subtrees |
+| **Expand All** | Expand all subtrees |
 
 ---
 
@@ -203,6 +204,6 @@ Selection sync should work automatically. If a node seems not selected, try clic
 
 ---
 
-*Page freshness: 2026-02-25*
+*Page freshness: 2026-03-19*
 
 [Home](Home) | [Index](Index)

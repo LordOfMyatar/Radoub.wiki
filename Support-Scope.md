@@ -19,11 +19,22 @@ Radoub is alpha software developed by a solo developer with AI assistance. Suppo
 
 The Aurora file formats (GFF, DLG, JRL, etc.) are the same between 1.69 and EE. Testing has focused on EE files, but 1.69 files should work. If you encounter issues with classic NWN files, please report them.
 
+## Tools
+
+| Tool | Status | Purpose |
+|------|--------|---------|
+| **Parley** | Released | Dialog editor (.dlg) |
+| **Manifest** | Released | Journal editor (.jrl) |
+| **Fence** | Released | Merchant/store editor (.utm) |
+| **Quartermaster** | Alpha | Creature/inventory editor (.utc/.bic) |
+| **Relique** | Alpha | Item editor (.uti) |
+| **Trebuchet** | Released | Launcher and module manager |
+
 ## How to Report Issues
 
 1. **Check existing issues** — [GitHub Issues](https://github.com/LordOfMyatar/Radoub/issues)
 2. **Open a new issue** with:
-   - Tool name (Parley/Manifest) and version
+   - Tool name and version
    - Platform and OS version
    - Steps to reproduce
    - **Screenshots** of the problem
@@ -44,4 +55,4 @@ The Aurora file formats (GFF, DLG, JRL, etc.) are the same between 1.69 and EE. 
 
 ---
 
-*Page freshness: 2025-12-31*
+*Page freshness: 2026-03-19*

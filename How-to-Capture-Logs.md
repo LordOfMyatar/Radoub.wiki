@@ -8,12 +8,16 @@ Log files help diagnose issues. Each tool writes logs to a dedicated folder.
 |------|----------|
 | **Parley** | `~/Radoub/Parley/Logs/` |
 | **Manifest** | `~/Radoub/Manifest/Logs/` |
+| **Quartermaster** | `~/Radoub/Quartermaster/Logs/` |
+| **Fence** | `~/Radoub/Fence/Logs/` |
+| **Relique** | `~/Radoub/Relique/Logs/` |
+| **Trebuchet** | `~/Radoub/Trebuchet/Logs/` |
 
 On Windows, `~` means `C:\Users\YourUsername\`.
 
 ## Finding Logs from the App
 
-1. Open **Help → About**
+1. Open **Help > About**
 2. Click **Export Logs**
 
 ![Export Logs](images/Menu_ExportLogs.png)
@@ -30,4 +34,4 @@ Logs are designed to strip sensitive information (like full file paths). If you 
 
 ---
 
-*Page freshness: 2025-12-22*
+*Page freshness: 2026-03-19*

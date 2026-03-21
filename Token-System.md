@@ -2,7 +2,7 @@
 
 This guide covers using NWN dialog and journal tokens in Radoub tools, including standard tokens, highlight tokens, and custom color tokens.
 
-**Applies to:** Parley, Manifest, Quartermaster
+**Applies to:** Parley, Manifest, Quartermaster, Relique
 
 ## Table of Contents
 
@@ -247,4 +247,4 @@ Change your module's `SetCustomToken()` calls to match Radoub's default numberin
 
 ---
 
-*Page freshness: 2026-01-12*
+*Page freshness: 2026-03-19*
