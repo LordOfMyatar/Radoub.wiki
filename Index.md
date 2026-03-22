@@ -46,6 +46,7 @@ Alphabetical listing of all wiki pages.
 
 - [Localized Strings (Bioware)](Bioware-Legacy-LocalizedStrings_Format) - Legacy localized string spec
 - [Manifest](Manifest) - Journal editor for JRL files
+- [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture) - Search engine architecture
 - [Manifest-Developer-Architecture](Manifest-Developer-Architecture) - Manifest code architecture
 - [Palette/ITP Format (Bioware)](Bioware-Legacy-PaletteITP_Format) - Legacy .itp spec
 - [Parley-Developer-Architecture](Parley-Developer-Architecture) - Parley code architecture
@@ -167,6 +168,9 @@ Alphabetical listing of all wiki pages.
 **Fence Internals**
 - [Fence-Developer-Architecture](Fence-Developer-Architecture)
 
+**Marlinspike (Search Engine)**
+- [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture)
+
 **Trebuchet Internals**
 - [Trebuchet-Developer-Architecture](Trebuchet-Developer-Architecture)
 
@@ -229,6 +233,6 @@ Original BioWare Aurora Engine file format specifications.
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-03-22*
 
 [Home](Home)

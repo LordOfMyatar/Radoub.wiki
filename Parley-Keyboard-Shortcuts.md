@@ -38,6 +38,18 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
+## Search
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+F` | Find in current file |
+| `Ctrl+Shift+F` | Find in module (all .dlg files) |
+| `F3` | Find next match |
+| `Shift+F3` | Find previous match |
+| `Escape` | Dismiss search bar |
+
+---
+
 ## Node Navigation
 
 | Shortcut | Action |
@@ -87,4 +99,4 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-03-22*

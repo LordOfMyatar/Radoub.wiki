@@ -9,7 +9,7 @@ Shared Aurora Engine file format parsing library for the Radoub toolset.
 Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
 
 **Status**: Stable
-**Tests**: 640+ tests across 28 test files
+**Tests**: 800+ tests across 35+ test files
 **Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
 
 ---
@@ -46,7 +46,7 @@ Radoub.Formats/
 ├── Jrl/           # JRL high-level API
 ├── Key/           # KEY index reader
 ├── Resolver/      # GameResourceResolver (NWN search order)
-├── Services/      # GameDataService (cached 2DA/TLK access)
+├── Services/      # GameDataService, GarbageFilterService
 ├── Settings/      # Configuration, path detection
 ├── Tlk/           # TLK string table reader
 ├── TwoDA/         # 2DA data table reader
@@ -57,7 +57,11 @@ Radoub.Formats/
 ├── Ifo/           # IFO module information reader/writer
 ├── Fac/           # FAC faction reputation reader/writer
 ├── Ssf/           # SSF soundset reader
-└── Gff/Variable/  # VarTableHelper for local variable read/write
+├── Gff/Variable/  # VarTableHelper for local variable read/write
+└── Search/        # Module-wide search engine (Marlinspike)
+    ├── Models/    # SearchCriteria, SearchMatch, FieldDefinition, enums
+    ├── Registry/  # SearchFieldRegistry, FieldRegistrations
+    └── Providers/ # IFileSearchProvider, DlgSearchProvider, GenericGffSearchProvider
 ```
 
 ### Design Patterns
@@ -324,6 +328,31 @@ foreach (var prop in item.Properties)
 
 ---
 
+## GarbageFilterService
+
+Singleton service for filtering garbage/placeholder labels from 2DA display names. User-configurable via `RadoubSettings.GarbageFilters`.
+
+**Pattern types**:
+- Plain string = case-insensitive substring match (e.g., `"deleted"` matches `"Deleted_Nunchaku"`)
+- `=` prefix = case-insensitive exact match (e.g., `"=User"` matches only `"User"`)
+
+**Defaults**: `"deleted"`, `"=padding"`, `"=User"`, etc. — shipped in `RadoubSettings.GetDefaultGarbageFilters()`.
+
+**Usage**:
+```csharp
+// Singleton — initialized from RadoubSettings on first access
+bool isGarbage = GarbageFilterService.Instance.IsGarbageLabel("Deleted_Nunchaku"); // true
+
+// TlkHelper.IsGarbageLabel() delegates here
+bool isGarbage = TlkHelper.IsGarbageLabel("BIORESERVED_DELETED"); // true
+```
+
+**Consumers**: `TlkHelper.IsGarbageLabel()`, `ItemViewModelFactory`, `ItemFilterPanel`, Fence `BaseItemTypeService`.
+
+**Configuration**: Edit `~/Radoub/radoub_settings.json` → `GarbageFilters` array. All 6 tools expose **Edit > Edit Settings File...** menu item for direct access.
+
+---
+
 ## UnifiedLogger
 
 Shared logging service for all Radoub tools. Provides session-based organization and privacy protection.
@@ -354,6 +383,79 @@ UnifiedLogger.LogApplication(LogLevel.ERROR, "Failed to load file", ex);
 ```
 
 **Log Location**: `~/[AppName]/Logs/[session-timestamp]/`
+
+---
+
+## Search Engine (Marlinspike)
+
+Module-wide search across Aurora Engine GFF file types. Part of Epic #42.
+
+### Architecture
+
+```
+SearchProviderFactory
+├── DlgSearchProvider          # Dialog tree search (entries, replies, links, starting list)
+├── GenericGffSearchProvider   # Fallback: walks any GFF tree
+└── (Phase 2: UTC, UTI, UTM, JRL, GIT providers)
+
+SearchFieldRegistry
+├── DLG fields (Text, Speaker, Scripts, Params, Sound, Quest, Comment)
+├── UTC fields (Names, Tag, Scripts, Variables, 13 event scripts)
+├── UTI fields (Name, Description, Tag)
+├── UTM fields (Name, Tag, Scripts, Variables)
+├── JRL fields (Category Name/Tag, Entry Text)
+└── IFO fields (Module Name/Description, Tag)
+```
+
+### Usage
+
+```csharp
+using Radoub.Formats.Search;
+
+// Search criteria
+var criteria = new SearchCriteria
+{
+    Pattern = "Louis Romain",
+    CaseSensitive = false,
+    WholeWord = false,
+    FieldTypeFilter = new[] { SearchFieldType.LocString }  // text only
+};
+
+// Search a single file
+var factory = SearchProviderFactory.CreateDefault();
+var provider = factory.GetProvider(ResourceTypes.Dlg);
+var gff = GffReader.Read("mydialog.dlg");
+var matches = provider.Search(gff, criteria);
+
+// Each match has location context
+foreach (var match in matches)
+{
+    var loc = match.Location as DlgMatchLocation;
+    Console.WriteLine($"{loc.DisplayPath}: {match.MatchedText}");
+    // "Entry #3: Louis Romain"
+}
+```
+
+### Search Field Types
+
+| Type | Behavior |
+|------|----------|
+| `LocString` | Searches all language variants in CExoLocString |
+| `Text` | Plain CExoString search |
+| `ResRef` | CResRef search (max 16 chars, warn on replace overflow) |
+| `Tag` | Case-insensitive by default |
+| `Script` | Script reference search |
+| `ScriptParam` | Key/value pair search |
+| `Variable` | VarTable name + string value search |
+
+### Phased Delivery
+
+| Phase | Status | Content |
+|-------|--------|---------|
+| 0 | Done | Search engine foundation (models, registry, DLG + generic providers) |
+| 1 | Done | Parley integration (ModuleSearchService, Ctrl+F, Ctrl+Shift+F module search) |
+| 2 | Planned | Multi-type providers (UTC, UTI, UTM, JRL, GIT) |
+| 3 | Planned | Replace engine, backup, tool dispatch |
 
 ---
 
@@ -414,6 +516,7 @@ Tests cover:
 - Resource resolution order
 - VarTableHelper read/write (48 tests)
 - GameDataService caching and resolution
+- Search engine: 84 tests (criteria, registry, providers, DLG tree search)
 
 ---
 
@@ -429,4 +532,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-03-22*

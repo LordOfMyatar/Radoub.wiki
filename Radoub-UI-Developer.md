@@ -111,6 +111,7 @@ Collapsible filter panel for ItemListView. Provides text search, source filterin
 - **Debounce**: 300ms delay before applying text filter (prevents lag during typing)
 - **Persistence**: Filter state saved via `IFilterSettings` interface
 - **Collapsible**: Panel collapses to save space when not filtering
+- **Garbage filtering**: Blank/invalid label checks removed; delegates to `GarbageFilterService` via `ItemViewModelFactory` upstream
 
 ### Usage
 
@@ -229,6 +230,8 @@ public class ItemViewModelFactory
 1. LocalizedName from UTI (if present)
 2. BaseItem name from baseitems.2da + TLK
 3. ResRef as fallback
+
+**Garbage filtering**: Delegates to `GarbageFilterService.Instance` (from Radoub.Formats) for label validation. No longer carries its own `IsGarbageLabel` / `IsValidTlkString` methods.
 
 ### EquipmentSlotViewModel
 
@@ -446,6 +449,46 @@ BrushManager.GetDisabledBrush(this)  // Gray
 
 Falls back to Material Design palette if theme doesn't define the semantic color.
 
+### FileSessionLockService
+
+Cross-tool file locking via JSON sidecar files. Prevents data corruption when the same file is opened in multiple tool instances.
+
+**Lock file**: `{filename}.radoub.lock` — JSON with PID, ProcessName, ToolName, Timestamp, Machine.
+
+**Static API**:
+
+| Method | Returns | Purpose |
+|--------|---------|---------|
+| `AcquireLock(filePath, toolName)` | `LockResult` | Acquire lock; cleans stale locks automatically |
+| `ReleaseLock(filePath)` | `void` | Release lock for one file |
+| `ReleaseAllLocks()` | `void` | Release all locks (call on app exit) |
+| `CheckLock(filePath)` | `LockInfo?` | Check if file is locked by another process |
+
+**LockResult enum**: `Acquired`, `AlreadyOwned`, `LockedByOther`
+
+**LockInfo properties**: `Pid`, `ToolName`, `ProcessName`, `Timestamp`, `Machine`
+
+**Stale lock handling**: If the PID in the lock file is no longer running (or process name mismatches due to PID reuse), the lock is treated as stale and cleaned up automatically.
+
+### DocumentState / IDocumentState
+
+Tracks document dirty state and generates title bar text. Shared across all tools.
+
+**Key properties**:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `IsDirty` | `bool` | Document has unsaved changes |
+| `IsLoading` | `bool` | Suppresses `MarkDirty` during file load |
+| `IsReadOnly` | `bool` | Blocks `MarkDirty`; `GetTitle()` appends `[Read-Only]` |
+| `CurrentFilePath` | `string?` | Current file path |
+
+**Key methods**: `MarkDirty()`, `ForceDirty()`, `ClearDirty()`, `GetTitle(extraInfo?)`
+
+**Event**: `DirtyStateChanged` — subscribe to update title bar.
+
+**IsReadOnly** (new): When `true`, `MarkDirty` is blocked and `GetTitle()` shows `[Read-Only]` indicator. Intended for use with `FileSessionLockService` when a file is locked by another process.
+
 ### SafeModeService
 
 Recovery from broken UI states (bad theme/font settings). Resets visual settings to defaults, with optional cache clearing (parameter_cache.json, PluginSettings.json, scrap.json). Activated before SettingsService initialization.
@@ -514,6 +557,89 @@ Falls back to `RadoubSettings.NeverwinterNightsPath` if `modulesDirectory` not p
 
 ---
 
+## Converters
+
+### BoolToErrorBrushConverter
+
+Shared value converter for validation border feedback. Returns `BrushManager.GetErrorBrush()` when `true`, `Brushes.Transparent` when `false`. Theme-aware via BrushManager for colorblind accessibility.
+
+**Singleton**: `BoolToErrorBrushConverter.Instance`
+
+**Usage** (AXAML):
+```xml
+<Border BorderBrush="{Binding HasErrors, Converter={x:Static converters:BoolToErrorBrushConverter.Instance}}" />
+```
+
+Consolidated from duplicate implementations in Relique and Trebuchet.
+
+---
+
+## ModuleSearchService
+
+Orchestrates multi-file search across module directories with progress reporting and cancellation. Used by Parley's Module Search (Ctrl+Shift+F) and planned for other tools.
+
+### Architecture
+
+```
+Radoub.UI/Services/Search/
+├── ModuleSearchService.cs        # Orchestration: discover files, search, aggregate
+└── Models/
+    ├── FileSearchResult.cs       # Per-file result (matches, tool ID, parse errors)
+    ├── ModuleSearchResults.cs    # Aggregated results (totals, grouping)
+    └── ScanProgress.cs           # Progress DTO (phase, current file, counts)
+```
+
+### Key Methods
+
+| Method | Purpose |
+|--------|---------|
+| `ScanModuleAsync(path, criteria, progress, token)` | Full module scan with progress/cancellation |
+| `SearchSingleFile(filePath, criteria)` | Single-file search |
+| `DiscoverFiles(modulePath, fileTypeFilter)` | Enumerate GFF files by extension |
+
+### Data Flow
+
+```mermaid
+sequenceDiagram
+    participant Tool as Tool Window
+    participant MSS as ModuleSearchService
+    participant SPF as SearchProviderFactory
+    participant GR as GffReader
+
+    Tool->>MSS: ScanModuleAsync(path, criteria)
+    MSS->>MSS: DiscoverFiles(fileTypeFilter)
+    loop Each file (Task.Run)
+        MSS->>GR: Read(filePath)
+        MSS->>SPF: GetProvider(resourceType)
+        SPF-->>MSS: IFileSearchProvider
+        MSS->>MSS: Search → FileSearchResult
+        MSS-->>Tool: IProgress<ScanProgress>
+    end
+    MSS-->>Tool: ModuleSearchResults
+```
+
+### Tool Dispatch
+
+`ModuleSearchService` maps resource types to tool IDs for launching the correct editor from search results:
+
+| Extension | Tool ID | Editor |
+|-----------|---------|--------|
+| `.dlg` | `parley` | Parley |
+| `.utc` / `.bic` | `quartermaster` | Quartermaster |
+| `.uti` | `relique` | Relique |
+| `.utm` | `fence` | Fence |
+| `.jrl` | `manifest` | Manifest |
+
+### Models
+
+**FileSearchResult**: Per-file envelope — `FilePath`, `Matches`, `ToolId`, `HadParseError`
+
+**ModuleSearchResults**: Aggregate — `TotalMatches`, `FilesWithMatches`, `Duration`, `WasCancelled`. Methods: `GroupByExtension()`, `GroupByTool()`
+
+**ScanProgress**: DTO — `Phase` ("Discovering files" / "Searching" / "Complete"), `CurrentFile`, `FilesScanned`, `TotalFiles`, `MatchesFound`
+
+---
+
 ## Testing
 
 ```bash
@@ -529,7 +655,10 @@ Tests cover:
 - ThemeOverride UseSharedTheme serialization (#1533)
 - CommandLineParser --mod/-m flag parsing (#1781)
 - ProjectPathResolver path resolution (#1781)
+- DocumentState IsReadOnly blocking and title bar indicator (#1888)
+- FileSessionLockService acquire/release/stale lock cleanup (#1888)
+- ModuleSearchService scan, progress, cancellation (#1841)
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-03-22*

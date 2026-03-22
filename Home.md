@@ -63,6 +63,14 @@ The central hub for Radoub tools.
 - Unpack and build modules
 - Launch NWN:EE for testing
 
+### Marlinspike - Search Engine
+
+Cross-tool find and replace for Aurora Engine files.
+
+- [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture) - Technical architecture
+- Search files and metadata across module directories
+- Integrated into Parley (Ctrl+F, Ctrl+Shift+F)
+
 ### Radoub.Formats - Shared Library
 
 Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
@@ -112,6 +120,7 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 | [Parley-Developer-Testing](Parley-Developer-Testing) | Parley testing guide |
 | [Manifest-Developer-Architecture](Manifest-Developer-Architecture) | Manifest code architecture |
 | [Fence-Developer-Architecture](Fence-Developer-Architecture) | Fence code architecture |
+| [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture) | Search engine architecture |
 | [Trebuchet-Developer-Architecture](Trebuchet-Developer-Architecture) | Trebuchet code architecture |
 | [Radoub.Formats](Radoub-Formats) | Shared format parsing library |
 
@@ -133,4 +142,4 @@ This toolset is developed through AI-human collaboration. See [About Radoub and 
 
 ---
 
-*Page freshness: 2026-03-07*
+*Page freshness: 2026-03-22*

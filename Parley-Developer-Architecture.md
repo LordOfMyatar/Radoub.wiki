@@ -34,6 +34,7 @@ Code organization and data flow paths for Parley's core operations.
 - [Flowchart System](#flowchart-system)
 - [Token System](#token-system-v01113)
 - [SettingsWindow Controllers](#settingswindow-controllers-v01105)
+- [Search System](#search-system-v01155)
 - [Usage Guidelines](#usage-guidelines)
 
 ---
@@ -413,6 +414,7 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | **NodeCreationHelper** | Smart node creation with debouncing |
 | **ResourceBrowserManager** | Sound/Creature browser dialogs, recent items persistence |
 | **KeyboardShortcutManager** | Data-driven keyboard shortcuts |
+| **DialogSearchService** | Single-file search via DlgSearchProvider |
 | **DebugAndLoggingHandler** | Log export, scrap operations |
 | **WindowPersistenceManager** | Window/panel persistence |
 
@@ -911,6 +913,107 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 
 ---
 
+## Search System (v0.1.155+)
+
+Single-file and module-wide search for dialog content, scripts, metadata.
+
+### Components
+
+| Component | Location | Purpose |
+|-----------|----------|---------|
+| **DialogSearchService** | `Services/` | Single-file search orchestration |
+| **SearchBar** | `Controls/` | Inline search UI (Ctrl+F) |
+| **ModuleSearchWindow** | `Views/` | Module-wide search UI (Ctrl+Shift+F) |
+
+### Single-File Search (Ctrl+F)
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant SB as SearchBar
+    participant DSS as DialogSearchService
+    participant DSP as DlgSearchProvider
+    participant MW as MainWindow
+
+    U->>SB: Ctrl+F → type query
+    SB->>SB: Debounce (300ms)
+    SB->>DSS: Search(filePath, criteria)
+    DSS->>DSP: Search(gff, criteria)
+    DSP-->>DSS: SearchMatch[]
+    DSS-->>SB: Match count
+    U->>SB: Enter / Shift+Enter
+    SB->>DSS: NextMatch() / PreviousMatch()
+    DSS-->>SB: Current match
+    SB-->>MW: NavigateToMatch event
+    MW->>MW: NavigateToDialogNode()
+    MW->>MW: FindTreeNodeByReference() → ExpandToNode() → Select
+```
+
+**SearchBar features**:
+- Field filter ComboBox (Content, Identity, Script, Metadata)
+- Regex and case-sensitive options
+- `FindControl<T>()` resolution (required for TabItem deferred content)
+- Enter/Shift+Enter for next/previous, Escape to dismiss
+- Status bar shows matched field name and text preview
+
+**DialogSearchService**:
+- Re-reads file from disk on each search (captures unsaved state)
+- Wraps `DlgSearchProvider` from `Radoub.Formats.Search`
+- `NextMatch()` / `PreviousMatch()` with wraparound
+
+### Module-Wide Search (Ctrl+Shift+F)
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant MSW as ModuleSearchWindow
+    participant MSS as ModuleSearchService
+    participant SPF as SearchProviderFactory
+
+    U->>MSW: Ctrl+Shift+F → enter query
+    MSW->>MSS: ScanModuleAsync(path, criteria, progress, token)
+    MSS->>MSS: DiscoverFiles(.dlg)
+    loop Each .dlg file
+        MSS->>SPF: GetProvider(ResourceTypes.Dlg)
+        SPF-->>MSS: DlgSearchProvider
+        MSS->>MSS: SearchSingleFile()
+        MSS-->>MSW: IProgress<ScanProgress>
+    end
+    MSS-->>MSW: ModuleSearchResults
+    MSW->>MSW: DisplayResults (TreeView: File → Matches)
+    U->>MSW: Double-click result
+    MSW->>MSW: Launch new Parley instance (--file arg)
+```
+
+**ModuleSearchWindow features**:
+- Progress reporting (phase, current file, file count, match count)
+- CancellationToken support for mid-search cancel
+- TreeView results: file nodes (with count) → match nodes (with preview)
+- Parse errors shown as separate nodes
+- FileTypeFilter forced to `.dlg` for Parley
+
+### Keyboard Shortcuts
+
+| Shortcut | Phase | Handler |
+|----------|-------|---------|
+| `Ctrl+F` | Tunneling | `OnFind()` — show SearchBar |
+| `F3` | Bubbling | `OnFindNext()` — next match |
+| `Shift+F3` | Bubbling | `OnFindPrevious()` — previous match |
+| `Ctrl+Shift+F` | Bubbling | `OnSearchModule()` — open ModuleSearchWindow |
+
+**Tunneling phase** for Ctrl+F intercepts before TextBox consumes the keystroke.
+
+### Tree Navigation
+
+`NavigateToDialogNode()` in `MainWindow.MenuHandlers.cs`:
+1. Extract `DlgMatchLocation` (node type + index)
+2. Look up `DialogNode` from `Entries`/`Replies` by index
+3. `FindTreeNodeByReference()` — recursive, calls `PopulateChildren()` to force lazy-load
+4. `ExpandToNode()` — marks all ancestors `IsExpanded=true`
+5. Select node in TreeView, update status bar with match details
+
+---
+
 ## See Also
 
 - [Parley-Developer-Testing](Parley-Developer-Testing) - Testing guide
@@ -924,4 +1027,4 @@ private void OnFontSizeChanged(object? sender, RangeBaseValueChangedEventArgs e)
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-03-22*

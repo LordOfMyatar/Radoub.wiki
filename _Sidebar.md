@@ -93,6 +93,9 @@
 **Fence Internals**
 - [Architecture](Fence-Developer-Architecture)
 
+**Marlinspike (Search Engine)**
+- [Architecture](Marlinspike-Developer-Architecture)
+
 **Trebuchet Internals**
 - [Architecture](Trebuchet-Developer-Architecture)
 
@@ -162,6 +165,6 @@ Original BioWare Aurora Engine file format specifications.
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-03-22*
 
 [Index](Index)
