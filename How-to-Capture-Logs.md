@@ -17,16 +17,21 @@ On Windows, `~` means `C:\Users\YourUsername\`.
 
 ## Finding Logs from the App
 
-1. Open **Help > About**
-2. Click **Export Logs**
+All tools have two menu options for accessing logs:
 
-![Export Logs](images/Menu_ExportLogs.png)
+| Action | Menu Location |
+|--------|---------------|
+| **Export Logs for Support** | Help > Export Logs for Support (creates a zip of all session logs) |
+| **Open Log Folder** | Help > Open Log Folder (opens the log directory in your file explorer) |
+
+> **Parley note**: In Parley, these options are under Settings > Logging instead of Help.
 
 ## Which Log to Attach
 
 - Logs are organized by session date/time
 - Find the session where the issue occurred
 - Attach the most recent `.log` file to your GitHub issue
+- Or use **Export Logs for Support** to create a zip of all sessions
 
 ## Privacy Note
 
@@ -34,4 +39,4 @@ Logs are designed to strip sensitive information (like full file paths). If you 
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-03-23*
