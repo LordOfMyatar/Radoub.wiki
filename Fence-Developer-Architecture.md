@@ -36,13 +36,12 @@ Fence/
 │   │   └── SettingsWindow.axaml(.cs)
 │   ├── ViewModels/
 │   │   ├── StoreItemViewModel.cs
-│   │   ├── PaletteItemViewModel.cs
-│   │   └── SelectableBaseItemTypeViewModel.cs
+│   │   ├── SelectableBaseItemTypeViewModel.cs
+│   │   └── VariableViewModel.cs
 │   ├── Services/
 │   │   ├── CommandLineService.cs
 │   │   ├── SettingsService.cs
-│   │   ├── BaseItemTypeService.cs
-│   │   ├── ItemResolutionService.cs
+│   │   ├── ItemResolutionService.cs (includes ResolvedItemData with SourceLocation)
 │   │   └── FenceScriptBrowserContext.cs
 │   └── Themes/
 │       ├── dark.json
@@ -69,22 +68,27 @@ graph TB
 
     subgraph ViewModels["ViewModel Layer"]
         SIV[StoreItemViewModel]
-        PIV[PaletteItemViewModel]
+        IVM[ItemViewModel<br/>from Radoub.UI]
         BIV[SelectableBaseItemTypeViewModel]
+        VVM[VariableViewModel]
     end
 
     subgraph Services["Service Layer"]
         IRS[ItemResolutionService]
-        BIS[BaseItemTypeService]
+        IVMF[ItemViewModelFactory]
         SS[SettingsService]
         CLS[CommandLineService]
         FSBC[FenceScriptBrowserContext]
+        FSLS[FileSessionLockService]
     end
 
     subgraph SharedUI["Radoub.UI"]
         TM[ThemeManager]
+        IFP[ItemFilterPanel]
         SBW[ScriptBrowserWindow]
         FBPB[FileBrowserPanelBase]
+        SPC[SharedPaletteCacheService]
+        IIS[ItemIconService]
     end
 
     subgraph Formats["Radoub.Formats"]
@@ -92,14 +96,19 @@ graph TB
         UW[UtmWriter]
         UTIR[UtiReader]
         GDS[IGameDataService]
+        BIS[BaseItemTypeService]
     end
 
     MW --> SIV
-    MW --> PIV
+    MW --> IVM
     MW --> BIV
+    MW --> VVM
     MW --> IRS
     MW --> BIS
-    MW --> SS
+    MW --> IVMF
+    MW --> IFP
+    MW --> IIS
+    MW --> FSLS
     MW --> SBP
     SBP --> FBPB
     SW --> SS
@@ -107,6 +116,8 @@ graph TB
     IRS --> GDS
     IRS --> UTIR
     BIS --> GDS
+    IVMF --> GDS
+    MW --> SPC
 ```
 
 ---
@@ -115,19 +126,21 @@ graph TB
 
 | Service | Purpose |
 |---------|---------|
-| **ItemResolutionService** | Resolves item data from ResRef, calculates prices (language-aware) |
-| **BaseItemTypeService** | Loads base item types from baseitems.2da |
+| **ItemResolutionService** | Resolves item data from ResRef with SourceLocation and PropertiesDisplay, calculates prices (language-aware) |
+| **ItemViewModelFactory** | From Radoub.UI — resolves display names, properties, equipable slots for palette items |
+| **BaseItemTypeService** | Loads base item types from baseitems.2da (from Radoub.Formats since #1987) |
 | **SettingsService** | Application settings persistence (singleton) |
 | **CommandLineService** | Command-line argument parsing |
 | **FenceScriptBrowserContext** | IScriptBrowserContext for shared ScriptBrowserWindow |
+| **FileSessionLockService** | File locking to prevent concurrent edits across tool instances |
 
 ### ItemResolutionService
 
 Resolves item data from ResRef strings with multi-stage fallback:
 
 ```csharp
-var itemData = _itemResolutionService.ResolveItem(resRef, moduleDirectory);
-// Returns: DisplayName, BaseItemType, BaseValue, SellPrice, BuyPrice
+var itemData = _itemResolutionService.ResolveItem(resRef);
+// Returns: DisplayName, BaseItemType, BaseValue, SellPrice, BuyPrice, PropertiesDisplay, SourceLocation
 ```
 
 **Resolution Order**:
@@ -158,18 +171,21 @@ SellPrice = BaseValue * (1 + MarkUp / 100.0)
 BuyPrice = BaseValue * (1 - MarkDown / 100.0)
 ```
 
-### BaseItemTypeService
+### BaseItemTypeService (Radoub.Formats)
 
-Loads base item types from `baseitems.2da` for restriction checkboxes:
+Shared service in `Radoub.Formats.Services` since #1987 (previously local copies in Fence and Relique). Loads base item types from `baseitems.2da` with unified `BaseItemTypeInfo` model supporting both Fence (StorePanel) and Relique (ModelType, Stacking, Charges) needs.
 
 ```csharp
-var types = _baseItemTypeService.GetAllBaseItemTypes();
-// Returns list of (Index, DisplayName) tuples
+var service = new BaseItemTypeService(gameDataService);
+var types = service.GetBaseItemTypes();
+// Returns List<BaseItemTypeInfo> with Index, DisplayName, Label, StorePanel, ModelType, etc.
 ```
 
-**Name Conversion**: Converts label names to display names:
-- `BASE_ITEM_SHORTSWORD` → `Shortsword`
-- `BASE_ITEM_ARROW` → `Arrow`
+**Name Conversion**: Converts label names to display names via TLK resolution, with `TlkHelper.FormatBaseItemLabel()` fallback.
+
+**Display name filtering**: Filters garbage/placeholder labels via `GarbageFilterService`.
+
+**Store panel mapping**: `GetStorePanelForBaseItem()` and `GetUtmStorePanel()` convert 2DA StorePanel values to UTM panel constants.
 
 **Fallback**: Returns hardcoded list if 2DA unavailable.
 
@@ -187,13 +203,15 @@ settings.ThemeId = "dark";
 settings.LeftPanelWidth = 300; // Clamped 50-2000
 ```
 
+**Edit Settings File...**: Menu item (Edit > Edit Settings File...) opens `radoub_settings.json` in the default text editor. Present in all 6 tools.
+
 **Tracked Settings**:
 - Window position, size, maximized state
 - Panel widths (left/right)
-- Font size and family
-- Theme ID
 - Log retention and level
 - Recent files (up to 20)
+
+**Theme/font** (#2006): Font size, font family, and theme ID are no longer stored in per-tool settings. These are read from `RadoubSettings.SharedFontSize`, `SharedFontFamily`, and `SharedThemeId` (managed by Trebuchet). Fence re-reads `RadoubSettings.json` on window activation to pick up changes.
 
 ### CommandLineService
 
@@ -212,6 +230,16 @@ if (options.SafeMode) { /* use safe mode */ }
 - `--file <path>`, `-f <path>` - Open file
 - Bare paths - Treated as file if exists
 
+### FileSessionLockService
+
+Prevents concurrent edits of the same UTM file across multiple Fence (or other Radoub tool) instances:
+
+- `AcquireLock(filePath)` called in `LoadFile()` — acquires an exclusive lock
+- `ReleaseLock(filePath)` called on File → New and File → Close
+- `ReleaseAllLocks()` called on application exit
+- Lock conflicts logged at WARN level
+- When a lock cannot be acquired, the file opens in **read-only mode** (`DocumentState.IsReadOnly = true`) and save is blocked
+
 ---
 
 ## ViewModels
@@ -228,20 +256,28 @@ Represents an item in the store inventory:
 | `Infinite` | bool | Infinite stock flag |
 | `PanelId` | int | Panel (category) ID |
 | `BaseItemType` | string | Base item type name |
+| `BaseItemIndex` | int | Index into baseitems.2da |
 | `SellPrice` | int | Calculated sell price |
 | `BuyPrice` | int | Calculated buy price |
+| `IconBitmap` | Bitmap? | Item icon for grid display |
+| `SourceLocation` | string | Source file name (e.g., "templates.bif") |
 
-### PaletteItemViewModel
+### ItemViewModel (from Radoub.UI)
 
-Represents an available item in the palette:
+Palette items use the shared `ItemViewModel` from Radoub.UI (same as Quartermaster). Key properties used by Fence:
 
 | Property | Type | Purpose |
 |----------|------|---------|
-| `ResRef` | string | Resource reference |
-| `DisplayName` | string | Item display name |
-| `BaseItemType` | string | Base item type |
-| `BaseValue` | int | Base gold value |
-| `IsStandard` | bool | Standard vs custom content |
+| `ResRef` | string | Resource reference (init-only) |
+| `Name` | string | Resolved display name |
+| `BaseItemName` | string | Base item type name |
+| `BaseItem` | int | Index into baseitems.2da (init-only) |
+| `Value` | uint | Base gold value (init-only) |
+| `PropertiesDisplay` | string | Resolved property strings for search |
+| `Source` | GameResourceSource | Bif/Override/Hak/Module |
+| `SourceLocation` | string | Source file name (e.g., "cep2_add_wpn.hak") |
+| `IconBitmap` | Bitmap? | Lazy-loaded item icon |
+| `EquipableSlotFlags` | int | Bitmask for slot filter |
 
 ### SelectableBaseItemTypeViewModel
 
@@ -252,6 +288,29 @@ Checkbox item for buy restrictions:
 | `BaseItemIndex` | int | Index in baseitems.2da |
 | `DisplayName` | string | Type display name |
 | `IsSelected` | bool | Checkbox state |
+
+### VariableViewModel
+
+Represents a local variable with real-time validation:
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| `Name` | string | Variable name |
+| `Type` | int | Variable type (int, float, string, etc.) |
+| `Value` | string | Variable value |
+| `HasError` | bool | True when validation fails |
+| `ErrorMessage` | string | Validation error description |
+
+**Validation rules** (driven by `MainWindow.Variables.cs`):
+
+| Condition | Behavior |
+|-----------|----------|
+| Empty name | Red border + error text (real-time) |
+| Duplicate name | Red border + error text (real-time); save blocked |
+| Empty name on save | Variable stripped silently |
+
+- `ValidateVariablesRealTime()` — runs on every name change, updates `HasError`/`ErrorMessage`
+- `ValidateVariablesForSave()` — runs before write; blocks save if duplicates exist, strips empty-name entries
 
 ---
 
@@ -325,21 +384,35 @@ sequenceDiagram
 
 ## Data Flow: Populate Palette
 
+Uses load-all-then-filter strategy with shared cross-tool cache (matching Quartermaster):
+
 ```mermaid
 sequenceDiagram
     participant MW as MainWindow
-    participant GDS as IGameDataService
-    participant IRS as ItemResolutionService
+    participant SPC as SharedPaletteCacheService
+    participant IVMF as ItemViewModelFactory
+    participant IFP as ItemFilterPanel
 
-    MW->>GDS: GetResourcesByType(UTI)
-    GDS-->>MW: List<ResourceEntry>
-    loop For each resource
-        MW->>IRS: ResolveItem(resRef)
-        IRS-->>MW: ItemData
-        MW->>MW: Create PaletteItemViewModel
+    MW->>SPC: GetAggregatedCache(activeHakPaths)
+    SPC-->>MW: List<SharedPaletteCacheItem>
+    alt Cache miss (cold path)
+        MW->>MW: Task.WhenAll(BuildCache, ScanHaks)
+        Note over MW: Cache build + HAK scan run in parallel<br/>Re-aggregates after both complete
     end
-    MW->>MW: Update Palette DataGrid
+    MW->>MW: LoadAllPaletteItemsAsync()
+    loop For each cached item
+        MW->>MW: Create ItemViewModel (init properties + SourceLocation)
+        MW->>IVMF: PopulateEquipableSlots(vm, baseItemType)
+    end
+    MW->>IFP: Items = PaletteItems
+    MW->>IFP: ApplyFilter()
+    IFP-->>MW: FilteredItems (bound to DataGrid)
+    Note over MW: Background HAK scan may discover new items<br/>→ reloads palette when complete
 ```
+
+**Cache**: Shared at `~/Radoub/Cache/ItemPalette/` across QM and Fence. Version 3 includes `PropertiesDisplay` and `SourceLocation`.
+
+**Filtering**: `ItemFilterPanel` provides text search (name/tag/resref), type filter, slot filter, property search, and source checkboxes. `ShowCustom` defaults to true in Fence to include module items.
 
 ---
 
@@ -351,14 +424,23 @@ sequenceDiagram
 |-----------|-------|
 | `UtmReader` / `UtmWriter` | Read/write store files |
 | `UtiReader` | Read item files for resolution |
+| `UtmSearchProvider` | Search/replace store fields + inventory ResRefs/names (Marlinspike + SearchBar) |
 | `IGameDataService` | BIF/TLK/2DA lookups |
+| `BaseItemTypeService` | Base item types from baseitems.2da (#1987, moved from local) |
 | `UnifiedLogger` | Session-based logging |
 
 ### Radoub.UI
 
 | Component | Usage |
 |-----------|-------|
-| `ThemeManager` | Theme loading and switching |
+| `ItemViewModel` | Shared palette item ViewModel (replaces custom PaletteItemViewModel) |
+| `ItemViewModelFactory` | Resolves display names, properties, equipable slots |
+| `ItemFilterPanel` | Shared filter control (text, type, slot, property search) |
+| `StoreBrowserPanel` | File browser with Module/HAK/BIF checkboxes, archive loading, Copy to Module |
+| `SharedPaletteCacheService` | Cross-tool item palette cache |
+| `ItemIconService` | Item icon loading from game data |
+| `StatusBarControl` | Shared status bar with ModuleIndicator (#1987) |
+| `ThemeManager` | Theme loading via `ApplySharedTheme()`; re-applies on window activation (#2006) |
 | `SafeModeService` | Visual reset functionality |
 | `EasterEggService` | Special theme effects |
 | `RadoubSettings` | Shared game path configuration |
@@ -413,17 +495,28 @@ public async Task OpenFileAsync(string path)
     _currentFilePath = path;
     _moduleDirectory = Path.GetDirectoryName(path)!;
 
+    // Acquire file lock — opens read-only if lock fails
+    FileSessionLockService.AcquireLock(path);
+
     PopulateStoreProperties();
     PopulateInventoryGrid();
     UpdateRecentFiles(path);
 }
 ```
 
+**File locking**: On open, `FileSessionLockService.AcquireLock()` attempts an exclusive lock. If another instance holds the lock, the file opens in read-only mode (`DocumentState.IsReadOnly = true`) with a WARN log. Locks are released on File → New, File → Close, and application exit (`ReleaseAllLocks()`).
+
 ### Saving Files
 
 ```csharp
 public async Task SaveFileAsync()
 {
+    // Blocked if read-only (file locked by another instance)
+    if (_documentState.IsReadOnly) return;
+
+    // Variable validation — blocks on duplicates, strips empty names
+    if (!ValidateVariablesForSave()) return;
+
     UpdateStoreFromUI();
 
     var data = UtmWriter.Write(_currentStore);
@@ -447,9 +540,10 @@ dotnet test Fence/Fence.Tests
 |------------|----------|
 | CommandLineServiceTests | Help flags, file flags, bare paths, case insensitivity |
 | SettingsServiceTests | Singleton, persistence, property validation, recent files |
-| PaletteCacheServiceTests | Palette caching, invalidation |
 | BaseItemTypeServiceWithGameDataTests | Base item type resolution from 2DA |
-| ItemResolutionServiceWithGameDataTests | Item resolution with game data lookups |
+| ItemResolutionServiceWithGameDataTests | Item resolution with game data lookups (includes SourceLocation) |
+| SelectableBaseItemTypeViewModelTests | IsSelected binding, PropertyChanged, select-all/clear-all |
+| StoreItemViewModelTests | Infinite flag, ResRef, all property change notifications |
 
 ---
 
@@ -480,7 +574,7 @@ dotnet test Fence/Fence.Tests
 - [x] Script fields (OnOpenStore, OnStoreClosed) via shared ScriptBrowserWindow
 - [x] Variables panel (local variable editing via VarTableHelper)
 - [x] Comment field (multi-line developer notes)
-- [x] StoreBrowserPanel (collapsible left panel with HAK support, F4 toggle)
+- [x] StoreBrowserPanel (collapsible left panel with Module/HAK/BIF checkboxes, F4 toggle, archive loading, Copy to Module)
 - [x] Status bar moved to top with themed styling
 - [x] TLK language support (View menu language selection)
 - [x] File delete from browser panel
@@ -519,4 +613,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-03-15*
+*Page freshness: 2026-03-28*

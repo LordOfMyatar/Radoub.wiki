@@ -76,7 +76,10 @@ Alphabetical listing of all wiki pages.
 - [Radoub-Formats-TLK](Radoub-Formats-TLK) - TLK format documentation
 - [Radoub-Formats-UTI](Radoub-Formats-UTI) - UTI item blueprint format
 - [Radoub-Formats-UTC](Radoub-Formats-UTC) - UTC creature blueprint format
+- [Radoub-Formats-UTP](Radoub-Formats-UTP) - UTP placeable blueprint format
+- [Radoub-Formats-UTD](Radoub-Formats-UTD) - UTD door blueprint format
 - [Radoub-Formats-UTM](Radoub-Formats-UTM) - UTM store blueprint format
+- [Radoub-Formats-ARE](Radoub-Formats-ARE) - ARE area properties format
 - [Radoub-Formats-BIC](Radoub-Formats-BIC) - BIC player character format
 - [Radoub-UI-Developer](Radoub-UI-Developer) - Shared UI components library
 - [Script Browser](Parley-Script-Browser) - Find scripts and parameters
@@ -191,6 +194,9 @@ Alphabetical listing of all wiki pages.
 - [Radoub-Formats-UTI](Radoub-Formats-UTI) - Item Blueprints
 - [Radoub-Formats-UTC](Radoub-Formats-UTC) - Creature Blueprints
 - [Radoub-Formats-UTM](Radoub-Formats-UTM) - Store Blueprints
+- [Radoub-Formats-UTP](Radoub-Formats-UTP) - Placeable Blueprints
+- [Radoub-Formats-UTD](Radoub-Formats-UTD) - Door Blueprints
+- [Radoub-Formats-ARE](Radoub-Formats-ARE) - Area Properties
 - [Radoub-Formats-BIC](Radoub-Formats-BIC) - Player Characters
 
 ### Help

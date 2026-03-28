@@ -80,7 +80,7 @@ graph TB
 | Service | Purpose |
 |---------|---------|
 | **TlkService** | TLK loading and StrRef resolution (singleton) |
-| **ThemeManager** | Theme loading and application |
+| **ThemeManager** | Theme loading and application; MainWindow subscribes to `ThemeApplied` to refresh module indicator on theme change |
 | **SettingsService** | Application settings persistence |
 | **SpellCheckService** | Spell-checking with Hunspell dictionaries (singleton) |
 | **FileSessionLockService** | File locking to prevent concurrent edits across tools |
@@ -117,11 +117,11 @@ var info = TlkService.Instance.GetLocStringInfo(locString);
 
 Persists user preferences to `~/Radoub/Manifest/ManifestSettings.json`:
 - Window position and size
-- Font size and family
-- Theme preference
 - Logging settings (retention, log level)
 - Spell-check enabled state
 - Recent files list
+
+**Theme/font** (#2006): Font size, font family, and theme ID are no longer stored in per-tool settings. These are read from `RadoubSettings.SharedFontSize`, `SharedFontFamily`, and `SharedThemeId` (managed by Trebuchet). Manifest re-reads `RadoubSettings.json` on window activation to pick up changes.
 
 ### SpellCheckService
 
@@ -479,4 +479,4 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-03-28*

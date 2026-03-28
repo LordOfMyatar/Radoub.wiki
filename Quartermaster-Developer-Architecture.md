@@ -44,7 +44,9 @@ Quartermaster/
 │   ├── App.axaml(.cs)
 │   ├── Program.cs
 │   ├── Controls/
-│   │   └── ModelPreviewGLControl.cs      # OpenGL 3D model preview
+│   │   ├── ModelPreviewGLControl.cs      # OpenGL 3D model preview (render loop, mesh/texture)
+│   │   ├── ModelViewController.cs       # Camera state, transforms, skinning (pure math)
+│   │   └── OpenGLShaderManager.cs       # Shader compile/link/uniforms (GL lifecycle)
 │   ├── Views/
 │   │   ├── MainWindow.axaml(.cs)         # Main window (9 partial files)
 │   │   ├── MainWindow.CreatureBrowser.cs
@@ -115,13 +117,15 @@ Quartermaster/
 │   │       ├── CharacterPanel.Soundset.cs
 │   │       ├── QuickBarPanel.axaml(.cs)    # Quick access bar
 │   │       └── PlaceholderPanel.axaml(.cs) # "Coming Soon" placeholder
+│   ├── Models/
+│   │   └── WizardDisplayItems.cs           # Shared SkillDisplayItem, SpellDisplayItem for NCW/LUW
 │   ├── ViewModels/
 │   │   ├── BindableBase.cs                 # INotifyPropertyChanged base
 │   │   ├── RelayCommand.cs                 # ICommand implementation
 │   │   ├── FeatListViewModel.cs
 │   │   ├── SpellListViewModel.cs
 │   │   ├── SpecialAbilityViewModel.cs
-│   │   └── VariableViewModel.cs
+│   │   └── VariableViewModel.cs            # HasError/ErrorMessage validation via BindableBase.SetProperty
 │   └── Services/
 │       ├── AbilityPointBuyService.cs       # D&D 3.5e point-buy allocation
 │       ├── AppearanceFilterHelper.cs       # Static: appearance list filtering logic
@@ -145,7 +149,7 @@ Quartermaster/
 │       ├── QuartermasterScriptBrowserContext.cs
 │       ├── ScriptTemplateService.cs        # Aurora Toolset script template INI import/export
 │       ├── SettingsService.cs              # User preferences
-│       ├── SkillDisplayHelper.cs           # Static: skill display text for wizards
+│       ├── SkillDisplayHelper.cs           # Static: INamedItem interface, FilterByName<T>, skill display text
 │       ├── SkillService.cs                 # Skill calculations
 │       ├── SpellService.cs                 # Spell lookup, auto-assign, caster detection
 │       ├── TextureService.cs               # PLT/TGA/DDS texture handling
@@ -171,6 +175,7 @@ Quartermaster/
     ├── LevelHistoryServiceTests.cs
     ├── LevelUpApplicationServiceTests.cs
     ├── LevelUpSkillDisplayTests.cs
+    ├── WizardDisplayItemTests.cs
     ├── MetamagicTests.cs
     ├── ModelServiceBoneTransformTests.cs
     ├── ModelServiceSeamOverlapTests.cs
@@ -208,6 +213,19 @@ MainWindow uses sidebar navigation with content panels. Panels extend `BasePanel
 - `GetSelectedTag<T>()` - Gets selected item's Tag value
 
 Events for dirty tracking (e.g., `CharacterChanged`, `AlignmentChanged`)
+
+### Variable Validation (AdvancedPanel)
+
+Real-time validation on local variables in `AdvancedPanel.axaml.cs`:
+
+| Component | Purpose |
+|-----------|---------|
+| `VariableViewModel.HasError` | Per-variable error state (set via `BindableBase.SetProperty`) |
+| `VariableViewModel.ErrorMessage` | Descriptive error text displayed below the variable row |
+| `ValidateVariablesRealTime()` | Runs on every variable name/type change, flags duplicates with red border + error text |
+| `HasDuplicateVariableErrors()` | Gate check — blocks save when duplicate variable names exist |
+
+On save, empty-name variables are stripped before writing to file.
 
 ```mermaid
 flowchart LR
@@ -282,7 +300,7 @@ flowchart TB
 | `FeatService` (3 partials) | Core: `GetFeatName()`, `GetFeatCategory()`. Prerequisites: `CheckFeatPrerequisites()` with optional `FeatPrereqOverrides` for projected state (class levels, abilities, skills, total level), OR-required feats, BAB/spell/skill checks. LevelUp: `GetClassFeatsGrantedAtLevel()`, `GetLevelUpFeatCount()`, auto-assign |
 | `ClassService` | Class data, levels, abilities, alignment restriction validation (per-axis LC/GE logic) |
 | `DomainService` | `GetDomainSpells()`, `GetDomainGrantedFeat()`, `GetDomainDescription()` from domains.2da |
-| `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()`, `GetPackagesForClass()`, `ResolveAppearanceSources()` (BIF/HAK/Override) |
+| `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()`, `GetPackagesForClass()`, `ResolveAppearanceSources()` (BIF/HAK/Override, prefix matching for part-based skeletons) |
 | `SpellService` | `GetSpellName()`, `GetSpellInfo()`, `IsCasterClass()`, `IsArcaneCaster()`, `IsDivineCaster()` |
 | `ItemIconService` | `GetItemIconPath()`, `ResolveIcon()` |
 | `ModelService` | `GetModelPath()`, `FindModelResource()` (hardened: depth/recursion limits, cycle detection) |
@@ -302,7 +320,7 @@ flowchart TB
 | Helper | Purpose |
 |--------|---------|
 | `AppearanceFilterHelper` | Pure filtering logic: text search, BIF/HAK/Override source, exclude patterns |
-| `SkillDisplayHelper` | Skill display text: class/cross-class indicators, color determination, name filtering |
+| `SkillDisplayHelper` | `INamedItem` interface, generic `FilterByName<T>` for all wizard lists, skill display text |
 | `ValidationLevel` | Enum controlling rule enforcement: None (Chaotic Evil), Warning (True Neutral), Strict (Lawful Good) |
 
 ### Service Singleton Pattern
@@ -325,9 +343,10 @@ public class SettingsService : INotifyPropertyChanged
 
 | Component | Purpose |
 |-----------|---------|
-| `BaseToolSettingsService` | Shared settings handling |
+| `BaseToolSettingsService` | Shared settings handling (theme/font now from `RadoubSettings`, #2006) |
 | `FileOperationsHelper` | Recent files, open/save workflows |
-| `IDocumentState` | Common document state pattern |
+| `IDocumentState` | Common document state pattern (includes `IsReadOnly`) |
+| `FileSessionLockService` | Cross-instance file locking |
 | `RecentFilesMenuHelper` | Cross-tool recent files menu |
 | `WindowPositionHelper` | Window state persistence |
 
@@ -418,12 +437,18 @@ Both input classes encapsulate all wizard step data, enabling offline testing wi
 
 [Table of Contents](#table-of-contents)
 
-OpenGL-based creature appearance rendering via `ModelPreviewGLControl`.
+OpenGL-based creature appearance rendering split across three classes:
+
+- **ModelPreviewGLControl** — Avalonia `OpenGlControlBase` subclass: render loop, mesh buffer assembly, texture upload
+- **ModelViewController** — Pure math: camera state (rotation/zoom), world transforms, skinning transforms. No GL dependency, fully testable.
+- **OpenGLShaderManager** — GL lifecycle: shader compilation, linking, uniform setters. Owns shader program handle.
 
 ### Rendering Pipeline
 
 ```
 AppearancePanel → ModelService → TextureService → ModelPreviewGLControl
+                                                    ├── ModelViewController (transforms)
+                                                    └── OpenGLShaderManager (shaders/uniforms)
 ```
 
 ### Texture Fallback Chain
@@ -456,6 +481,19 @@ Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin s
 - Meshes with 0 vertices or 0 faces are skipped
 - NaN vertices excluded from rendering and bounds computation
 
+### Preview State Overlay
+
+`ModelPreviewGLControl` exposes a `PreviewState` enum and `PreviewStateChanged` event. `AppearancePanel` subscribes and shows/hides a warning overlay in the upper-right corner of the 3D preview area.
+
+| State | Condition | Overlay |
+|-------|-----------|---------|
+| None | No model loaded (null) | Hidden |
+| Complete | Meshes rendered, no emitter nodes | Hidden |
+| Incomplete | Meshes rendered + emitter nodes present | *"Preview incomplete"* |
+| NotAvailable | 0 renderable meshes (emitter-only model) | *"Preview not available"* |
+
+State is determined at the end of `UpdateMeshBuffersCore()` on the render thread and marshaled to the UI thread via `Dispatcher.UIThread.Post()`. Emitter detection uses `MdlModel.HasEmitterNodes()`.
+
 ### Model Transform
 
 - 30° FOV perspective projection (replaced orthographic)
@@ -464,13 +502,33 @@ Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin s
 - System.Numerics row-vector → GLSL column-vector matrix convention
 - Camera auto-framing via `CreateLookAt` based on model radius
 
+### Part-Based Body Parts
+
+Part-based creatures (humans, elves, dwarves) are composed from individual body part models. `LoadPartBasedCreatureModel()` loads 20 parts:
+
+Head, Neck, Chest (torso), Robe, Pelvis, Belt, Shoulders (L/R), Biceps (L/R), Forearms (L/R), Hands (L/R), Thighs (L/R), Shins (L/R), Feet (L/R).
+
+Each part model name follows pattern: `{prefix}_{partType}{number:D3}` (e.g., `pmh0_chest036`).
+
+**Armor overrides**: Equipped chest armor's `ArmorPart_*` fields override creature body part numbers. Robe is armor-only (no creature body part) — loaded from `ArmorPart_Robe` when >0. Robe attaches to `torso_g` bone.
+
+**Known limitation**: Robe models are designed to replace torso/pelvis/upper legs as a single mesh, but current implementation loads robe additively alongside other parts. See #1989.
+
 ### Model Source Logging
 
 `ModelService` logs which BIF/HAK file each model was loaded from via `FindResourceWithSource`. Helps identify when CEP overrides affect base game creatures.
 
+### Module Directory Resource Resolution
+
+`GameResourceResolver` searches Module Directory → Override → HAK → BIF. The module directory is set via `ConfigureModuleHaks()`, which all module-aware tools call. This allows `ModelService.LoadEquippedArmor()` to find module-local custom armor UTIs without per-tool workarounds.
+
+`FindBaseResource()` intentionally skips module directory — returns Override or BIF only, protecting base game skeleton models from being shadowed by module-local MDLs.
+
 ### Module Switch Detection
 
-`MainWindow.FileOps.LoadFile()` tracks `_lastLoadedModuleDir`. When a file is loaded from a different module directory, it calls `ConfigureModuleHaks()` to update HAK resolution and clears model/texture caches via `AppearancePanel.ClearResourceCaches()`. Prevents stale CEP HAK resources from persisting across module switches.
+`MainWindow.FileOps.LoadFile()` tracks `_lastLoadedModuleDir`. When a file is loaded from a different module directory, it calls `ConfigureModuleHaks()` to update HAK resolution and clears model/texture caches via `AppearancePanel.ClearResourceCaches()`. After module switch detection, `UpdateModuleIndicator()` refreshes the status bar module display. Prevents stale CEP HAK resources from persisting across module switches.
+
+`GameDataService.ConfigureModuleHaks()` always calls `UpdateHakPaths()` and clears caches, even when no module paths are provided. This ensures a clean state when switching away from a module with HAKs to one without. The early-return path (invalid directory) explicitly clears the module directory to prevent stale references.
 
 ### Appearance List Diagnostics
 
@@ -527,6 +585,10 @@ _isSpontaneousCaster = _displayService.IsSpontaneousCaster(classEntry.Class);
 
 When Known unchecked → automatically unchecks Memorized and removes from both lists.
 
+### UI Sizing
+
+Memorize column width: 80px. Memorize buttons: 24x24px.
+
 ---
 
 ## Item Resolution Order
@@ -572,9 +634,9 @@ flowchart TB
 | `EquipmentSlotsPanel` | Equipment slot display |
 | `ItemFilterPanel` | Backpack filtering |
 | `ItemViewModelFactory` | Create ItemViewModels with resolved names |
-| `BaseToolSettingsService` | Shared settings base |
+| `BaseToolSettingsService` | Shared settings base (theme/font properties removed in #2006 — now in `RadoubSettings`) |
 | `FileOperationsHelper` | Recent files, open/save workflows |
-| `ThemeManager` / `BrushManager` | Theme and brush handling |
+| `ThemeManager` / `BrushManager` | Theme and brush handling; MainWindow subscribes to `ThemeManager.ThemeApplied` to refresh module indicator on theme change. Calls `ApplySharedTheme()` on window activation to pick up Trebuchet theme changes (#2006) |
 
 ---
 
@@ -653,6 +715,17 @@ All content panels follow the SkillsPanel reference layout. Two panel families e
 
 [Table of Contents](#table-of-contents)
 
+### File Locking
+
+`FileSessionLockService` prevents concurrent edits to the same file across Quartermaster instances.
+
+| Location | Method | Purpose |
+|----------|--------|---------|
+| `MainWindow.FileOps.cs` | `FileSessionLockService.AcquireLock()` | Called during `LoadFile()` — acquires lock or enters read-only mode |
+| `MainWindow.Lifecycle.cs` | `ReleaseAllLocks()` | Called in `OnWindowClosing` — releases all held locks |
+
+When a lock cannot be acquired, `DocumentState.IsReadOnly` is set to `true`. Save is blocked in read-only mode. Lock contention is logged at WARN level.
+
 ### Opening Files
 
 ```csharp
@@ -723,7 +796,8 @@ dotnet test Quartermaster/Quartermaster.Tests
 | FeatCacheServiceTests | In-memory caching, lazy init, clear (~20 tests) |
 | PrestigePrerequisiteTests | BAB, feat, skill, FEATOR, ARCSPELL prereqs (~28 tests) |
 | SkillServiceTests | Skill calculations, class/cross-class costs (~25 tests) |
-| LevelUpSkillDisplayTests | SkillDisplayHelper output (~15 tests) |
+| LevelUpSkillDisplayTests | SkillDisplayHelper: FilterByName, indicators, colors (~18 tests) |
+| WizardDisplayItemTests | Shared display item computed properties (~15 tests) |
 | SpellServiceTests | Spell lookup, caster type handling, auto-assign (~26 tests) |
 | MetamagicTests | Metamagic feats, variant spells, flag storage (~34 tests) |
 | CharacterSheetServiceTests | Text/Markdown export, multi-class formatting (~38 tests) |
@@ -807,4 +881,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-03-28*

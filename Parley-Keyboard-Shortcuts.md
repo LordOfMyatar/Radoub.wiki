@@ -43,6 +43,7 @@ Quick reference for all keyboard shortcuts.
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+F` | Find in current file |
+| `Ctrl+H` | Find & Replace |
 | `Ctrl+Shift+F` | Find in module (all .dlg files) |
 | `F3` | Find next match |
 | `Shift+F3` | Find previous match |
@@ -99,4 +100,4 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-03-23*

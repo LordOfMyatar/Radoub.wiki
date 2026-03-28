@@ -124,6 +124,9 @@
 - [UTI Format](Radoub-Formats-UTI) (.uti) - Item blueprints
 - [UTC Format](Radoub-Formats-UTC) (.utc) - Creature blueprints
 - [UTM Format](Radoub-Formats-UTM) (.utm) - Store blueprints
+- [UTP Format](Radoub-Formats-UTP) (.utp) - Placeable blueprints
+- [UTD Format](Radoub-Formats-UTD) (.utd) - Door blueprints
+- [ARE Format](Radoub-Formats-ARE) (.are) - Area properties
 - [BIC Format](Radoub-Formats-BIC) (.bic) - Player characters
 
 ---

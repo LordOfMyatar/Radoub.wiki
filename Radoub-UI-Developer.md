@@ -22,6 +22,7 @@ Radoub.UI provides reusable UI controls and shared infrastructure for all Radoub
 | [EquipmentSlotsPanel](#equipmentslotspanel) | Visual equipment slot layout |
 | [FileBrowserPanelBase](#filebrowserpanelbase) | Collapsible file browser panel (base class) |
 | [ScriptBrowserWindow](#scriptbrowserwindow) | Shared script discovery and assignment window |
+| [StatusBarControl](#statusbarcontrol) | Shared status bar with progress indicator |
 | [TokenTextBlock](#tokentextblock) | NWN color token rendering in text |
 
 ---
@@ -179,6 +180,37 @@ Visual grid showing creature equipment slots with item icons and validation.
     ShowNaturalSlots="{Binding IsCreature}"
     SlotClicked="OnSlotClicked"
     ItemDropped="OnItemDropped" />
+```
+
+---
+
+## StatusBarControl
+
+Shared status bar control used by all 6 Radoub tools. Provides consistent layout: module indicator (far left), primary/secondary/tertiary text, file path (far right), and indeterminate progress bar.
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `ModuleIndicator` | `string?` | Bold text on far left; auto-hides when null/empty (#1987) |
+| `ModuleIndicatorForeground` | `IBrush?` | Foreground brush for module indicator (e.g., info when loaded, warning when not) (#1987) |
+| `PrimaryText` | `string` | Left-aligned status text (default: "Ready") |
+| `SecondaryText` | `string?` | After primary (e.g., item count) |
+| `TertiaryText` | `string?` | Right-aligned (e.g., TLK status) |
+| `FilePath` | `string?` | Far right, auto-trimmed |
+| `ShowProgress` | `bool` | Indeterminate progress indicator |
+
+### Usage
+
+```xml
+<radoub:StatusBarControl
+    ModuleIndicator="{Binding ModuleName}"
+    ModuleIndicatorForeground="{Binding ModuleIndicatorBrush}"
+    PrimaryText="{Binding StatusText}"
+    SecondaryText="{Binding ItemCount}"
+    TertiaryText="{Binding TlkStatus}"
+    FilePath="{Binding CurrentFilePath}"
+    ShowProgress="{Binding IsLoading}" />
 ```
 
 ---
@@ -409,7 +441,8 @@ Centralized theme system supporting cross-tool consistency.
 **Discovery order**:
 1. Official themes (app-shipped)
 2. Radoub shared themes (`~/.Radoub/Themes/`)
-3. Tool-specific themes (`~/.Radoub/{ToolName}/Themes/`)
+
+**Theme catalog caching** (#2006): `ThemeCatalogCache` uses a single consolidated cache at `~/Radoub/Themes/ThemeCatalog.json` (previously per-tool at `~/Radoub/{ToolName}/ThemeCatalog.json`). Invalidates when directory timestamps change.
 
 **Theme manifest** (JSON):
 - `base_theme`: Light or Dark
@@ -425,15 +458,17 @@ Centralized theme system supporting cross-tool consistency.
 
 **Available themes**: Dark, Light, Fluent Light, VS Code Dark, Deuteranopia, Protanopia, Tritanopia, Sea Sick (8 total)
 
-**Per-tool theme override** (#1533):
+**Theme unification** (#2006):
 
-Tools inherit Trebuchet's shared theme by default. Users can override per-tool via View > Use Radoub Theme toggle. Implementation:
+Themes always come from Trebuchet via `RadoubSettings`. Per-tool theme overrides have been removed.
 
-- `BaseToolSettingsService.UseSharedTheme` (bool, default `true`) — persisted in tool's settings JSON
-- `ThemeManager.GetEffectiveThemeId(toolThemeId, useSharedTheme?)` — optional override parameter
-- `ThemeManager.ApplyEffectiveTheme(toolThemeId, useSharedTheme?)` — same pattern
-- When user changes theme in Settings, `UseSharedTheme` auto-sets to `false`
-- Parley: plumbed through `ISettingsService` → `UISettingsService` (doesn't use `BaseToolSettingsService`)
+- `ThemeManager.ApplySharedTheme()` — reads `RadoubSettings.SharedThemeId` and applies it. Replaces the old `ApplyEffectiveTheme(themeId, useSharedTheme?)` API
+- `ThemeManager.GetEffectiveThemeId()` removed (no longer needed)
+- `ThemeManager.IsUsingSharedTheme` removed
+- Tools call `ApplySharedTheme()` on window activation to pick up theme changes made in Trebuchet
+- `BaseToolSettingsService` no longer exposes `FontSize`, `FontFamily`, `CurrentThemeId`, or `UseSharedTheme` — these are now in `RadoubSettings` as `SharedFontSize`, `SharedFontFamily`, `SharedThemeId`
+
+**AboutWindow brush migration** (#2006): `AboutWindow` replaced `SystemControlForegroundBrush` / `SystemControlForegroundBaseHighBrush` references with `ThemeAccentBrush` / `ThemeBorderBrush` for better cross-theme consistency.
 
 ### BrushManager
 
@@ -523,6 +558,15 @@ public static class ItemIconHelper
 }
 ```
 
+### SpellCheckService
+
+Singleton spell-check service wrapping `Radoub.Dictionary` with theme-aware error indicators. Canonical location since #1987 — local copies in Parley and Manifest were deleted.
+
+**Key features**:
+- Custom dictionary at `~/Radoub/Dictionaries/custom.dic` (shared across all tools)
+- Hot-swapping of dictionaries when settings change
+- NWN token variables ignored during spell-check
+
 ### CommandLineParser
 
 Shared CLI argument parser used by all tools. Handles common flags; tools add custom flags via `CustomFlagHandler` callback.
@@ -532,6 +576,8 @@ Shared CLI argument parser used by all tools. Handles common flags; tools add cu
 - `SafeMode` — `--safemode`, `-s`
 - `FilePath` — `--file`, `-f`
 - `ModuleName` — `--mod`, `-m` (module name for path resolution, #1781)
+
+**`ResolveModuleName()`** (#1987): Shared helper extracted from per-tool duplicates. Resolves `--mod` to `RadoubSettings.CurrentModulePath` via `ProjectPathResolver`. Called by all 5 tool `CommandLineService` implementations after parsing.
 
 **Extension pattern**: Tools inherit `CommandLineOptions` and add custom properties (e.g., `ParleyCommandLineOptions` adds `ExportScreenplay`, `OutputFile`).
 
@@ -638,6 +684,57 @@ sequenceDiagram
 
 **ScanProgress**: DTO — `Phase` ("Discovering files" / "Searching" / "Complete"), `CurrentFile`, `FilesScanned`, `TotalFiles`, `MatchesFound`
 
+### BackupCleanupService
+
+Deletes expired backup files based on `RadoubSettings.BackupRetentionDays` (1-90 days). Handles both batch replace backups (`~/Radoub/Backups/{Module}/{Timestamp}/`) and single-file replace backups (`~/Radoub/Backups/SearchReplace/`). Called at startup by all 6 tools. Location: `Services/BackupCleanupService.cs`.
+
+```csharp
+BackupCleanupService.CleanupExpiredBackups(retentionDays);
+```
+
+### BackupService
+
+Shadow file backup before batch replace operations. Location: `Services/Search/BackupService.cs`.
+
+**Backup path**: `~/Radoub/Backups/{Module}/{Timestamp}/`
+
+| Method | Purpose |
+|--------|---------|
+| `BackupFilesAsync(files, modulePath)` | Create timestamped backup with SHA256 hashes |
+| `RestoreBackupAsync(manifest)` | Restore files from backup after hash verification |
+
+**Models**: `BackupManifest` (timestamp, module, entries), `BackupEntry` (source path, backup path, SHA256 hash).
+
+### BatchReplaceService
+
+Orchestrates preview, backup, execute, and changelog for multi-file replace. Location: `Services/Search/BatchReplaceService.cs`.
+
+| Method | Purpose |
+|--------|---------|
+| `PreviewAsync(changes, criteria)` | Dry-run: groups changes by file, returns `BatchReplacePreview` |
+| `ExecuteAsync(preview, modulePath)` | Backup → apply replacements → return `BatchReplaceResult` |
+
+**Models**: `PendingChange` (file, match, replacement), `FileChangeGroup` (file path, changes), `BatchReplacePreview` (groups, total count), `BatchReplaceResult` (success, backup manifest, files modified).
+
+### ToolDispatchService
+
+Maps Aurora resource types to Radoub tool executables for "open in editor" from search results. Location: `Services/Search/ToolDispatchService.cs`.
+
+| Extension | Tool |
+|-----------|------|
+| `.dlg` | Parley |
+| `.utc` / `.bic` | Quartermaster |
+| `.uti` | Relique |
+| `.utm` | Fence |
+| `.jrl` | Manifest |
+
+| Method | Purpose |
+|--------|---------|
+| `GetToolForResource(extension)` | Returns `DispatchableToolInfo` (name, executable) |
+| `LaunchTool(toolInfo, filePath)` | Launches tool with `--file` argument |
+
+**Model**: `DispatchableToolInfo` — tool name, executable path, supported extensions.
+
 ---
 
 ## Testing
@@ -652,13 +749,18 @@ Tests cover:
 - ItemViewModelFactory name resolution
 - FilterState serialization
 - EquipmentSlotValidator rules
-- ThemeOverride UseSharedTheme serialization (#1533)
+- ThemeOverride serialization (#1533, updated #2006 — UseSharedTheme removed)
 - CommandLineParser --mod/-m flag parsing (#1781)
 - ProjectPathResolver path resolution (#1781)
 - DocumentState IsReadOnly blocking and title bar indicator (#1888)
 - FileSessionLockService acquire/release/stale lock cleanup (#1888)
 - ModuleSearchService scan, progress, cancellation (#1841)
+- BackupService backup/restore with SHA256 verification (#1857)
+- BatchReplaceService preview/execute orchestration (#1857)
+- ToolDispatchService resource-to-tool mapping (#1857)
+- ThemeCatalogCache validity and timestamp matching (#1987)
+- SpellCheckService singleton and dictionary operations (#1987)
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-03-28*

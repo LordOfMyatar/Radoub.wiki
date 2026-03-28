@@ -9,7 +9,7 @@ Shared Aurora Engine file format parsing library for the Radoub toolset.
 Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used by Neverwinter Nights and other BioWare Aurora games. The library is used internally by Parley and Manifest, and is available for other NWN tools.
 
 **Status**: Stable
-**Tests**: 800+ tests across 35+ test files
+**Tests**: 980+ tests across 35+ test files
 **Reference**: [neverwinter.nim](https://github.com/niv/neverwinter.nim) for edge case handling
 
 ---
@@ -27,7 +27,10 @@ Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used b
 | [JRL](Radoub-Formats-JRL) | .jrl | Journal (GFF-based, high-level API) | Yes | Yes |
 | UTI | .uti | Item Blueprint (GFF-based, high-level API) | Yes | Yes |
 | UTC | .utc | Creature Blueprint (GFF-based, high-level API) | Yes | Yes |
-| UTM | .utm | Store/Merchant Blueprint (GFF-based) | Yes | Yes |
+| [UTM](Radoub-Formats-UTM) | .utm | Store/Merchant Blueprint (GFF-based) | Yes | Yes |
+| [UTP](Radoub-Formats-UTP) | .utp | Placeable Blueprint (GFF-based) | Yes | Yes |
+| [UTD](Radoub-Formats-UTD) | .utd | Door Blueprint (GFF-based) | Yes | Yes |
+| [ARE](Radoub-Formats-ARE) | .are | Area Properties + Tile Layout (GFF-based) | Yes | Yes |
 | BIC | .bic | Player Character (extends UTC with player fields) | Yes | Yes |
 | IFO | .ifo | Module information file (GFF-based) | Yes | Yes |
 | FAC | .fac | Faction reputation table | Yes | Yes |
@@ -46,13 +49,16 @@ Radoub.Formats/
 ├── Jrl/           # JRL high-level API
 ├── Key/           # KEY index reader
 ├── Resolver/      # GameResourceResolver (NWN search order)
-├── Services/      # GameDataService, GarbageFilterService
-├── Settings/      # Configuration, path detection
+├── Services/      # GameDataService, GarbageFilterService, BaseItemTypeService
+├── Settings/      # Configuration, path detection, RadoubSettings (BackupRetentionDays, GarbageFilters, etc.)
 ├── Tlk/           # TLK string table reader
 ├── TwoDA/         # 2DA data table reader
 ├── Utc/           # UTC creature blueprint reader/writer
 ├── Uti/           # UTI item blueprint reader/writer
 ├── Utm/           # UTM store/merchant blueprint reader/writer
+├── Utp/           # UTP placeable blueprint reader/writer
+├── Utd/           # UTD door blueprint reader/writer
+├── Are/           # ARE area properties + tile layout reader/writer
 ├── Bic/           # BIC player character reader/writer (extends UTC)
 ├── Ifo/           # IFO module information reader/writer
 ├── Fac/           # FAC faction reputation reader/writer
@@ -61,7 +67,7 @@ Radoub.Formats/
 └── Search/        # Module-wide search engine (Marlinspike)
     ├── Models/    # SearchCriteria, SearchMatch, FieldDefinition, enums
     ├── Registry/  # SearchFieldRegistry, FieldRegistrations
-    └── Providers/ # IFileSearchProvider, DlgSearchProvider, GenericGffSearchProvider
+    └── Providers/ # IFileSearchProvider, 9 type-specific + generic fallback (all with Replace)
 ```
 
 ### Design Patterns
@@ -130,8 +136,10 @@ Lower-level API for resolving resources using NWN's standard search order:
 
 ```mermaid
 flowchart TB
-    Request[Find Resource] --> Override
-    Override{Override Folder} -->|Found| Return[Return Data]
+    Request[Find Resource] --> Module
+    Module{Module Directory<br/>loose files} -->|Found| Return[Return Data]
+    Module -->|Not Found| Override
+    Override{Override Folder} -->|Found| Return
     Override -->|Not Found| HAK
     HAK{HAK Files<br/>in order} -->|Found| Return
     HAK -->|Not Found| BIF
@@ -140,9 +148,12 @@ flowchart TB
 ```
 
 **Search Order**:
-1. Override folder (loose files)
-2. HAK files (in configured order)
-3. Base game BIF files (via KEY index)
+1. Module directory (loose files — highest priority)
+2. Override folder (loose files)
+3. HAK files (in configured order)
+4. Base game BIF files (via KEY index)
+
+`FindBaseResource()` intentionally skips module directory and HAKs — returns Override or BIF only, protecting base game skeleton models from being shadowed.
 
 **Usage**:
 ```csharp
@@ -347,9 +358,42 @@ bool isGarbage = GarbageFilterService.Instance.IsGarbageLabel("Deleted_Nunchaku"
 bool isGarbage = TlkHelper.IsGarbageLabel("BIORESERVED_DELETED"); // true
 ```
 
-**Consumers**: `TlkHelper.IsGarbageLabel()`, `ItemViewModelFactory`, `ItemFilterPanel`, Fence `BaseItemTypeService`.
+**Consumers**: `TlkHelper.IsGarbageLabel()`, `ItemViewModelFactory`, `ItemFilterPanel`, `BaseItemTypeService`.
 
 **Configuration**: Edit `~/Radoub/radoub_settings.json` → `GarbageFilters` array. All 6 tools expose **Edit > Edit Settings File...** menu item for direct access.
+
+---
+
+## BaseItemTypeService
+
+Shared service for loading base item types from `baseitems.2da` (#1987). Consolidated from local copies in Fence and Relique into `Radoub.Formats.Services`.
+
+**Usage**:
+```csharp
+using Radoub.Formats.Services;
+
+var service = new BaseItemTypeService(gameDataService);
+var types = service.GetBaseItemTypes();
+
+// Store panel mapping (for Fence UTM integration)
+int utmPanel = service.GetStorePanelForBaseItem(baseItemIndex);
+```
+
+**`BaseItemTypeInfo` model** (unified for all consumers):
+
+| Property | Type | Purpose |
+|----------|------|---------|
+| `BaseItemIndex` | `int` | Row index in baseitems.2da |
+| `DisplayName` | `string` | TLK-resolved name or formatted label |
+| `Label` | `string` | Raw 2DA label |
+| `StorePanel` | `int` | 2DA StorePanel column (Fence) |
+| `ModelType` | `int` | 0=Simple, 1=Layered, 2=Composite, 3=Armor (Relique) |
+| `Stacking` | `int` | Max stack size (1=single, >1=stackable) |
+| `ChargesStarting` | `int` | Initial charges (0=none, >0=charge-based) |
+
+**Computed properties**: `IsStackable`, `HasCharges`, `HasColorFields`, `HasArmorParts`, `HasModelParts`, `HasMultipleModelParts`
+
+**Fallback**: Hardcoded list of ~60 common base items if 2DA unavailable.
 
 ---
 
@@ -395,17 +439,37 @@ Module-wide search across Aurora Engine GFF file types. Part of Epic #42.
 ```
 SearchProviderFactory
 ├── DlgSearchProvider          # Dialog tree search (entries, replies, links, starting list)
-├── GenericGffSearchProvider   # Fallback: walks any GFF tree
-└── (Phase 2: UTC, UTI, UTM, JRL, GIT providers)
+├── UtcSearchProvider          # Creature/BIC search (names, scripts, VarTable)
+├── UtiSearchProvider          # Item blueprint search (names, descriptions, tag)
+├── UtmSearchProvider          # Store/merchant search (name, scripts, VarTable)
+├── JrlSearchProvider          # Journal search (categories + entries, hierarchical location)
+├── AreSearchProvider          # Area search (name, tag, resref, comments, event scripts)
+├── GitSearchProvider          # Placed instances (8 lists, raw GFF, all instance types)
+└── GenericGffSearchProvider   # Fallback: walks any GFF tree
+
+SearchProviderBase (shared)
+├── ReplaceInString()          # Plain string replacement
+├── ReplaceResRef()            # ResRef replacement (16-char limit)
+├── ReplaceStringField()       # CExoString field replacement
+├── ReplaceLocStringField()    # CExoLocString field replacement
+└── SortReverseOffset()        # Process matches bottom-up to preserve offsets
 
 SearchFieldRegistry
 ├── DLG fields (Text, Speaker, Scripts, Params, Sound, Quest, Comment)
-├── UTC fields (Names, Tag, Scripts, Variables, 13 event scripts)
-├── UTI fields (Name, Description, Tag)
-├── UTM fields (Name, Tag, Scripts, Variables)
-├── JRL fields (Category Name/Tag, Entry Text)
+├── UTC/BIC fields (Names, Tag, Scripts, Variables, 13 event scripts)
+├── UTI fields (Name, Description, DescIdentified, Tag, TemplateResRef, Comment)
+├── UTM fields (Name, Tag, ResRef, Scripts, Variables)
+├── JRL fields (Category Name/Tag, Entry Text, Comment)
+├── ARE fields (Name, Tag, ResRef, Comments, OnEnter/OnExit/OnHeartbeat/OnUserDefined scripts)
+├── GIT fields (Tag, Name, TemplateResRef, Variables)
 └── IFO fields (Module Name/Description, Tag)
 ```
+
+**Location models**: Each provider uses type-specific location objects:
+- `DlgMatchLocation` — node type, index, IsOnLink, DisplayPath
+- `JrlMatchLocation` — category index, entry ID, DisplayPath
+- `GitMatchLocation` — instance type, index, tag, DisplayPath
+- ARE/UTC/UTI/UTM — field name string as location
 
 ### Usage
 
@@ -448,14 +512,28 @@ foreach (var match in matches)
 | `ScriptParam` | Key/value pair search |
 | `Variable` | VarTable name + string value search |
 
+### Replace
+
+All 8 providers (DLG, UTC, UTI, UTM, JRL, ARE, GIT, GenericGFF) implement `Replace()` via shared helpers in `SearchProviderBase`.
+
+**Models**: `ReplaceOperation` (pattern, replacement, criteria) and `ReplaceResult` (success, modified GFF, changes made).
+
+**Shared helpers**:
+- `ReplaceInString()` — plain string replacement with case/whole-word support
+- `ReplaceResRef()` — ResRef replacement with 16-char overflow warning
+- `ReplaceStringField()` / `ReplaceLocStringField()` — GFF field-level replacement
+- `SortReverseOffset()` — process matches bottom-up to preserve string offsets
+
+**ResRef exclusion**: ResRef fields are marked `IsReplaceable = false`. Replacing a ResRef requires renaming the underlying file, which is tracked separately (#1926).
+
 ### Phased Delivery
 
 | Phase | Status | Content |
 |-------|--------|---------|
 | 0 | Done | Search engine foundation (models, registry, DLG + generic providers) |
 | 1 | Done | Parley integration (ModuleSearchService, Ctrl+F, Ctrl+Shift+F module search) |
-| 2 | Planned | Multi-type providers (UTC, UTI, UTM, JRL, GIT) |
-| 3 | Planned | Replace engine, backup, tool dispatch |
+| 2 | Done | Multi-type providers (UTC, UTI, UTM, JRL, ARE, GIT) |
+| 3 | Done | Replace engine (all 8 providers), shared helpers, ResRef exclusion |
 
 ---
 
@@ -516,7 +594,8 @@ Tests cover:
 - Resource resolution order
 - VarTableHelper read/write (48 tests)
 - GameDataService caching and resolution
-- Search engine: 84 tests (criteria, registry, providers, DLG tree search)
+- Search engine: 163+ tests (criteria, registry, 8 providers with search + replace: DLG, UTC, UTI, UTM, JRL, ARE, GIT + generic)
+- BaseItemTypeService: 2DA loading, TLK resolution, garbage filtering, store panel mapping, hardcoded fallback (#1987)
 
 ---
 
@@ -532,4 +611,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-03-26*

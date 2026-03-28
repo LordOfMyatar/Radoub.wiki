@@ -27,6 +27,7 @@ Relique edits UTI (Item Blueprint) files for Neverwinter Nights.
 **Status**: Alpha (active development)
 **Namespace**: `ItemEditor` (historical — product renamed to Relique)
 **Dependencies**: Radoub.Formats, Radoub.UI, Radoub.Dictionary
+**File Locking**: FileSessionLockService integrated into open/save/close flow
 
 ---
 
@@ -36,24 +37,29 @@ Relique edits UTI (Item Blueprint) files for Neverwinter Nights.
 Relique/
 ├── CHANGELOG.md
 ├── CLAUDE.md (tool-specific guidance)
-├── version.json (NBGV: 0.7.0-alpha)
+├── version.json (NBGV: 0.9.0-alpha)
 ├── Relique/
 │   ├── Program.cs
 │   ├── App.axaml(.cs)
 │   ├── Services/
 │   │   ├── CommandLineService.cs
 │   │   ├── SettingsService.cs
-│   │   ├── BaseItemTypeService.cs
 │   │   ├── BaseItemCategoryService.cs
 │   │   ├── ItemPropertyService.cs
 │   │   ├── ItemNamingService.cs
 │   │   └── ItemStatisticsService.cs
 │   ├── ViewModels/
 │   │   ├── ItemViewModel.cs
-│   │   ├── VariableViewModel.cs
-│   │   └── BoolToErrorBrushConverter.cs
+│   │   └── VariableViewModel.cs
 │   ├── Views/
-│   │   ├── MainWindow.axaml(.cs)
+│   │   ├── MainWindow.axaml
+│   │   ├── MainWindow.axaml.cs (core: fields, constructor, ItemIconService)
+│   │   ├── MainWindow.Lifecycle.cs (window open/close, game data + HAK init, item browser)
+│   │   ├── MainWindow.FileOps.cs (open/save/close, recent files, browser sync)
+│   │   ├── MainWindow.EditorPopulation.cs (editor binding, variables, icon chooser)
+│   │   ├── MainWindow.ItemProperties.cs (property editing UI)
+│   │   ├── MainWindow.MenuHandlers.cs (menus, keyboard, browser toggle, dialogs)
+│   │   ├── BaseItemTypePickerWindow.axaml(.cs) (searchable base type selection)
 │   │   └── NewItemWizardWindow.axaml(.cs)
 │   └── Assets/
 └── Relique.Tests/
@@ -61,6 +67,7 @@ Relique/
     ├── SettingsServiceTests.cs
     ├── Services/
     │   ├── BaseItemCategoryServiceTests.cs
+    │   ├── BaseItemTypeServiceTests.cs
     │   ├── ItemNamingServiceTests.cs
     │   ├── ItemPropertyServiceTests.cs
     │   ├── ItemPropertyOperationTests.cs
@@ -80,6 +87,7 @@ Relique/
 flowchart TD
     subgraph Views
         MW[MainWindow]
+        BITP[BaseItemTypePickerWindow]
         WIZ[NewItemWizardWindow]
     end
     subgraph ViewModels
@@ -89,7 +97,6 @@ flowchart TD
     subgraph Services
         CMD[CommandLineService]
         SET[SettingsService]
-        BIT[BaseItemTypeService]
         BIC[BaseItemCategoryService]
         IPS[ItemPropertyService]
         INS[ItemNamingService]
@@ -97,25 +104,49 @@ flowchart TD
     end
     subgraph SharedLibs["Shared Libraries"]
         RF[Radoub.Formats]
+        BIT[BaseItemTypeService<br/>Radoub.Formats]
         RU[Radoub.UI]
         RD[Radoub.Dictionary]
     end
+    subgraph SharedControls["Shared Controls (Radoub.UI)"]
+        IBP[ItemBrowserPanel]
+        IIS[ItemIconService]
+        PCS[PaletteColorService]
+        CPW[ColorPickerWindow]
+    end
 
     MW --> IVM
+    MW --> BITP
+    MW --> IBP
+    MW --> IIS
+    BITP --> BIT
     WIZ --> BIT
     WIZ --> BIC
     WIZ --> INS
+    WIZ --> IIS
     IVM --> RF
     IPS --> RF
     BIT --> RF
+    IBP --> RU
     MW --> RU
     MW --> RD
+    MW --> PCS
+    MW --> CPW
+    MW --> FSL[FileSessionLockService]
     SET --> RU
 ```
 
 ---
 
 ## Key Services
+
+### FileSessionLockService
+
+Prevents concurrent edits across Radoub tools. Integrated in `MainWindow.axaml.cs`:
+- `AcquireLock()` called in `OpenFileAsync()` — lock failure opens file read-only (WARN logged)
+- `ReleaseLock()` on close
+- `ReleaseAllLocks()` on window exit
+- Save blocked when read-only (lock not held)
 
 ### CommandLineService
 
@@ -129,9 +160,17 @@ Singleton inheriting `BaseToolSettingsService`. Stores settings in `~/Radoub/Ite
 
 Key settings: `BrowserPanelWidth`, `OpenInEditorAfterCreate`
 
-### BaseItemTypeService
+### BaseItemTypeService (Radoub.Formats)
 
-Loads base item types from `baseitems.2da` via `IGameDataService`. Provides dropdown list with TLK-resolved descriptions. Hardcoded fallback if game data unavailable.
+Shared service in `Radoub.Formats.Services` since #1987 (previously local copies in Fence and Relique). Loads base item types from `baseitems.2da` via `IGameDataService`. Filters garbage entries via `TlkHelper.IsGarbageLabel` on both label and TLK-resolved display name. Hardcoded fallback if game data unavailable.
+
+**Unified model**: `BaseItemTypeInfo` serves both Fence (StorePanel) and Relique (ModelType, Stacking, Charges) needs.
+
+**Columns read**: `label`, `Name`, `ModelType`, `Description`, `Stacking`, `ChargesStarting`, `StorePanel`
+
+**Stacking/Charges** (#1814): `Stacking` is max stack size (1=single, >1=stackable). `ChargesStarting` identifies charge-based items (wands, rods, staves) when >0. `BaseItemTypeInfo` exposes `IsStackable` and `HasCharges` convenience properties. UI uses these to conditionally enable/disable Stack Size and Charges fields.
+
+**Computed properties**: `HasColorFields`, `HasArmorParts`, `HasModelParts`, `HasMultipleModelParts` (driven by ModelType).
 
 ### BaseItemCategoryService
 
@@ -142,6 +181,17 @@ Categorizes base items by `EquipableSlots` bitmask into groups: Weapons, Armor, 
 Walks the 2DA cascade chain to resolve property types, subtypes, cost values, and parameter values. Powers the cascading dropdown UI for property editing.
 
 `itempropdef.2da` → `iprp_[subtype].2da` → `iprp_costtable.2da` → `iprp_[param].2da`
+
+**Move Semantics** (#1809): Properties use move semantics — adding a property to the item removes it from the available list. Filtering is subtype-level:
+- `IsPropertyAvailable(propertyIndex, subtypeIndex, assignedProperties)` — checks if a specific property+subtype is unassigned
+- `GetAvailableSubtypes(propertyIndex, allSubtypes, assignedProperties)` — returns only unassigned subtypes
+- `HasAvailableSubtypes(propertyIndex, assignedProperties)` — determines whether to show the property type in the available list at all
+
+For properties without subtypes (e.g., Haste): binary present/not. For properties with subtypes (e.g., Damage Bonus): subtype-level filtering — adding Fire leaves Cold available. Pre-existing duplicates in loaded files are preserved (no auto-dedup).
+
+**Duplicate Display Name Disambiguation**: Multiple `itempropdef.2da` rows can resolve to the same TLK string (e.g., three "On Hit" variants). `DisambiguateDuplicateNames()` appends suffixes using a constants map derived from `nwscript.nss`:
+- Known constants (On Hit, AC Bonus vs., etc.) → clean suffixes like "(Properties)", "(vs. Racial Group)"
+- Unknown duplicates → fallback to `FormatLabel()` using the 2DA Label column
 
 ### ItemNamingService
 
@@ -165,16 +215,32 @@ Wraps `UtiFile`. Exposes all editable fields via `INotifyPropertyChanged`: Name,
 
 Property changes update the underlying UTI directly.
 
+**TLK Name Resolution**: Constructor accepts optional `Func<uint, string?>` TLK resolver. When `CExoLocString.LocalizedStrings` is empty but `StrRef` is set (base game items), the resolver looks up the name from dialog.tlk. Editing the name writes to `LocalizedStrings`, overriding the TLK reference.
+
 ### VariableViewModel
 
 Wraps a single local variable (Int/Float/String) with validation. Converts via `FromVariable()` / `ToVariable()`.
+
+### Converters
+
+`BoolToErrorBrushConverter` removed from local ViewModels — now uses shared `BoolToErrorBrushConverter` from `Radoub.UI.Converters`.
 
 ### Views
 
 | View | Purpose |
 |------|---------|
-| MainWindow | Primary editor: menu bar, status bar, browser panel, editing sections (Basic, Properties, Appearance, Variables) |
+| MainWindow | Primary editor: menu bar, status bar, ItemBrowserPanel sidebar (F4), editing sections (Basic, Descriptions, Flags, Appearance, Statistics, Properties, Variables, Comments) |
+| BaseItemTypePickerWindow | Searchable modal picker for base item types. Search by name, label, or index. Shows ModelType and description preview. |
 | NewItemWizardWindow | Guided creation: Step 1 (base type) → Step 2 (name/tag/ResRef) → Step 3 (palette category) → Step 4 (finish) |
+
+### Shared Controls
+
+| Control | Source | Purpose |
+|---------|--------|---------|
+| ItemBrowserPanel | Radoub.UI | Embedded sidebar for browsing .uti files from module directory with HAK support. Extends `FileBrowserPanelBase`. |
+| ItemIconService | Radoub.UI | Loads item icons from game files (TGA/PLT/DDS) with caching. Uses `baseitems.2da` MinRange/MaxRange for valid model scan. |
+| PaletteColorService | Radoub.UI | Loads NWN palette TGA files (cloth, leather, metal) for color swatch previews. Shared with Quartermaster (skin, hair, tattoo). |
+| ColorPickerWindow | Radoub.UI | 176-swatch modal color picker. Shows palette gradients, double-click confirms. Used for all 6 item color fields. |
 
 ---
 
@@ -190,10 +256,17 @@ flowchart LR
 ```
 
 `ItemPropertyService` walks this chain to:
-1. List available property types from `itempropdef.2da`
+1. List available property types from `itempropdef.2da` (with duplicate name disambiguation)
 2. Load subtypes, cost values, param values on demand
-3. Provide cascading dropdowns in the UI
-4. Validate property combinations before save
+3. Search by property name or subtype name (case-insensitive)
+4. Provide cascading dropdowns in the UI
+
+**Available Properties Tree UI features**:
+- Category filter ComboBox (Bonus, Damage, Defense, On Hit, Cast Spell, etc.)
+- Text search with auto-expand of matching subtype nodes (bold highlighting)
+- Right-click context menu for "Add to Item" with default values
+- Property count label showing filtered results
+- Checkbox multi-select for bulk add
 
 ---
 
@@ -239,6 +312,7 @@ sequenceDiagram
 | Tool | Integration |
 |------|-------------|
 | Trebuchet | Registers Relique for discovery and file launch via `--file` |
+| Trebuchet | Module change via `RadoubSettings.PropertyChanged` → updates module indicator and item browser (#1802) |
 | Fence | Context menu "Edit Item" → launches Relique with `--file` |
 | Quartermaster | Context menu "Edit Item" → launches Relique with `--file` |
 
@@ -248,7 +322,7 @@ sequenceDiagram
 
 | Category | Focus | Key Files |
 |----------|-------|-----------|
-| Service tests | Business logic isolation | ItemPropertyServiceTests, ItemNamingServiceTests, ItemStatisticsServiceTests, BaseItemCategoryServiceTests |
+| Service tests | Business logic isolation | ItemPropertyServiceTests, ItemNamingServiceTests, ItemStatisticsServiceTests, BaseItemCategoryServiceTests, BaseItemTypeServiceTests |
 | ViewModel tests | Data binding, property changes | ItemViewModelTests, VariableViewModelTests |
 | Conditional logic | Field visibility by base item type | ItemViewModelConditionalTests |
 | Round-trip | File save → load cycle integrity | ItemEditingRoundTripTests |
@@ -262,14 +336,14 @@ dotnet test Relique/Relique.Tests
 
 ## Settings & Persistence
 
-**Tool settings**: `~/Radoub/ItemEditor/ReliqueSettings.json`
+**Tool settings**: `~/Radoub/ItemEditor/ReliqueSettings.json` (⚠️ #1909: should be `~/Radoub/Relique/`)
 
 **Shared settings** (RadoubSettings): `CurrentModulePath`, `ReliquePath`, game paths, TLK, theme/font
 
-**DocumentState** (Radoub.UI): Centralized dirty tracking, title bar updates with `[*]` marker.
+**DocumentState** (Radoub.UI): Centralized dirty tracking, title bar updates with `[*]` marker. `UpdateTitle()` helper (#1803) provides defensive title updates — `ClearDirty()` only fires `DirtyStateChanged` on dirty→clean transitions, so clean→clean file switches require explicit `UpdateTitle()` calls.
 
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-03-26*

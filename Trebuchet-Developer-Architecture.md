@@ -30,7 +30,7 @@ Trebuchet is the central hub for the Radoub toolset. It provides tool launching,
 | | |
 |---|---|
 | **Status** | Alpha (active development) |
-| **Current Version** | 1.23.0-alpha |
+| **Current Version** | 1.25.0-alpha |
 | **Namespace** | `RadoubLauncher` |
 | **Dependencies** | Radoub.Formats, Radoub.UI |
 
@@ -185,28 +185,31 @@ The main window uses a sidebar + workspace tab design (Epic #1160, Sprints 1-4):
 │          [Build Warning ⚠] | Settings | About            │
 ├──────────┬───────────────────────────────────────────────┤
 │ SIDEBAR  │ WorkspaceTabs (TabControl)                    │
-│ (resiz.) │ ┌────────┬──────────┬──────────────┐          │
-│          │ │ Module │ Factions │ Build & Test │          │
-│ Tools    │ ├────────┴──────────┴──────────────┤          │
-│ ──────── │ │                                  │          │
-│ Parley   │ │  ModuleEditorPanel               │          │
-│ Manifest │ │  FactionEditorPanel              │          │
-│ QMaster  │ │  LaunchTestPanel                 │          │
-│ Fence    │ │                                  │          │
+│ (resiz.) │ ┌────────┬──────────┬────────────┬─────────────┐│
+│          │ │ Module │ Factions │ Build&Test │ Marlinspike ││
+│ Tools    │ ├────────┴──────────┴────────────┴─────────────┤│
+│ ──────── │ │                                              ││
+│ Parley   │ │  ModuleEditorPanel                           ││
+│ Manifest │ │  FactionEditorPanel                          ││
+│ QMaster  │ │  LaunchTestPanel                             ││
+│ Fence    │ │  MarlinspikePanel                            ││
 │          │ │                                  │          │
 │ Recent   │ │                                  │          │
 │ Modules  │ │                                  │          │
 ├──────────┴─┴──────────────────────────────────┴──────────┤
-│ Status Bar: Game | TLK | Build | Update | Version        │
+│ Status Bar: Module | Game | TLK | Build | Update | Ver   │
 └──────────────────────────────────────────────────────────┘
 ```
+
+**No menu bar** (#1987): Trebuchet uses a toolbar-only layout. The menu bar was removed; Export Logs moved to SettingsWindow.
 
 Key behaviors:
 - Sidebar is resizable via GridSplitter
 - Workspace tabs only visible when a module is loaded
 - Empty state shows welcome message with "Open Module..." button
 - Dynamic window title: `Trebuchet - {ModuleName} [{TabName}]`
-- Keyboard shortcuts: Ctrl+1/2/3 to switch tabs
+- Keyboard shortcuts: Ctrl+1/2/3/4 to switch tabs, Ctrl+Shift+F to focus Marlinspike search
+- StatusBarControl with ModuleIndicator showing current module name (#1987)
 
 ---
 
@@ -264,16 +267,24 @@ Key behaviors:
 - Writes timestamped build logs to `%TEMP%/Radoub/BuildLogs/`
 - 30-second timeout per script compilation
 
+### CommandLineService
+
+Supports `--settings` flag (#2006): launches Trebuchet with the SettingsWindow open on startup. Used by tools that need to direct users to shared settings (e.g., theme or font changes now managed centrally by Trebuchet).
+
 ### SettingsService
 
-Singleton persisting to `~/Radoub/Trebuchet/TrebuchetSettings.json`:
+Singleton persisting to `~/Radoub/Trebuchet/TrebuchetSettings.json`.
+
+**Export Logs** (#1987): Moved from the (now-removed) menu bar to SettingsWindow. Zips session logs for support/debugging.
 
 Tracked settings:
 - Window position, size, maximized state
-- Font size and family
-- Theme ID
 - Recent modules list
 - Sidebar width
+
+**Theme authority** (#2006): Trebuchet is the sole authority for theme and font settings. `SharedThemeId`, `SharedFontSize`, and `SharedFontFamily` are persisted in `RadoubSettings.json` (not per-tool settings). All tools read these values from `RadoubSettings` and apply them on window activation. The per-tool `UseSharedTheme` toggle has been removed; themes always come from Trebuchet.
+
+**Backups section** (#1937): SettingsWindow exposes a Backups panel for managing search-and-replace backup retention. Controls `RadoubSettings.BackupRetentionDays` (1-90 day slider) and a "Delete All Backups" button. Cleanup runs at startup via `BackupCleanupService`.
 
 ### AreaScanService
 
@@ -368,8 +379,9 @@ The workspace tabs each host an embedded UserControl (not a separate window):
 | **ModuleEditorPanel** | Controls/ | ModuleEditorViewModel | IFO metadata editor (8 sub-tabs) |
 | **FactionEditorPanel** | Controls/ | FactionEditorViewModel | Faction relationship matrix |
 | **LaunchTestPanel** | Controls/ | MainWindowViewModel | Game launch, DefaultBic, build status |
+| **MarlinspikePanel** | Controls/ | MarlinspikePanelViewModel | Module-wide search & replace (#1933) |
 
-All panels auto-load data when a module is opened. Dialog operations (script browser, TLK browser, file pickers) route through the parent window via `TopLevel.GetTopLevel(this)`.
+All panels auto-load data when a module is opened. MarlinspikePanel defers service creation to first search. Dialog operations (script browser, TLK browser, file pickers) route through the parent window via `TopLevel.GetTopLevel(this)`.
 
 Save in the toolbar coordinates across panels: IFO save + faction save + module pack.
 
@@ -483,7 +495,9 @@ sequenceDiagram
 
 | Component | Usage |
 |-----------|-------|
+| `StatusBarControl` | Shared status bar with ModuleIndicator (#1987) |
 | `ThemeManager` / `BrushManager` | Theme loading, DynamicResource brushes |
+| `BoolToErrorBrushConverter` | Shared converter used in ModuleEditorPanel.axaml (replaced local BoolToBrushConverter) |
 | `SafeModeService` | Visual reset functionality |
 | `ModuleBrowserWindow` | Custom module file browser |
 | `ScriptBrowserWindow` | Script selection for IFO |
@@ -498,10 +512,12 @@ sequenceDiagram
 Uses `Radoub.UI.ThemeManager` and `BrushManager` for consistent theming:
 
 - Theme files in `Themes/` folder
-- On startup, copies bundled themes to `~/Radoub/Themes/`
+- On startup, copies bundled themes to `~/Radoub/Themes/` (timestamp-based — skips copy if target is already current)
 - Shared themes accessible by all Radoub tools
 - Theme ID format: `org.radoub.theme.{name}`
 - All UI elements use DynamicResource brushes from BrushManager
+- **Theme catalog**: Single consolidated `~/Radoub/Themes/ThemeCatalog.json` (no longer per-tool)
+- **Startup optimization** (#1960): Timestamp-based theme copy, cached tool discovery, deduplicated game path detection
 
 ---
 
@@ -543,4 +559,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-03-15*
+*Page freshness: 2026-03-28*

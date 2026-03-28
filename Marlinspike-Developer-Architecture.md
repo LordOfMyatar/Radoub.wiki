@@ -47,6 +47,9 @@ graph TB
 
     subgraph UI["Radoub.UI / Services / Search"]
         MSS[ModuleSearchService]
+        BRS[BatchReplaceService]
+        BKS[BackupService]
+        TDS[ToolDispatchService]
         FSR[FileSearchResult]
         MSR[ModuleSearchResults]
         SP[ScanProgress]
@@ -64,7 +67,11 @@ graph TB
     SB --> DSS
     DSS --> DSP
     MSW --> MSS
+    MSW --> BRS
+    BRS --> BKS
+    BRS --> SPF
     MSS --> SPF
+    MSS --> TDS
     SPF --> DSP
     SPF --> GSP
     DSP --> SFR
@@ -84,17 +91,25 @@ Radoub.Formats/Search/
 ├── Models/
 │   ├── SearchCriteria.cs          # Pattern, options, field type filter
 │   ├── SearchMatch.cs             # Match result with location context
-│   ├── FieldDefinition.cs         # Field name, type, category
+│   ├── FieldDefinition.cs         # Field name, type, category, IsReplaceable
+│   ├── ReplaceOperation.cs        # Single replace instruction (match + replacement text)
+│   ├── ReplaceResult.cs           # Result of a single replace (success/skipped + old/new)
 │   ├── DlgMatchLocation.cs        # DLG-specific: node type, index, display path
 │   └── Enums.cs                   # SearchFieldType, SearchFieldCategory
 ├── Registry/
 │   ├── SearchFieldRegistry.cs     # Central registry of searchable fields per resource type
-│   └── FieldRegistrations.cs      # DLG, UTC, UTI, UTM, JRL, IFO field definitions
+│   └── FieldRegistrations.cs      # DLG, UTC, UTI, UTM, JRL, IFO, GIT field definitions
 └── Providers/
-    ├── IFileSearchProvider.cs     # Provider interface
+    ├── IFileSearchProvider.cs     # Provider interface (Search + Replace)
+    ├── SearchProviderBase.cs      # Shared search + replace helpers (ReplaceStringField, ReplaceLocStringField, ReplaceVarTableField)
     ├── SearchProviderFactory.cs   # Maps ResourceType → provider
-    ├── DlgSearchProvider.cs       # Dialog tree search (entries, replies, links, starting list)
-    └── GenericGffSearchProvider.cs # Fallback: walks any GFF tree
+    ├── DlgSearchProvider.cs       # Dialog tree search/replace
+    ├── UtcSearchProvider.cs       # Creature/BIC search/replace
+    ├── UtiSearchProvider.cs       # Item blueprint search/replace
+    ├── UtmSearchProvider.cs       # Store/merchant search/replace
+    ├── JrlSearchProvider.cs       # Journal search/replace
+    ├── GitSearchProvider.cs       # Placed instances search/replace
+    └── GenericGffSearchProvider.cs # Fallback: any GFF tree search/replace
 ```
 
 **SearchProviderFactory**: `CreateDefault()` returns factory with all registered providers. `GetProvider(resourceType)` dispatches to the correct implementation.
@@ -104,10 +119,15 @@ Radoub.Formats/Search/
 ```
 Radoub.UI/Services/Search/
 ├── ModuleSearchService.cs         # Multi-file scan with progress and cancellation
+├── BackupService.cs               # Shadow file backup with SHA256 hash verification
+├── BatchReplaceService.cs         # Preview → backup → execute → changelog orchestration
+├── ToolDispatchService.cs         # ResourceType → tool mapping and --file launch
 └── Models/
     ├── FileSearchResult.cs        # Per-file result envelope
     ├── ModuleSearchResults.cs     # Aggregated module results
-    └── ScanProgress.cs            # Progress reporting DTO
+    ├── ScanProgress.cs            # Progress reporting DTO
+    ├── BackupManifest.cs          # Backup record with per-file SHA256 hashes
+    └── BatchReplaceModels.cs      # PendingChange, BatchReplacePreview, BatchReplaceResult
 ```
 
 See [Radoub-UI-Developer](Radoub-UI-Developer#modulesearchservice) for details.
@@ -118,10 +138,10 @@ Each tool provides its own UI integration. Parley's implementation:
 
 | Component | Purpose |
 |-----------|---------|
-| `DialogSearchService` | Single-file search wrapper around `DlgSearchProvider` |
-| `SearchBar` (UserControl) | Inline search UI with debounce, field filtering, navigation |
-| `ModuleSearchWindow` | Module-wide search UI with progress and result tree |
-| `KeyboardShortcutManager` | Registers Ctrl+F, F3, Shift+F3, Ctrl+Shift+F |
+| `DialogSearchService` | Single-file search/replace wrapper around `DlgSearchProvider` |
+| `SearchBar` (UserControl) | Inline search + replace UI (Ctrl+F search, Ctrl+H replace row). Tab order: Search → Replace → Replace → Replace All. No auto-navigate on type — navigation only on F3/Enter/arrows. |
+| `ModuleSearchWindow` | Module-wide search + replace UI with batch replace via `BatchReplaceService` |
+| `KeyboardShortcutManager` | Registers Ctrl+F, Ctrl+H, F3, Shift+F3, Ctrl+Shift+F |
 
 See [Parley-Developer-Architecture](Parley-Developer-Architecture#search-system-v01155) for Parley-specific details.
 
@@ -179,6 +199,70 @@ sequenceDiagram
 
 ---
 
+## Data Flow: Single-File Replace
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant SB as SearchBar
+    participant DSS as DialogSearchService
+    participant GR as GffReader
+    participant DSP as DlgSearchProvider
+    participant GW as GffWriter
+
+    U->>SB: Click Replace (Ctrl+H row)
+    SB->>DSS: ReplaceCurrent(filePath, replacement, criteria)
+    DSS->>GR: Read(filePath)
+    GR-->>DSS: GffFile
+    DSS->>DSP: Replace(gff, [op])
+    DSP->>DSP: Navigate to target struct via DlgMatchLocation
+    DSP->>DSP: Mutate GFF field value
+    DSP-->>DSS: ReplaceResult
+    DSS->>GW: Write(gff) → file
+    DSS->>DSS: Re-search to update match list
+    DSS-->>SB: Updated match count
+    SB-->>U: File reloaded, next match highlighted
+```
+
+---
+
+## Data Flow: Module-Wide Replace
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant MSW as ModuleSearchWindow
+    participant BRS as BatchReplaceService
+    participant BKS as BackupService
+    participant SPF as SearchProviderFactory
+    participant GR as GffReader
+    participant GW as GffWriter
+
+    U->>MSW: Click Replace All
+    MSW->>BRS: PreviewReplace(fileResults, replacement)
+    BRS-->>MSW: BatchReplacePreview (changes grouped by file)
+    MSW->>BRS: ExecuteReplaceAsync(preview, moduleName)
+    BRS->>BKS: BackupFilesAsync(affectedPaths, moduleName)
+    BKS-->>BRS: BackupManifest (with SHA256 hashes)
+    loop Each file with changes
+        BRS->>GR: Read(filePath)
+        BRS->>SPF: GetProvider(resourceType)
+        BRS->>BRS: provider.Replace(gff, operations)
+        BRS->>GW: Write(gff) → filePath
+    end
+    BRS-->>MSW: BatchReplaceResult
+    MSW-->>U: "Replaced N matches in M files. Backup created."
+```
+
+### Replace Safety
+
+- **Backup before modify**: `~/Radoub/Backups/{Module}/{Timestamp}/` with SHA256 per file
+- **Rollback on failure**: If any file write fails, `BackupService.RestoreAsync()` restores all files
+- **ResRef fields excluded**: `IsReplaceable = false` prevents silent reference breakage (#1926)
+- **Reverse offset ordering**: Multiple matches in same field applied last-to-first to preserve offsets
+
+---
+
 ## Search Field Registry
 
 Central registry maps resource types to searchable fields with categories for UI filtering.
@@ -192,15 +276,16 @@ Central registry maps resource types to searchable fields with categories for UI
 | Script | ActionScript, ConditionScript |
 | Metadata | Sound, ScriptParams |
 
-### Other Resource Types (Phase 2)
+### Other Resource Types
 
-| Type | Fields |
-|------|--------|
-| UTC | FirstName, LastName, Tag, 13 event scripts, Variables |
-| UTI | LocalizedName, Description, Tag |
-| UTM | LocName, Tag, OnOpenStore/OnClose scripts, Variables |
-| JRL | Category Name/Tag, Entry Text |
-| IFO | Module Name/Description, Tag |
+| Type | Provider | Fields |
+|------|----------|--------|
+| UTC/BIC | UtcSearchProvider | FirstName, LastName, Description, Tag, TemplateResRef, Subrace, Deity, Conversation, Comment, 13 event scripts, VarTable |
+| UTI | UtiSearchProvider | LocalizedName, Description, DescIdentified, Tag, TemplateResRef, Comment |
+| UTM | UtmSearchProvider | LocName, Tag, ResRef, Comment, OnOpenStore, OnStoreClosed, VarTable |
+| JRL | JrlSearchProvider | Category Name/Tag, Entry Text, Comment (hierarchical location) |
+| GIT | GitSearchProvider | All string/locstring/resref fields on 8 instance lists (raw GFF) |
+| IFO | (generic fallback) | Module Name/Description, Tag |
 
 ---
 
@@ -210,9 +295,29 @@ Central registry maps resource types to searchable fields with categories for UI
 
 Walks the dialog tree structure: `StartingList` → `EntryList` → `ReplyList`. Each node's fields are checked against `SearchFieldRegistry` DLG definitions. Returns `SearchMatch` with `DlgMatchLocation` (node type, index, display path like "Entry #3").
 
+### UtcSearchProvider
+
+Searches creature/BIC files. Round-trips GFF → UtcFile for typed field access. Searches 3 LocString fields, 6 string fields, 13 script event fields, and VarTable. Handles both `.utc` and `.bic` extensions. Location is the field name string.
+
+### UtiSearchProvider
+
+Searches item blueprint files. 3 LocString fields (name, description, identified description), 3 string fields (tag, resref, comment). Location is the field name string.
+
+### UtmSearchProvider
+
+Searches store/merchant files. 1 LocString (name), 4 string fields, 2 script fields, VarTable. Location is the field name string.
+
+### JrlSearchProvider
+
+Walks journal categories and entries. Returns `JrlMatchLocation` with category index, entry ID, and display path like "Category #0 → Entry #2". Hierarchical structure means entries are always contextualized within their parent category.
+
+### GitSearchProvider
+
+Walks 8 instance lists at raw GFF level (no typed model): `Creature List`, `Door List`, `Encounter List`, `Placeable List`, `SoundList`, `StoreList`, `TriggerList`, `WaypointList`. Searches all CExoString, CResRef, CExoLocString fields, plus VarTable. Returns `GitMatchLocation` with instance type, index, tag, and display path like "Creature #0 (LOUIS_ROMAIN)".
+
 ### GenericGffSearchProvider
 
-Fallback provider that recursively walks any GFF struct tree. Matches string-typed fields against criteria. Used for resource types without a specialized provider.
+Fallback provider that recursively walks any GFF struct tree. Matches string-typed fields against criteria. Used for resource types without a specialized provider (e.g., IFO).
 
 ---
 
@@ -249,8 +354,10 @@ Fallback provider that recursively walks any GFF struct tree. Matches string-typ
 |-------|--------|---------|
 | 0 | Done | Search engine foundation (models, registry, DLG + generic providers) |
 | 1 | Done | Parley integration (ModuleSearchService, Ctrl+F, Ctrl+Shift+F) |
-| 2 | Planned | Multi-type providers (UTC, UTI, UTM, JRL, GIT) |
-| 3 | Planned | Replace engine, backup, tool dispatch |
+| 2 | Done | Multi-type providers (UTC, UTI, UTM, JRL, GIT) |
+| 3 | Done | Replace engine, backup, batch replace, tool dispatch, Parley replace UI |
+| 4 | Done | VarTable replace (#1949), SearchBar tab order (#1950), per-tool search navigation (#1939), AreSearchProvider (#1935), backup cleanup (#1925) |
+| 5 | Planned | ResRef rename with file rename (#1926) |
 
 ---
 
@@ -262,6 +369,22 @@ Fallback provider that recursively walks any GFF struct tree. Matches string-typ
 2. Register fields in `SearchFieldRegistry` via `FieldRegistrations`
 3. Register provider in `SearchProviderFactory` for the resource type
 4. `ModuleSearchService` will automatically use it via `SearchProviderFactory`
+
+### Per-Tool Search Navigation
+
+When the user presses F3/Enter, the `SearchBar.NavigateToMatch` event fires. Each tool handles this differently based on its UI structure:
+
+| Tool | Navigation Behavior | Implementation |
+|------|---------------------|----------------|
+| Parley | Expands tree path, selects matching dialog node | `FindTreeNodeByReference()` + `ExpandToNode()` |
+| Manifest | Selects matching category/entry in journal tree | Reuses `NavigateToQuest()` with `JrlMatchLocation` |
+| Quartermaster | Switches sidebar panel (Character, Scripts, Advanced, etc.) | Maps `Field.GffPath` → section name, calls `NavigateToSection()` |
+| Fence | Expands collapsed expanders, scrolls to control, focuses it | Maps `Field.GffPath` → named control, uses `BringIntoView()` |
+| Relique | Expands collapsed expanders, scrolls to control, focuses it | Maps `Field.GffPath` → named control, uses `BringIntoView()` |
+
+### VarTable Replace
+
+`SearchProviderBase.ReplaceVarTableField()` handles variable name and string value replacement. It parses `FullFieldValue` (`"Name = value"` format) to identify the variable, determines whether the match is in the name or value portion, applies the replacement, and writes the full VarTable back via `VarTableHelper.WriteVarTable()`. Wired into UTC, UTM, UTP, UTD, GIT, and Generic providers via `SearchFieldType.Variable` case in each provider's `Replace()` switch.
 
 ### Adding Search to a New Tool
 
@@ -284,4 +407,4 @@ Fallback provider that recursively walks any GFF struct tree. Matches string-typ
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-03-28*

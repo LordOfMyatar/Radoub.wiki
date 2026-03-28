@@ -35,6 +35,7 @@ Code organization and data flow paths for Parley's core operations.
 - [Token System](#token-system-v01113)
 - [SettingsWindow Controllers](#settingswindow-controllers-v01105)
 - [Search System](#search-system-v01155)
+  - [Replace](#replace)
 - [Usage Guidelines](#usage-guidelines)
 
 ---
@@ -415,6 +416,7 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | **ResourceBrowserManager** | Sound/Creature browser dialogs, recent items persistence |
 | **KeyboardShortcutManager** | Data-driven keyboard shortcuts |
 | **DialogSearchService** | Single-file search via DlgSearchProvider |
+| **ModuleDirectoryResolver** | Resolves module directory for module-wide search; prioritizes `--mod` path over file-derived path |
 | **DebugAndLoggingHandler** | Log export, scrap operations |
 | **WindowPersistenceManager** | Window/panel persistence |
 
@@ -493,9 +495,9 @@ graph TD
 
 | Service | Purpose |
 |---------|---------|
-| **SettingsService** | Settings coordinator, delegates to sub-services |
+| **SettingsService** | Settings coordinator, delegates to sub-services. Theme/font properties removed from `ISettingsService` (#2006) — now in `RadoubSettings` |
 | **UnifiedLogger** | Session-based logging with path sanitization |
-| **ThemeManager** | Theme loading and application |
+| **ThemeManager** | Theme loading via `ApplySharedTheme()`; re-applies on window activation (#2006) |
 | **GameResourceService** | NWN resource resolution |
 | **ScriptService** | Script file lookup and caching |
 | **SoundService** / **AudioService** | Sound playback |
@@ -507,7 +509,7 @@ SettingsService delegates to specialized sub-services for single responsibility:
 | Sub-Service | Responsibility |
 |-------------|----------------|
 | **RecentFilesService** | Recent files MRU list |
-| **UISettingsService** | Font, scrollbar, UI preferences |
+| **UISettingsService** | Scrollbar, UI preferences (font size/family moved to `RadoubSettings` in #2006) |
 | **WindowLayoutService** | Window position and panel layout |
 | **SpeakerPreferencesService** | NPC speaker visual preferences (colors, shapes) |
 | **ParameterCacheService** | Script parameter cache configuration |
@@ -524,11 +526,14 @@ All sub-services are DI-registered as Singletons and injected into SettingsServi
 | **SoundScanner** | File system, HAK, and BIF archive scanning for WAV files |
 | **SoundCache** | Thread-safe singleton for HAK/KEY/BIF caching |
 | **SoundExtractor** | Temp extraction and validation of archived sounds |
+| **SoundFilterService** | Mono/text search filtering (extracted from SoundBrowserWindow for testability) |
 
 ```mermaid
 graph TD
-    SBW[SoundBrowserWindow] --> SS[SoundScanner]
+    SBW[SoundBrowserWindow] --> SF[SoundFilterService]
+    SBW --> SS[SoundScanner]
     SBW --> SE[SoundExtractor]
+    SF --> |filters| SFI[SoundFileInfo list]
     SS --> SC[SoundCache]
     SE --> SC
     SC --> |HAK| ERF[ErfReader]
@@ -795,17 +800,34 @@ graph LR
 - Double-click node or use toolbar buttons to toggle
 - Child count indicators show hidden children
 
+**Configurable Node Width** (v0.1.159+):
+- `UISettingsService.FlowchartNodeWidth` (100-400px, default 200)
+- `FlowchartPanelViewModel` exposes computed properties: `NodeWidth`, `NodeMinWidth` (60%), `NodeTextMaxWidth` (width - 20)
+- AXAML binds via `RelativeSource AncestorType=UserControl` (same pattern as `NodeMaxLines`)
+- `FlowchartExportService.GenerateSvg()` accepts `nodeWidth` parameter from caller
+- Settings slider in `SettingsWindow.axaml` with live preview via `SettingsChanged` event
+
+**Drag-Drop** (v0.1.159+):
+- `FlowchartPanel.axaml.cs` handles drag gestures (5px threshold, left-click)
+- **Sibling reorder**: `NodeOperationsManager.ReorderSibling()` — remove-at/insert-at within parent's `Pointers` or `Dialog.Starts`
+- **Reparent**: delegates to existing `MoveNodeToPosition()` with Entry↔Reply alternation validation
+- Circular reference prevention via descendant check
+- Link nodes can be dragged (moves the pointer, not the target node)
+- Cursor feedback: `DragMove` for siblings, `DragLink` for valid reparent, `No` for invalid
+- Events route through `FlowchartManager` for all 3 layout modes → `MainWindow` → `MainViewModel`
+
 **FlowchartManager** (v0.1.73+, 5 partials):
-- `FlowchartManager.cs` - Base constructor and state tracking
+- `FlowchartManager.cs` - Base constructor, state tracking, callbacks for events
 - `FlowchartManager.Layout.cs` - Layout mode switching (Floating, Side-by-Side, Tabbed)
 - `FlowchartManager.PanelSync.cs` - Flowchart panel update and dialog change sync
 - `FlowchartManager.Export.cs` - PNG/SVG export functionality
-- `FlowchartManager.NodeSync.cs` - Node click ↔ tree selection sync, keyboard parity
+- `FlowchartManager.NodeSync.cs` - Node click ↔ tree selection sync, keyboard parity, drag-drop event routing
 
 **View Synchronization**:
 - `DialogChangeEventBus` notifies FlowView of TreeView changes
 - `FlowchartManager` subscribes and refreshes all FlowView panels (floating, embedded, tabbed)
 - Selection sync: clicking TreeView node highlights in FlowView and vice versa
+- Drag-drop: `SiblingReorderRequested` and `ReparentRequested` events flow through FlowchartManager → MainWindow → MainViewModel
 
 ---
 
@@ -842,7 +864,7 @@ SettingsWindow code-behind is organized into section-specific controllers in `Vi
 | Controller | Responsibility |
 |------------|----------------|
 | **ResourcePathsController** | Game paths, module paths, TLK settings |
-| **ThemeSettingsController** | Theme selection, preview, easter eggs |
+| ~~**ThemeSettingsController**~~ | Deleted (#2006) — theme/font settings moved to Trebuchet's RadoubSettings |
 | **DictionarySettingsController** | Primary language, custom dictionaries |
 | **UISettingsController** | Font, scrollbar, NPC coloring, spell check |
 | **LoggingSettingsController** | Log level, retention, debug panel |
@@ -921,7 +943,7 @@ Single-file and module-wide search for dialog content, scripts, metadata.
 
 | Component | Location | Purpose |
 |-----------|----------|---------|
-| **DialogSearchService** | `Services/` | Single-file search orchestration |
+| **DialogSearchService** | `Services/` | Single-file search and replace orchestration |
 | **SearchBar** | `Controls/` | Inline search UI (Ctrl+F) |
 | **ModuleSearchWindow** | `Views/` | Module-wide search UI (Ctrl+Shift+F) |
 
@@ -1000,8 +1022,33 @@ sequenceDiagram
 | `F3` | Bubbling | `OnFindNext()` — next match |
 | `Shift+F3` | Bubbling | `OnFindPrevious()` — previous match |
 | `Ctrl+Shift+F` | Bubbling | `OnSearchModule()` — open ModuleSearchWindow |
+| `Ctrl+H` | Tunneling | `OnFindReplace()` — show SearchBar with replace row |
 
 **Tunneling phase** for Ctrl+F intercepts before TextBox consumes the keystroke.
+
+### Replace
+
+Find & Replace for single-file and module-wide contexts.
+
+**Single-file replace** (Ctrl+H):
+
+| Component | Purpose |
+|-----------|---------|
+| `SearchBar` | Replace row (hidden by default, toggled with Ctrl+H). Replace / Replace All buttons. |
+| `DialogSearchService.ReplaceCurrent()` | Replace current match in the loaded file |
+| `DialogSearchService.ReplaceAll()` | Replace all matches in the loaded file |
+| `SearchBar.FileModified` | Event fired after replace; triggers file reload in MainWindow |
+
+**Module-wide replace** (ModuleSearchWindow):
+
+| Component | Purpose |
+|-----------|---------|
+| Replace text box | Replacement string input |
+| Replace All / Replace Selected | Buttons invoking `BatchReplaceService` from Radoub.UI |
+
+**Keyboard integration**:
+- `Ctrl+H` — tunneling binding in `KeyboardShortcutManager`, calls `OnFindReplace()` on `IKeyboardShortcutHandler`
+- `Edit > Replace...` menu item in MainWindow
 
 ### Tree Navigation
 
@@ -1027,4 +1074,4 @@ sequenceDiagram
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-03-28*
