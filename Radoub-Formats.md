@@ -337,6 +337,8 @@ foreach (var prop in item.Properties)
 2. `iprp_*.2da` - Subtype tables (e.g., iprp_damagetype.2da, iprp_abilities.2da)
 3. Cost/param tables - Value modifiers
 
+**Label Fallback** (#1917): `ResolveSubtype`, `ResolveCostValue`, and `ResolveParamValue` all fall back to the 2DA `Label` column when the TLK `Name` strRef doesn't resolve. This ensures racial subtypes and other entries display readable names even without a TLK file.
+
 ---
 
 ## GarbageFilterService
@@ -611,4 +613,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-03-26*
+*Page freshness: 2026-03-31*

@@ -60,6 +60,7 @@ Trebuchet/
 │   │   ├── CommandLineService.cs
 │   │   ├── GameLauncherService.cs
 │   │   ├── ModuleFileLockService.cs        # Static: .mod file lock detection
+│   │   ├── PaletteCacheWarmupService.cs   # Pre-warms shared item palette cache (#1633)
 │   │   ├── ScriptCompilerService.cs
 │   │   ├── SettingsService.cs
 │   │   ├── ToolLauncherService.cs
@@ -228,6 +229,20 @@ Key behaviors:
 | **UpdateService** | Checks for new Trebuchet versions |
 | **AreaScanService** | Scans .git/.utc files for faction references; reindexes on faction deletion |
 | **ModuleFileLockService** | Detects if .mod file is locked by another process |
+| **PaletteCacheWarmupService** | Pre-warms shared item palette cache on startup (#1633) |
+
+### PaletteCacheWarmupService
+
+Pre-warms the shared item palette cache (`~/Radoub/Cache/ItemPalette/`) from Trebuchet on startup so QM and Fence get instant cache hits.
+
+**Lifecycle**:
+1. `GameDataServiceInitialized` event → fire-and-forget `WarmBifCacheAsync`
+2. `ModuleLoaded` event → fire-and-forget `WarmModuleHakCacheAsync` (cancels previous HAK warm)
+3. `Window.Closing` → `CancelAll()` + dispose
+
+**Cross-process coordination**: Uses `SharedPaletteCacheService` build lock sentinels (`.building` files with PID + timestamp). QM/Fence check locks before self-building — if Trebuchet holds a lock, they wait instead of scanning redundantly.
+
+**Dependencies**: `ISharedPaletteCacheService`, `HakPaletteScannerService`, `IGameDataService`, `ItemViewModelFactory`
 
 ### ToolLauncherService
 
@@ -559,4 +574,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-03-29*

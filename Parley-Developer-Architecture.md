@@ -279,11 +279,11 @@ MainWindow core is ~421 lines. Logic is split into 11 partial files:
 | `MainWindow.Lifecycle.cs` | Window open/close/loaded events |
 | `MainWindow.FileHandlers.cs` | File menu operations (new/open/save/rename) |
 | `MainWindow.MenuHandlers.cs` | View/Flowchart/Edit/Scrap/Help/Settings menus |
-| `MainWindow.NodeHandlers.cs` | Node CRUD, selection, drag-drop, clipboard |
+| `MainWindow.NodeHandlers.cs` | Node CRUD, selection, drag-drop, clipboard, `OnTreeViewContextMenuOpening` (#2035) |
 | `MainWindow.Properties.cs` | Property panel, quest properties |
 | `MainWindow.AutoSave.cs` | Auto-save timer management and property-level auto-save |
 | `MainWindow.ResourceBrowsing.cs` | Resource browser dialog coordination (sound/creature pickers) |
-| `MainWindow.TreeOps.cs` | Tree expand/collapse, refresh, expansion state |
+| `MainWindow.TreeOps.cs` | Tree expand/collapse, refresh, expansion state, `OnShowNodeIndexChanged` (#2035) |
 | `MainWindow.SoundHandlers.cs` | Sound playback handlers |
 | `MainWindow.Theme.cs` | Theme application and switching |
 
@@ -297,6 +297,12 @@ MainWindow core is ~421 lines. Logic is split into 11 partial files:
 | `_services` | MainWindowServices | Service container |
 | `_controllers` | MainWindowControllers | Controller container |
 | `_uiState` | UiStateManager | UI state tracking |
+
+**MainWindow.axaml Notable Bindings** (#2035):
+- TreeView toolbar: "Index #" checkbox bound to `ShowNodeIndexNumbers` (UISettingsService)
+- TreeView item template: `IndexPrefix` TextBlock with visibility bound to the setting
+- TreeView context menu: `ContextMenu.Opening` handler disables "Go to Parent Node" on non-link nodes (menu items found by iterating `ContextMenu.Items`, not `x:Name`, because ContextMenu controls aren't in the main visual tree)
+- FlowchartPanel: `IndexPrefix` TextBlock on nodes; "Go to Parent Node" uses `IsEnabled="False"` on non-link nodes
 
 ---
 
@@ -495,7 +501,7 @@ graph TD
 
 | Service | Purpose |
 |---------|---------|
-| **SettingsService** | Settings coordinator, delegates to sub-services. Theme/font properties removed from `ISettingsService` (#2006) — now in `RadoubSettings` |
+| **SettingsService** | Settings coordinator, delegates to sub-services. Theme/font properties removed from `ISettingsService` (#2006) — now in `RadoubSettings`. `DeferredAutoDetectPaths()` added (#2024) — ResourcePathDetector moved from constructor to `OnWindowOpened` |
 | **UnifiedLogger** | Session-based logging with path sanitization |
 | **ThemeManager** | Theme loading via `ApplySharedTheme()`; re-applies on window activation (#2006) |
 | **GameResourceService** | NWN resource resolution |
@@ -509,7 +515,7 @@ SettingsService delegates to specialized sub-services for single responsibility:
 | Sub-Service | Responsibility |
 |-------------|----------------|
 | **RecentFilesService** | Recent files MRU list |
-| **UISettingsService** | Scrollbar, UI preferences (font size/family moved to `RadoubSettings` in #2006) |
+| **UISettingsService** | Scrollbar, UI preferences (font size/family moved to `RadoubSettings` in #2006), `ShowNodeIndexNumbers` toggle (#2035) |
 | **WindowLayoutService** | Window position and panel layout |
 | **SpeakerPreferencesService** | NPC speaker visual preferences (colors, shapes) |
 | **ParameterCacheService** | Script parameter cache configuration |
@@ -593,6 +599,7 @@ graph TD
 - Lazy loading via `IsExpanded` setter (delegates to `TreeViewNodePopulator`)
 - Terminal node detection (`[END DIALOG]` vs `[CONTINUE]`)
 - Depth limit: 250 levels max (`TreeViewNodePopulator.MaxDepth`)
+- `IndexPrefix` property — computes `[E5]`/`[R12]` from the node's position in `Dialog.Entries`/`Dialog.Replies` via `Dialog.GetNodeIndex()` (#2035)
 
 **TreeViewValidation**:
 - `CalculateUnreachableSiblings()` - Detects NPC entries unreachable due to prior unconditional sibling
@@ -784,7 +791,7 @@ graph LR
 ```
 
 **Components**:
-- `FlowchartNode` - Node view model (id, type, text, speaker, conditions, actions)
+- `FlowchartNode` - Node view model (id, type, text, speaker, conditions, actions, `IndexPrefix` derived from `Id` (#2035))
 - `FlowchartEdge` - Edge between nodes (source, target, conditional, link)
 - `FlowchartGraph` - Graph container (nodes dictionary, edges list)
 - `DialogToFlowchartConverter` - Dialog → FlowchartGraph transformation
@@ -804,7 +811,7 @@ graph LR
 - `UISettingsService.FlowchartNodeWidth` (100-400px, default 200)
 - `FlowchartPanelViewModel` exposes computed properties: `NodeWidth`, `NodeMinWidth` (60%), `NodeTextMaxWidth` (width - 20)
 - AXAML binds via `RelativeSource AncestorType=UserControl` (same pattern as `NodeMaxLines`)
-- `FlowchartExportService.GenerateSvg()` accepts `nodeWidth` parameter from caller
+- `FlowchartExportService.ExportToPngAsync()` renders the current graph panel (SVG export removed in #2024)
 - Settings slider in `SettingsWindow.axaml` with live preview via `SettingsChanged` event
 
 **Drag-Drop** (v0.1.159+):
@@ -820,7 +827,7 @@ graph LR
 - `FlowchartManager.cs` - Base constructor, state tracking, callbacks for events
 - `FlowchartManager.Layout.cs` - Layout mode switching (Floating, Side-by-Side, Tabbed)
 - `FlowchartManager.PanelSync.cs` - Flowchart panel update and dialog change sync
-- `FlowchartManager.Export.cs` - PNG/SVG export functionality
+- `FlowchartManager.Export.cs` - PNG export functionality (SVG removed in #2024)
 - `FlowchartManager.NodeSync.cs` - Node click ↔ tree selection sync, keyboard parity, drag-drop event routing
 
 **View Synchronization**:
@@ -1074,4 +1081,4 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-03-30*

@@ -1,6 +1,6 @@
 # Relique Developer Architecture
 
-Technical documentation for Relique (Item Blueprint Editor) development.
+Technical documentation for Relique (Item Editor) development.
 
 ---
 
@@ -22,7 +22,7 @@ Technical documentation for Relique (Item Blueprint Editor) development.
 
 ## Overview
 
-Relique edits UTI (Item Blueprint) files for Neverwinter Nights.
+Relique edits UTI (Item) files for Neverwinter Nights.
 
 **Status**: Alpha (active development)
 **Namespace**: `ItemEditor` (historical — product renamed to Relique)
@@ -156,7 +156,7 @@ Dependencies: `CommandLineParser` (Radoub.UI)
 
 ### SettingsService
 
-Singleton inheriting `BaseToolSettingsService`. Stores settings in `~/Radoub/ItemEditor/ReliqueSettings.json`.
+Singleton inheriting `BaseToolSettingsService`. Stores settings in `~/Radoub/Relique/ReliqueSettings.json`. Migrates from legacy `~/Radoub/ItemEditor/` on first launch (#1948).
 
 Key settings: `BrowserPanelWidth`, `OpenInEditorAfterCreate`
 
@@ -188,6 +188,8 @@ Walks the 2DA cascade chain to resolve property types, subtypes, cost values, an
 - `HasAvailableSubtypes(propertyIndex, assignedProperties)` — determines whether to show the property type in the available list at all
 
 For properties without subtypes (e.g., Haste): binary present/not. For properties with subtypes (e.g., Damage Bonus): subtype-level filtering — adding Fire leaves Cold available. Pre-existing duplicates in loaded files are preserved (no auto-dedup).
+
+**Base Item Type Filtering** (#1972): `GetValidPropertyIndicesForBaseItem(baseItemIndex)` filters the available property list by base item type. Resolution chain: `baseitems.2da[PropColumn]` → find matching column prefix in `itemprops.2da` → rows with value "1" are valid. Returns `null` if filtering data unavailable (shows all properties). The available properties tree refreshes on base item type change via `OnBrowseBaseItemTypeClick`.
 
 **Duplicate Display Name Disambiguation**: Multiple `itempropdef.2da` rows can resolve to the same TLK string (e.g., three "On Hit" variants). `DisambiguateDuplicateNames()` appends suffixes using a constants map derived from `nwscript.nss`:
 - Known constants (On Hit, AC Bonus vs., etc.) → clean suffixes like "(Properties)", "(vs. Racial Group)"
@@ -229,7 +231,7 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 
 | View | Purpose |
 |------|---------|
-| MainWindow | Primary editor: menu bar, status bar, ItemBrowserPanel sidebar (F4), editing sections (Basic, Descriptions, Flags, Appearance, Statistics, Properties, Variables, Comments) |
+| MainWindow | Primary editor: menu bar, status bar, ItemBrowserPanel sidebar (F4), editing sections (Basic, Descriptions, Flags, Appearance, Statistics, Properties, Variables, Comments). Token insertion (Ctrl+T / right-click) on NameTextBox, DescriptionTextBox, DescIdentifiedTextBox via `SpellCheckTextBox.ContextMenuExtras` (#1817) |
 | BaseItemTypePickerWindow | Searchable modal picker for base item types. Search by name, label, or index. Shows ModelType and description preview. |
 | NewItemWizardWindow | Guided creation: Step 1 (base type) → Step 2 (name/tag/ResRef) → Step 3 (palette category) → Step 4 (finish) |
 
@@ -241,6 +243,7 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 | ItemIconService | Radoub.UI | Loads item icons from game files (TGA/PLT/DDS) with caching. Uses `baseitems.2da` MinRange/MaxRange for valid model scan. |
 | PaletteColorService | Radoub.UI | Loads NWN palette TGA files (cloth, leather, metal) for color swatch previews. Shared with Quartermaster (skin, hair, tattoo). |
 | ColorPickerWindow | Radoub.UI | 176-swatch modal color picker. Shows palette gradients, double-click confirms. Used for all 6 item color fields. |
+| TokenContextMenu / TokenInsertionHelper | Radoub.UI | NWN token insertion via right-click submenu (Name/Gender/Character tokens, quick slots, "All Tokens...") and Ctrl+T shortcut (#1817) |
 
 ---
 
@@ -248,7 +251,9 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 
 ```mermaid
 flowchart LR
-    PD[itempropdef.2da] -->|SubTypeResRef| ST["iprp_[subtype].2da"]
+    BI[baseitems.2da] -->|PropColumn| IP[itemprops.2da]
+    IP -->|"valid rows"| PD[itempropdef.2da]
+    PD -->|SubTypeResRef| ST["iprp_[subtype].2da"]
     PD -->|CostTableResRef| CT[iprp_costtable.2da]
     CT -->|"table name"| CV["iprp_[cost].2da"]
     PD -->|Param1ResRef| PT[iprp_paramtable.2da]
@@ -256,10 +261,11 @@ flowchart LR
 ```
 
 `ItemPropertyService` walks this chain to:
-1. List available property types from `itempropdef.2da` (with duplicate name disambiguation)
-2. Load subtypes, cost values, param values on demand
-3. Search by property name or subtype name (case-insensitive)
-4. Provide cascading dropdowns in the UI
+1. Filter available property types by base item type via `itemprops.2da` (#1972)
+2. List available property types from `itempropdef.2da` (with duplicate name disambiguation)
+3. Load subtypes, cost values, param values on demand
+4. Search by property name or subtype name (case-insensitive)
+5. Provide cascading dropdowns in the UI
 
 **Available Properties Tree UI features**:
 - Category filter ComboBox (Bonus, Damage, Defense, On Hit, Cast Spell, etc.)
@@ -302,8 +308,10 @@ sequenceDiagram
     A->>MW: Create MainWindow
     MW->>MW: Constructor (light init)
     MW->>MW: Loaded (restore window state)
-    MW->>MW: Opened (async: GameData, palettes, startup file)
+    MW->>MW: Opened (async: GameData on background thread via Task.Run, palettes, startup file)
 ```
+
+**InitializeGameDataAsync** (#2024): Heavy I/O (GameDataService init, HAK loading, 2DA parsing, palette category resolution) runs on a background thread via `Task.Run`. Results are applied on the UI thread afterward. `LoadPaletteCategories()` accepts pre-computed data instead of querying `GameDataService` directly, keeping UI-thread work minimal.
 
 ---
 
@@ -315,6 +323,7 @@ sequenceDiagram
 | Trebuchet | Module change via `RadoubSettings.PropertyChanged` → updates module indicator and item browser (#1802) |
 | Fence | Context menu "Edit Item" → launches Relique with `--file` |
 | Quartermaster | Context menu "Edit Item" → launches Relique with `--file` |
+| Marlinspike | `UtiSearchProvider` searches names, descriptions, tag, ResRef, comment, and local variables (VarTable) with replace support (#1940) |
 
 ---
 
@@ -336,7 +345,7 @@ dotnet test Relique/Relique.Tests
 
 ## Settings & Persistence
 
-**Tool settings**: `~/Radoub/ItemEditor/ReliqueSettings.json` (⚠️ #1909: should be `~/Radoub/Relique/`)
+**Tool settings**: `~/Radoub/Relique/ReliqueSettings.json` (fixed in #2023; migrates from `~/Radoub/ItemEditor/` automatically)
 
 **Shared settings** (RadoubSettings): `CurrentModulePath`, `ReliquePath`, game paths, TLK, theme/font
 
@@ -346,4 +355,4 @@ dotnet test Relique/Relique.Tests
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-03-26*
+*Page freshness: 2026-03-31*

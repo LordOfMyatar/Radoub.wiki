@@ -24,6 +24,7 @@ Radoub.UI provides reusable UI controls and shared infrastructure for all Radoub
 | [ScriptBrowserWindow](#scriptbrowserwindow) | Shared script discovery and assignment window |
 | [StatusBarControl](#statusbarcontrol) | Shared status bar with progress indicator |
 | [TokenTextBlock](#tokentextblock) | NWN color token rendering in text |
+| [TokenInsertionWindow](#tokeninsertionwindow) | 2-tab token chooser (Standard Tokens + Custom/Colors) with quick slot config |
 
 ---
 
@@ -432,6 +433,24 @@ Renders NWN color tokens (`<c###>`) as colored inline text. Used by Parley and M
 
 ---
 
+## TokenInsertionWindow
+
+2-tab window for inserting NWN tokens into text fields (#1817).
+
+**Tab 1 — Standard Tokens**: Name tokens (`<FirstName>`, `<LastName>`, `<FullName>`), Gender tokens (`<he/she>`, `<him/her>`, etc.), Character tokens (`<CUSTOM0>`–`<CUSTOM19>`).
+
+**Tab 2 — Custom/Colors**: Color token builder for `<c###>` sequences.
+
+**Quick Slots**: 3 configurable quick-access token slots. Persisted in `~/Radoub/quick-tokens.json` via `QuickTokenService`.
+
+**Integration**: Opened via `TokenInsertionHelper.OpenTokenWindow()` or Ctrl+T shortcut.
+
+### SpellCheckTextBox.ContextMenuExtras
+
+`Action<ContextMenu>?` property on `SpellCheckTextBox` that allows tools to extend the right-click context menu. Used by `TokenContextMenu` to inject an "Insert Token" submenu with Name/Gender/Character sub-submenus, quick slots, and "All Tokens..." entry.
+
+---
+
 ## Services
 
 ### ThemeManager
@@ -566,6 +585,18 @@ Singleton spell-check service wrapping `Radoub.Dictionary` with theme-aware erro
 - Custom dictionary at `~/Radoub/Dictionaries/custom.dic` (shared across all tools)
 - Hot-swapping of dictionaries when settings change
 - NWN token variables ignored during spell-check
+
+### QuickTokenService
+
+Reads/writes `~/Radoub/quick-tokens.json`. Manages 3 quick-access token slots shared across all tools. Each slot stores a token string and display label (#1817).
+
+### TokenInsertionHelper
+
+Pure insertion logic. `ComputeInsertion(text, caretIndex, token)` returns the new text and caret position. `OpenTokenWindow(ownerWindow, textBox)` launches `TokenInsertionWindow` and inserts the selected token at the caret (#1817).
+
+### TokenContextMenu
+
+Builds a right-click "Insert Token" submenu for any `SpellCheckTextBox`. Sub-submenus: Name (`<FirstName>`, `<LastName>`, etc.), Gender (`<he/she>`, `<him/her>`, etc.), Character (`<CUSTOM0>`–`<CUSTOM19>`). Also shows quick slot entries and "All Tokens..." to open `TokenInsertionWindow` (#1817).
 
 ### CommandLineParser
 
@@ -763,4 +794,4 @@ Tests cover:
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-03-29*

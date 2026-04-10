@@ -112,7 +112,7 @@ Quartermaster/
 │   │       ├── AppearancePanel.axaml(.cs)  # 3D preview + colors (3 partials)
 │   │       ├── AppearancePanel.DataLoading.cs
 │   │       ├── AppearancePanel.EventHandlers.cs
-│   │       ├── CharacterPanel.axaml(.cs)   # Name, file/metadata, portrait, soundset (3 partials)
+│   │       ├── CharacterPanel.axaml(.cs)   # Name, file/metadata, portrait, soundset, token insertion (3 partials)
 │   │       ├── CharacterPanel.Dialogs.cs
 │   │       ├── CharacterPanel.Soundset.cs
 │   │       ├── QuickBarPanel.axaml(.cs)    # Quick access bar
@@ -480,6 +480,7 @@ Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin s
 - Meshes with `Render=false` are skipped (146/486 standalone models have hidden meshes)
 - Meshes with 0 vertices or 0 faces are skipped
 - NaN vertices excluded from rendering and bounds computation
+- **Skin mesh heuristic** (#1676): In models with skin meshes, tiny trimeshes (<30 verts) are skipped — these are bone visualizations that overlap with skin geometry. Substantial trimeshes (manes, fangs, accessories) are kept. Known limitation: Shemsu-Heru style models with small but important trimeshes may lose geometry (#2029).
 
 ### Preview State Overlay
 
@@ -522,7 +523,7 @@ Each part model name follows pattern: `{prefix}_{partType}{number:D3}` (e.g., `p
 
 `GameResourceResolver` searches Module Directory → Override → HAK → BIF. The module directory is set via `ConfigureModuleHaks()`, which all module-aware tools call. This allows `ModelService.LoadEquippedArmor()` to find module-local custom armor UTIs without per-tool workarounds.
 
-`FindBaseResource()` intentionally skips module directory — returns Override or BIF only, protecting base game skeleton models from being shadowed by module-local MDLs.
+`FindBaseResource()` intentionally skips module directory — returns Override or BIF only. Previously used by `LoadModelPreferBIF()` to protect base game skeletons from HAK overrides. As of #1676, all model loading uses standard resolution (`LoadModel()` via `FindResourceWithSource`) — the MDL parser handles both binary and ASCII CEP HAK models correctly.
 
 ### Module Switch Detection
 
@@ -637,6 +638,7 @@ flowchart TB
 | `BaseToolSettingsService` | Shared settings base (theme/font properties removed in #2006 — now in `RadoubSettings`) |
 | `FileOperationsHelper` | Recent files, open/save workflows |
 | `ThemeManager` / `BrushManager` | Theme and brush handling; MainWindow subscribes to `ThemeManager.ThemeApplied` to refresh module indicator on theme change. Calls `ApplySharedTheme()` on window activation to pick up Trebuchet theme changes (#2006) |
+| `TokenContextMenu` / `TokenInsertionHelper` | NWN color/name token insertion via right-click context menu and Ctrl+T. Wired to CharacterPanel text fields (FirstName, LastName, Biography) via `SpellCheckTextBox.ContextMenuExtras` (#1817) |
 
 ---
 
@@ -706,7 +708,7 @@ All content panels follow the SkillsPanel reference layout. Two panel families e
 | Panel | Default Sort |
 |-------|-------------|
 | SkillsPanel | Class Skills First (index 2) |
-| FeatsPanel | Assigned first, then alphabetical |
+| FeatsPanel | Chosen first, then alphabetical |
 | SpellsPanel | Known first, then alphabetical |
 
 ---
@@ -881,4 +883,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-03-29*

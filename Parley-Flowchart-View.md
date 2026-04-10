@@ -145,15 +145,9 @@ Referenced nodes (links) show:
 
 ### PNG Export
 
-**View > Flowchart > Export > PNG**
+**View > Flowchart > Export as PNG**
 
 Exports the current flowchart view as a PNG image at 96 DPI. The export captures the actual rendered graph with proper hierarchical layout.
-
-### SVG Export
-
-**View > Flowchart > Export > SVG**
-
-Exports as SVG vector format. Uses hierarchical tree layout with subtree width balancing for readable output.
 
 ---
 
@@ -172,7 +166,6 @@ Exports as SVG vector format. Uses hierarchical tree layout with subtree width b
 
 ## Known Limitations
 
-- **SVG Layout**: SVG export uses hierarchical tree layout which may differ slightly from the Sugiyama layout shown in the viewer
 - **Manual Repositioning**: Nodes cannot be manually repositioned; layout is automatic (Sugiyama algorithm)
 
 ---
@@ -204,6 +197,6 @@ Selection sync should work automatically. If a node seems not selected, try clic
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-03-28*
 
 [Home](Home) | [Index](Index)
