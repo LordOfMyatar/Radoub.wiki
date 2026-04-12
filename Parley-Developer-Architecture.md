@@ -316,7 +316,7 @@ MainViewModel core is ~343 lines. Business logic is split into partial files:
 | `MainViewModel.FileOperations.cs` | ~200 | Load, Save, New, Close, Recent files |
 | `MainViewModel.EditOperations.cs` | ~381 | Undo, Redo, Cut, Copy, Paste |
 | `MainViewModel.NodeOperations.cs` | ~271 | Add, Delete, Move nodes |
-| `MainViewModel.TreeOperations.cs` | ~593 | Tree population, refresh, navigation |
+| `MainViewModel.TreeOperations.cs` | ~520 | Tree population, expansion state, navigation (old refresh methods removed in #2050 — now uses TreeRefreshCoordinator) |
 | `MainViewModel.ScrapOperations.cs` | ~99 | Scrap management and recovery |
 
 **Service dependencies** (locally created, not DI):
@@ -414,7 +414,8 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 
 | Service | Purpose |
 |---------|---------|
-| **PropertyAutoSaveService** | Auto-save property changes |
+| **TreeRefreshCoordinator** | Unified tree refresh with state machine (Idle→Refreshing→RestoringState→Idle), composite key selection matching, and fallback chain (#2050) |
+| **PropertyAutoSaveService** | Auto-save property changes (uses TreeRefreshCoordinator) |
 | **ScriptParameterUIManager** | Parameter UI row management |
 | **ParameterValidationService** | Duplicate key validation, theme-aware error colors |
 | **ParameterPersistenceService** | UI-to-model sync, auto-trim, parameter caching |
@@ -525,7 +526,7 @@ SettingsService delegates to specialized sub-services for single responsibility:
 
 All sub-services are DI-registered as Singletons and injected into SettingsService constructor.
 
-### Sound Browser Services (v0.1.106+)
+### Sound Browser Services (v0.1.106+, overhauled v0.1.162)
 
 | Service | Purpose |
 |---------|---------|
@@ -533,6 +534,20 @@ All sub-services are DI-registered as Singletons and injected into SettingsServi
 | **SoundCache** | Thread-safe singleton for HAK/KEY/BIF caching |
 | **SoundExtractor** | Temp extraction and validation of archived sounds |
 | **SoundFilterService** | Mono/text search filtering (extracted from SoundBrowserWindow for testability) |
+| **SoundValidator** | WAV format analysis — mono/stereo, sample rate, ADPCM detection |
+
+**Source Labels** (v0.1.162):
+| UI Label | Source | Default |
+|----------|--------|---------|
+| User Files | Override/sounds in user docs folder | On |
+| HAK Files | Module HAK archives | On |
+| Base Game | KEY/BIF base game data (slower) | Off |
+
+**Filter Persistence**: Mono-only and source checkboxes persist in `~/Radoub/Parley/settings.json` via `SoundBrowserMonoOnly` and `SoundBrowserInclude*` settings.
+
+**Validation Flow**: Loose files pre-validated at scan time (`SoundValidator.IsMonoWav`). HAK/BIF sounds start as `ChannelUnknown=true`, validated on selection. After validation, list item display updates in-place via `RefreshSoundListItem`.
+
+**Audio Playback** (`Radoub.UI/Services/AudioService.cs`): Non-PCM WAV formats (IMA ADPCM, DviAdpcm) auto-converted to PCM via `WaveFormatConversionStream` before `WaveOutEvent` playback.
 
 ```mermaid
 graph TD
@@ -691,7 +706,7 @@ sequenceDiagram
     NOM->>ONM: RemoveOrphanedPointers
     NOM->>ONM: RemoveOrphanedNodes
     NOM-->>VM: Complete
-    VM->>VM: RefreshTreeView
+    VM->>VM: CoordinatedRefreshAndSelect(sibling)
 ```
 
 **Key Points**:
@@ -842,15 +857,32 @@ graph LR
 
 NWN color token parsing and rendering for dialog text.
 
-**Components** (`Radoub.Formats/Token/`):
+**Components** (`Radoub.Formats/Tokens/`):
 - `TokenParser` - Parses `<c###>` color tags and `</c>` close tags
 - `TokenTextBlock` - Avalonia control for rendering colored text segments
+- `CustomTokenConfigLoader` - Loads user-defined custom (non-color) tokens (v0.1.162+)
+- `CustomTokenConfig` / `CustomTokenDefinition` - Models for standalone and paired custom tokens
 
 **UI Components** (`Views/`):
-- `TokenSelectorWindow` - Token insertion dialog with Standard, Highlight, and Color tabs
+- `TokenSelectorWindow` - Token insertion dialog with Standard, Highlight, Custom Tokens, and Custom Colors tabs
+  - Exists in both `Radoub.UI` (shared, used by Manifest) and `Parley` (`DialogEditor.Views`) — tech debt duplication
 
 **User Configuration**:
 - `~/Radoub/token-colors.json` - User-defined color definitions
+- `~/Radoub/custom-tokens.json` - User-defined custom tokens (standalone or paired CUSTOM tags)
+
+**Custom Token Config Format** (v0.1.162+):
+```json
+{
+  "tokens": [
+    { "name": "Label", "type": "standalone", "tag": "<CUSTOM500>" },
+    { "name": "Wrap", "type": "paired", "openTag": "<CUSTOM2001>", "closeTag": "<CUSTOM2000>" }
+  ]
+}
+```
+- Tags must match `<CUSTOM\d+>` pattern
+- Loader validates: duplicate names, missing fields, invalid tag syntax — skips invalid entries with warning
+- Shared across all tools (Parley, Manifest)
 
 **Keyboard Shortcut**:
 - **Ctrl+T** - Open Token Selector for quick token insertion
@@ -861,6 +893,8 @@ NWN color token parsing and rendering for dialog text.
 | Standard | `<FullName>`, `<FirstName>` | Character name substitution |
 | Highlight | `<StartAction>`, `<StartCheck>` | Visual highlighting in dialog |
 | Color | `<c###>` | RGB color (ASCII characters) |
+| Custom (standalone) | `<CUSTOM500>` | User-defined variable placeholder |
+| Custom (paired) | `<CUSTOM2001>...text...<CUSTOM2000>` | User-defined text wrapping |
 
 ---
 
@@ -1081,4 +1115,4 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-03-30*
+*Page freshness: 2026-04-11*

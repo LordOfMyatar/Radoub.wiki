@@ -503,6 +503,22 @@ BrushManager.GetDisabledBrush(this)  // Gray
 
 Falls back to Material Design palette if theme doesn't define the semantic color.
 
+**Timing**: Semantic colors (ThemeInfo, ThemeSuccess, etc.) are applied synchronously during `ApplyTheme()` via `ApplySemanticColors()`, before the deferred `Dispatcher.Post` that handles Fluent variant switching. This ensures BrushManager resolves correct theme colors during window construction (#1983).
+
+### ItemResolutionService
+
+Resolves item data from UTI files. Resolution chain: module directory → override → HAK → BIF archives. Caches results per-ResRef (case-insensitive).
+
+Promoted from Fence to Radoub.UI (#2014) for cross-tool reuse (Fence, Trebuchet/Marlinspike, future placeable editor).
+
+**Constructor**: `ItemResolutionService(IGameDataService?, ITlkService?, ItemViewModelFactory?)`
+- `ItemViewModelFactory` optional — only needed for `PropertiesDisplay` (Fence-specific)
+
+**Key methods**:
+- `ResolveItem(resRef)` → `ResolvedItemData?` (display name, base item type, cost, etc.)
+- `SetModuleDirectory(path)` — sets resolution root, clears cache
+- `SetCurrentFilePath(path)` — sets module directory from file path, clears cache
+
 ### FileSessionLockService
 
 Cross-tool file locking via JSON sidecar files. Prevents data corruption when the same file is opened in multiple tool instances.
@@ -794,4 +810,4 @@ Tests cover:
 
 ---
 
-*Page freshness: 2026-03-29*
+*Page freshness: 2026-04-12*

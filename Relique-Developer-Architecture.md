@@ -56,10 +56,12 @@ Relique/
 │   │   ├── MainWindow.axaml.cs (core: fields, constructor, ItemIconService)
 │   │   ├── MainWindow.Lifecycle.cs (window open/close, game data + HAK init, item browser)
 │   │   ├── MainWindow.FileOps.cs (open/save/close, recent files, browser sync)
-│   │   ├── MainWindow.EditorPopulation.cs (editor binding, variables, icon chooser)
+│   │   ├── MainWindow.EditorPopulation.cs (editor binding, variables, icon preview)
 │   │   ├── MainWindow.ItemProperties.cs (property editing UI)
 │   │   ├── MainWindow.MenuHandlers.cs (menus, keyboard, browser toggle, dialogs)
 │   │   ├── BaseItemTypePickerWindow.axaml(.cs) (searchable base type selection)
+│   │   ├── ItemIconPickerWindow.axaml(.cs) (icon picker dialog with inventory sizing)
+│   │   ├── SettingsWindow.axaml(.cs) (game paths, theme display, Trebuchet integration)
 │   │   └── NewItemWizardWindow.axaml(.cs)
 │   └── Assets/
 └── Relique.Tests/
@@ -88,6 +90,8 @@ flowchart TD
     subgraph Views
         MW[MainWindow]
         BITP[BaseItemTypePickerWindow]
+        IIPW[ItemIconPickerWindow]
+        SETW[SettingsWindow]
         WIZ[NewItemWizardWindow]
     end
     subgraph ViewModels
@@ -117,8 +121,12 @@ flowchart TD
 
     MW --> IVM
     MW --> BITP
+    MW --> IIPW
+    MW --> SETW
     MW --> IBP
     MW --> IIS
+    IIPW --> IIS
+    IIPW --> BIT
     BITP --> BIT
     WIZ --> BIT
     WIZ --> BIC
@@ -166,7 +174,7 @@ Shared service in `Radoub.Formats.Services` since #1987 (previously local copies
 
 **Unified model**: `BaseItemTypeInfo` serves both Fence (StorePanel) and Relique (ModelType, Stacking, Charges) needs.
 
-**Columns read**: `label`, `Name`, `ModelType`, `Description`, `Stacking`, `ChargesStarting`, `StorePanel`
+**Columns read**: `label`, `Name`, `ModelType`, `Description`, `Stacking`, `ChargesStarting`, `StorePanel`, `InvSlotWidth`, `InvSlotHeight`
 
 **Stacking/Charges** (#1814): `Stacking` is max stack size (1=single, >1=stackable). `ChargesStarting` identifies charge-based items (wands, rods, staves) when >0. `BaseItemTypeInfo` exposes `IsStackable` and `HasCharges` convenience properties. UI uses these to conditionally enable/disable Stack Size and Charges fields.
 
@@ -231,8 +239,10 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 
 | View | Purpose |
 |------|---------|
-| MainWindow | Primary editor: menu bar, status bar, ItemBrowserPanel sidebar (F4), editing sections (Basic, Descriptions, Flags, Appearance, Statistics, Properties, Variables, Comments). Token insertion (Ctrl+T / right-click) on NameTextBox, DescriptionTextBox, DescIdentifiedTextBox via `SpellCheckTextBox.ContextMenuExtras` (#1817) |
+| MainWindow | Primary editor: menu bar, status bar, ItemBrowserPanel sidebar (F4), editing sections (Basic, Descriptions, Flags, Appearance, Statistics, Properties, Variables, Comments). Token insertion (Ctrl+T / right-click) on NameTextBox, DescriptionTextBox, DescIdentifiedTextBox via `SpellCheckTextBox.ContextMenuExtras` (#1817). Icon preview with "Browse..." button opens ItemIconPickerWindow. |
 | BaseItemTypePickerWindow | Searchable modal picker for base item types. Search by name, label, or index. Shows ModelType and description preview. |
+| ItemIconPickerWindow | Modal icon picker for item model variations (#1911). Shows all icons for a base type at correct inventory slot proportions (`InvSlotWidth × InvSlotHeight` from baseitems.2da). Uses `ItemIconService` for icon loading. Returns selected `ModelPart1` via `ShowDialog<byte?>`. |
+| SettingsWindow | Non-modal settings (#2009). Game paths (editable with Browse/Auto-Detect), theme/font (read-only with "Manage in Trebuchet" button), Relique options (OpenInEditorAfterCreate). Follows Fence/QM pattern. |
 | NewItemWizardWindow | Guided creation: Step 1 (base type) → Step 2 (name/tag/ResRef) → Step 3 (palette category) → Step 4 (finish) |
 
 ### Shared Controls
@@ -355,4 +365,4 @@ dotnet test Relique/Relique.Tests
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-03-31*
+*Page freshness: 2026-04-10*

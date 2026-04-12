@@ -58,6 +58,7 @@ Trebuchet/
 │   ├── Services/
 │   │   ├── AreaScanService.cs              # Static: faction reference scanning in .git/.utc
 │   │   ├── CommandLineService.cs
+│   │   ├── ErfImportService.cs             # ERF/HAK/MOD resource extraction (#2016)
 │   │   ├── GameLauncherService.cs
 │   │   ├── ModuleFileLockService.cs        # Static: .mod file lock detection
 │   │   ├── PaletteCacheWarmupService.cs   # Pre-warms shared item palette cache (#1633)
@@ -81,6 +82,8 @@ Trebuchet/
 │   │   ├── ModuleEditorViewModel.Sync.cs     # UI ↔ model sync
 │   │   ├── ModuleEditorViewModel.Version.cs  # Version/expansion fields
 │   │   ├── VariableViewModel.cs              # Single variable row
+│   │   ├── ErfImportViewModel.cs             # ERF import wizard state (#2016)
+│   │   ├── ErfResourceViewModel.cs           # Single ERF resource row
 │   │   ├── FactionEditorViewModel.cs
 │   │   ├── SettingsWindowViewModel.cs
 │   │   └── ThemeEditorViewModel.cs
@@ -90,7 +93,8 @@ Trebuchet/
 │   │   ├── ThemeEditorWindow.axaml(.cs)
 │   │   ├── AddFactionDialog.axaml(.cs)
 │   │   ├── AlertDialog.axaml(.cs)            # Simple modal notification dialog
-│   │   └── ConfirmDialog.axaml(.cs)
+│   │   ├── ConfirmDialog.axaml(.cs)
+│   │   └── ErfImportWindow.axaml(.cs)       # ERF import wizard (#2016)
 │   ├── Themes/
 │   │   ├── light.json
 │   │   └── dark.json
@@ -230,6 +234,19 @@ Key behaviors:
 | **AreaScanService** | Scans .git/.utc files for faction references; reindexes on faction deletion |
 | **ModuleFileLockService** | Detects if .mod file is locked by another process |
 | **PaletteCacheWarmupService** | Pre-warms shared item palette cache on startup (#1633) |
+| **ErfImportService** | Selective resource extraction from ERF/HAK/MOD/SAV archives (#2016) |
+
+### ErfImportService
+
+Extracts selected resources from ERF archives into the module working directory.
+
+**Key methods**:
+- `DetectConflicts(entries, targetDir)` → `HashSet<string>` of ResRefs that already exist
+- `ImportResourcesAsync(erfPath, entries, targetDir, overwrite, progress, ct)` → `ErfImportResult`
+
+Uses `ErfReader.ExtractResource()` for on-demand extraction (no full file load). Tracks imported vs overwritten vs skipped counts separately. Each import/overwrite logged to session log.
+
+**Result**: `ErfImportResult` with `ImportedCount`, `OverwrittenCount`, `SkippedCount`, `ErrorCount`, `Errors`.
 
 ### PaletteCacheWarmupService
 
@@ -396,7 +413,7 @@ The workspace tabs each host an embedded UserControl (not a separate window):
 | **LaunchTestPanel** | Controls/ | MainWindowViewModel | Game launch, DefaultBic, build status |
 | **MarlinspikePanel** | Controls/ | MarlinspikePanelViewModel | Module-wide search & replace (#1933) |
 
-All panels auto-load data when a module is opened. MarlinspikePanel defers service creation to first search. Dialog operations (script browser, TLK browser, file pickers) route through the parent window via `TopLevel.GetTopLevel(this)`.
+All panels auto-load data when a module is opened. MarlinspikePanel defers service creation to first search — `EnsureServices()` creates `ItemResolutionService` (from shared Radoub.UI) with `GameDataService` for UTM item name resolution, then creates `ModuleSearchService` with a resolver lambda. Services are nulled on module change and recreated on next search. Dialog operations (script browser, TLK browser, file pickers) route through the parent window via `TopLevel.GetTopLevel(this)`.
 
 Save in the toolbar coordinates across panels: IFO save + faction save + module pack.
 
@@ -574,4 +591,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-03-29*
+*Page freshness: 2026-04-12*

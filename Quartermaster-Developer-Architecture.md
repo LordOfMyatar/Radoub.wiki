@@ -44,6 +44,7 @@ Quartermaster/
 │   ├── App.axaml(.cs)
 │   ├── Program.cs
 │   ├── Controls/
+│   │   ├── MeshSkipHeuristic.cs           # Texture-based tiny trimesh skip logic (#2057)
 │   │   ├── ModelPreviewGLControl.cs      # OpenGL 3D model preview (render loop, mesh/texture)
 │   │   ├── ModelViewController.cs       # Camera state, transforms, skinning (pure math)
 │   │   └── OpenGLShaderManager.cs       # Shader compile/link/uniforms (GL lifecycle)
@@ -480,7 +481,7 @@ Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin s
 - Meshes with `Render=false` are skipped (146/486 standalone models have hidden meshes)
 - Meshes with 0 vertices or 0 faces are skipped
 - NaN vertices excluded from rendering and bounds computation
-- **Skin mesh heuristic** (#1676): In models with skin meshes, tiny trimeshes (<30 verts) are skipped — these are bone visualizations that overlap with skin geometry. Substantial trimeshes (manes, fangs, accessories) are kept. Known limitation: Shemsu-Heru style models with small but important trimeshes may lose geometry (#2029).
+- **Skin mesh heuristic** (#1676, #2057): In models with skin meshes, tiny trimeshes (<30 verts) are skipped only if their bitmap matches a skin mesh bitmap (bone visualization overlays). Trimeshes with unique bitmaps are kept — they're real geometry (tails, manes, fangs). Logic extracted to `MeshSkipHeuristic.ShouldSkipTrimesh()` static helper for testability. Edge case: if real geometry shares a skin's bitmap, it will still be filtered (#2029).
 
 ### Preview State Overlay
 
@@ -492,6 +493,16 @@ Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin s
 | Complete | Meshes rendered, no emitter nodes | Hidden |
 | Incomplete | Meshes rendered + emitter nodes present | *"Preview incomplete"* |
 | NotAvailable | 0 renderable meshes (emitter-only model) | *"Preview not available"* |
+
+### Model Mesh Info (#1873)
+
+`ModelPreviewGLControl` exposes a `ModelMeshInfo` record (`TotalMeshes`, `SkinMeshCount`, `HiddenMeshCount`, `SkippedTrimeshCount`) and `MeshInfoChanged` event. Mesh counts are collected during the existing `UpdateMeshBuffers()` iteration — no separate analysis pass. `SkippedTrimeshCount` tracks only texture-filtered trimeshes (separate from Render=false and empty mesh skips).
+
+`AppearancePanel` subscribes and shows a status line below the 3D preview when meshes are hidden or filtered. Shows both filtered trimesh count and hidden mesh count when applicable. Uses `BrushManager.GetInfoBrush()` and `FontSizeSmall` dynamic resource.
+
+### Appearance List
+
+Display format: `[ID] Name (resref)` — e.g., `[2] Bat (c_a_bat)`. Resref sourced from `AppearanceInfo.Race` field. Right-click context menu with Copy Appearance Info / Name / ResRef / ID. Search via `AppearanceFilterHelper.MatchesTextSearch` matches Name, Label, and Race fields.
 
 State is determined at the end of `UpdateMeshBuffersCore()` on the render thread and marshaled to the UI thread via `Dispatcher.UIThread.Post()`. Emitter detection uses `MdlModel.HasEmitterNodes()`.
 
@@ -638,7 +649,7 @@ flowchart TB
 | `BaseToolSettingsService` | Shared settings base (theme/font properties removed in #2006 — now in `RadoubSettings`) |
 | `FileOperationsHelper` | Recent files, open/save workflows |
 | `ThemeManager` / `BrushManager` | Theme and brush handling; MainWindow subscribes to `ThemeManager.ThemeApplied` to refresh module indicator on theme change. Calls `ApplySharedTheme()` on window activation to pick up Trebuchet theme changes (#2006) |
-| `TokenContextMenu` / `TokenInsertionHelper` | NWN color/name token insertion via right-click context menu and Ctrl+T. Wired to CharacterPanel text fields (FirstName, LastName, Biography) via `SpellCheckTextBox.ContextMenuExtras` (#1817) |
+| `TokenContextMenu` / `TokenInsertionHelper` | NWN color/name token insertion via right-click context menu and Ctrl+T. Wired to CharacterPanel text fields (FirstName, LastName, Biography) and AdvancedPanel Comment field via `SpellCheckTextBox.ContextMenuExtras` (#1817, #1697) |
 
 ---
 
@@ -883,4 +894,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-03-29*
+*Page freshness: 2026-04-11*

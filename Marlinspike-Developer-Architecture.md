@@ -109,6 +109,11 @@ Radoub.Formats/Search/
     ├── UtmSearchProvider.cs       # Store/merchant search/replace
     ├── JrlSearchProvider.cs       # Journal search/replace
     ├── GitSearchProvider.cs       # Placed instances search/replace
+    ├── UtpSearchProvider.cs       # Placeable search/replace (with inventory)
+    ├── UtdSearchProvider.cs       # Door search/replace
+    ├── AreSearchProvider.cs       # Area search/replace
+    ├── ItpSearchProvider.cs       # Palette search (hierarchical paths)
+    ├── FacSearchProvider.cs       # Faction search/replace
     └── GenericGffSearchProvider.cs # Fallback: any GFF tree search/replace
 ```
 
@@ -280,11 +285,16 @@ Central registry maps resource types to searchable fields with categories for UI
 
 | Type | Provider | Fields |
 |------|----------|--------|
-| UTC/BIC | UtcSearchProvider | FirstName, LastName, Description, Tag, TemplateResRef, Subrace, Deity, Conversation, Comment, 13 event scripts, VarTable |
+| UTC/BIC | UtcSearchProvider | FirstName, LastName, Description, Tag, TemplateResRef, Subrace, Deity, Conversation, Comment, 13 event scripts, VarTable, EquipRes (equipped), InventoryRes (backpack) |
 | UTI | UtiSearchProvider | LocalizedName, Description, DescIdentified, Tag, TemplateResRef, Comment |
 | UTM | UtmSearchProvider | LocName, Tag, ResRef, Comment, OnOpenStore, OnStoreClosed, VarTable |
+| UTP | UtpSearchProvider | LocName, Description, Tag, ResRef, Comment, Conversation, 14 event scripts, VarTable, InventoryRes (#1951) |
+| UTD | UtdSearchProvider | LocName, Description, Tag, ResRef, Comment, LinkedTo, 13 event scripts, VarTable |
 | JRL | JrlSearchProvider | Category Name/Tag, Entry Text, Comment (hierarchical location) |
+| ARE | AreSearchProvider | Name, Tag, ResRef, Comments, 4 event scripts |
 | GIT | GitSearchProvider | All string/locstring/resref fields on 8 instance lists (raw GFF) |
+| ITP | ItpSearchProvider | Branch names, category names, blueprint names, blueprint ResRefs (#2001) |
+| FAC | FacSearchProvider | Faction names (#2001) |
 | IFO | (generic fallback) | Module Name/Description, Tag |
 
 ---
@@ -297,7 +307,7 @@ Walks the dialog tree structure: `StartingList` → `EntryList` → `ReplyList`.
 
 ### UtcSearchProvider
 
-Searches creature/BIC files. Round-trips GFF → UtcFile for typed field access. Searches 3 LocString fields, 6 string fields, 13 script event fields, and VarTable. Handles both `.utc` and `.bic` extensions. Location is the field name string.
+Searches creature/BIC files. Round-trips GFF → UtcFile for typed field access. Searches 3 LocString fields, 6 string fields, 13 script event fields, VarTable, equipped item ResRefs, and backpack item ResRefs (#1947). Handles both `.utc` and `.bic` extensions. Location strings: field name for top-level fields, `Equipment > [SlotName] > EquipRes` for equipped items (uses `EquipmentSlots.GetSlotName()`), `Backpack > Item [N] > InventoryRes` for backpack items.
 
 ### UtiSearchProvider
 
@@ -315,6 +325,18 @@ Walks journal categories and entries. Returns `JrlMatchLocation` with category i
 
 Walks 8 instance lists at raw GFF level (no typed model): `Creature List`, `Door List`, `Encounter List`, `Placeable List`, `SoundList`, `StoreList`, `TriggerList`, `WaypointList`. Searches all CExoString, CResRef, CExoLocString fields, plus VarTable. Returns `GitMatchLocation` with instance type, index, tag, and display path like "Creature #0 (LOUIS_ROMAIN)".
 
+### UtpSearchProvider
+
+Searches placeable blueprint files. 2 LocString fields (name, description), 6 string fields, 14 script event fields, VarTable, and inventory item ResRefs (#1951). Inventory search iterates `ItemList` entries, producing locations like `Inventory > Item 0 > InventoryRes`. InventoryRes fields are non-replaceable (ResRef).
+
+### ItpSearchProvider
+
+Searches ITP palette files by walking the parsed palette tree (branches → categories → blueprints). Uses `ItpReader.Read(GffFile)` directly — no binary round-trip. Returns `ItpMatchLocation` with hierarchical display paths like "Armor → Medium → King Snake Robe". Searches branch names, category names, blueprint names, and blueprint ResRefs. Blueprint ResRefs are non-replaceable. Replace not yet supported for ITP files (#2001).
+
+### FacSearchProvider
+
+Searches FAC faction files. Iterates `FactionList` entries and searches faction names. Returns `FacMatchLocation` with faction index and display path like "Faction #2: Commoner". Supports replace by navigating to `FactionList[index].FactionName` in the GFF struct (#2001).
+
 ### GenericGffSearchProvider
 
 Fallback provider that recursively walks any GFF struct tree. Matches string-typed fields against criteria. Used for resource types without a specialized provider (e.g., IFO).
@@ -330,9 +352,13 @@ Fallback provider that recursively walks any GFF struct tree. Matches string-typ
 | `Pattern` | `string` | Search text or regex |
 | `CaseSensitive` | `bool` | Case-sensitive matching |
 | `WholeWord` | `bool` | Whole word matching |
-| `UseRegex` | `bool` | Interpret pattern as regex |
+| `IsRegex` | `bool` | Interpret pattern as regex |
 | `FieldTypeFilter` | `SearchFieldType[]?` | Restrict to field types (LocString, Text, ResRef, etc.) |
-| `FileTypeFilter` | `string[]?` | Restrict to file extensions (.dlg, .utc, etc.) |
+| `CategoryFilter` | `SearchFieldCategory[]?` | Restrict to field categories (Content, Identity, Script, etc.) |
+| `FileTypeFilter` | `ushort[]?` | Restrict to resource types (applied at discovery time) |
+| `SearchStrRefs` | `bool` | Resolve TLK StrRef values and include in search (#2000). Default false. |
+| `TlkResolver` | `Func<uint, string?>?` | Callback for StrRef resolution. Set by caller (e.g., Marlinspike panel). |
+| `EffectiveTlkResolver` | `Func<uint, string?>?` | Returns `TlkResolver` when `SearchStrRefs` is true, null otherwise. Providers pass this to `SearchLocString`. |
 
 ### SearchMatch
 
@@ -357,7 +383,8 @@ Fallback provider that recursively walks any GFF struct tree. Matches string-typ
 | 2 | Done | Multi-type providers (UTC, UTI, UTM, JRL, GIT) |
 | 3 | Done | Replace engine, backup, batch replace, tool dispatch, Parley replace UI |
 | 4 | Done | VarTable replace (#1949), SearchBar tab order (#1950), per-tool search navigation (#1939), AreSearchProvider (#1935), backup cleanup (#1925) |
-| 5 | Planned | ResRef rename with file rename (#1926) |
+| 5 | Done | UTP inventory search (#1951), ITP/FAC dedicated providers (#2001), StrRef-resolved text search (#2000) |
+| 6 | Planned | ResRef rename with file rename (#1926) |
 
 ---
 
@@ -407,4 +434,4 @@ When the user presses F3/Enter, the `SearchBar.NavigateToMatch` event fires. Eac
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-04-12*
