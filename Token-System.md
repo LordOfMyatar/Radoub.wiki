@@ -10,6 +10,7 @@ This guide covers using NWN dialog and journal tokens in Radoub tools, including
 - [Token Types](#token-types)
 - [Using the Token Selector](#using-the-token-selector)
 - [Custom Color Configuration](#custom-color-configuration)
+- [Custom Token Configuration](#custom-token-configuration)
 - [Module Setup (NWScript)](#module-setup-nwscript)
 - [Important Notes for Existing Modules](#important-notes-for-existing-modules)
 
@@ -102,7 +103,7 @@ Where:
 
 Or: Edit menu > Insert Token
 
-The Token Selector has three tabs:
+The Token Selector has four tabs:
 
 ### Standard Tab
 - Lists all built-in NWN tokens
@@ -118,6 +119,11 @@ The Token Selector has three tabs:
 - Lists colors from your `token-colors.json` configuration
 - Shows color preview
 - Inserts open + close tokens with placeholder text
+
+### Custom Tokens Tab
+- Lists user-defined non-color tokens from `custom-tokens.json`
+- Supports standalone tokens (single tag insert) and paired tokens (open/close wrapping)
+- See [Custom Token Configuration](#custom-token-configuration) below
 
 **Auto-Spacing:** When inserting a token, Radoub tools automatically add a space before the token if the cursor follows a non-whitespace character. No space is added after.
 
@@ -167,6 +173,52 @@ The file uses JSON Unicode escaping (`\u003C` for `<`, `\u003E` for `>`):
   - `name`: Display name in Token Selector
   - `token`: The `<CUSTOM####>` to insert
   - `hexColor`: Preview color in Radoub (approximate the NWN color)
+
+## Custom Token Configuration
+
+Custom (non-color) tokens are configured in `~/Radoub/custom-tokens.json`. These are separate from color tokens and appear in the **Custom Tokens** tab of the Token Selector.
+
+An empty file is created on first use. Add your module's custom tokens to this file.
+
+### Token Types
+
+**Standalone**: Inserts a single tag (e.g., a custom variable reference).
+
+**Paired**: Wraps selected text with open/close tags.
+
+### Example Configuration
+
+```json
+{
+  "tokens": [
+    {
+      "name": "Quest Giver Name",
+      "type": "standalone",
+      "tag": "<CUSTOM500>"
+    },
+    {
+      "name": "Italic Text",
+      "type": "paired",
+      "openTag": "<CUSTOM2001>",
+      "closeTag": "<CUSTOM2000>"
+    }
+  ]
+}
+```
+
+### Fields
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `name` | Yes | Display name in Token Selector (must be unique) |
+| `type` | Yes | `"standalone"` or `"paired"` |
+| `tag` | Standalone only | The `<CUSTOM####>` tag to insert |
+| `openTag` | Paired only | Opening tag |
+| `closeTag` | Paired only | Closing tag |
+
+All tags must match the `<CUSTOM####>` format. Invalid or duplicate entries are skipped with a warning in the log.
+
+---
 
 ## Module Setup (NWScript)
 
@@ -247,4 +299,4 @@ Change your module's `SetCustomToken()` calls to match Radoub's default numberin
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-12*

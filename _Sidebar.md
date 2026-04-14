@@ -41,13 +41,13 @@
 
 ### Quartermaster
 
-- [Quartermaster](Quartermaster) - Creature/Inventory Editor (Coming Spring 2026)
+- [Quartermaster](Quartermaster) - Creature/Inventory Editor
 
 ---
 
 ### Relique
 
-- [Relique](Relique) - Item Editor (Coming Soon)
+- [Relique](Relique) - Item Editor
 
 ---
 
@@ -65,6 +65,7 @@
 
 ### Shared Features
 
+- [Marlinspike](Marlinspike) - Search and Replace
 - [Spell Check](Spell-Check) - Dictionary-based spell checking
 - [Token System](Token-System) - Dialog tokens and custom colors
 
@@ -168,6 +169,6 @@ Original BioWare Aurora Engine file format specifications.
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-04-12*
 
 [Index](Index)

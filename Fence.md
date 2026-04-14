@@ -12,10 +12,13 @@ Fence edits store blueprint files (`.utm`), which define merchants and their inv
 
 **Key Features:**
 - Open and edit UTM files directly or from module folders
+- Browse stores from module, HAK files, and base game BIF archives
 - Configure store properties (pricing, restrictions, gold limits)
 - Manage store inventory with searchable item palette
+- Item detail panel with resolved properties and pricing
 - Buy restriction configuration via checkboxes
 - Edit items in Relique directly from store inventory
+- Find and replace across store fields (`Ctrl+F` / `Ctrl+H`)
 - Local variables editing
 - Theme support (dark/light modes, accessibility themes)
 
@@ -86,8 +89,10 @@ Toggle via **View > Store Browser** (`F4`).
 
 Features:
 - Search box to filter stores by name
-- "Show HAK" checkbox to include stores from HAK files
+- **Show HAK** checkbox to include stores from module HAK files (module-aware scanning)
+- **Base Game** checkbox to browse UTM resources from BIF archives (lazy-loaded)
 - Single-click loads file (auto-saves current if unsaved)
+- HAK and BIF stores open as read-only with full inventory browsing
 - Current file highlighted in list
 - Panel width persists across sessions
 
@@ -226,6 +231,9 @@ Shows properties of the selected item:
 | **Buy Price** | Calculated from markdown |
 | **Infinite** | Toggle unlimited stock |
 | **Store Panel** | Category assignment (Armor, Misc, Potions, Rings, Weapons) |
+| **Properties** | Item properties (enchantments, abilities) resolved from the UTI file |
+
+Palette items show cached properties. Store inventory items resolve properties via the item resolution service with fallback for missing files.
 
 Panel width persists across sessions.
 
@@ -267,11 +275,7 @@ Access via **Edit > Settings** or the gear icon.
 
 ### Display
 
-| Setting | Description |
-|---------|-------------|
-| **Theme** | Visual theme (Dark, Light, Fluent Light, accessibility options) |
-| **Font Family** | UI font |
-| **Font Size** | UI font size (8-24) |
+Theme and font settings are managed centrally in Trebuchet (Settings > Display > Apply to All Tools). Changes take effect on the next tool launch.
 
 ### Game Paths
 
@@ -288,6 +292,14 @@ Access via **Edit > Settings** or the gear icon.
 
 ---
 
+## Find and Replace
+
+**Find** (`Ctrl+F`): Search across store fields (name, tag, scripts, comments, variables, inventory ResRefs). Matching sections auto-expand and the editor scrolls to the result. Navigate matches with `F3` (next) and `Shift+F3` (previous).
+
+**Find and Replace** (`Ctrl+H`): Replace text in store fields. Press `Escape` to dismiss.
+
+---
+
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
@@ -295,6 +307,10 @@ Access via **Edit > Settings** or the gear icon.
 | `Ctrl+N` | New store |
 | `Ctrl+O` | Open file |
 | `Ctrl+S` | Save |
+| `Ctrl+F` | Find |
+| `Ctrl+H` | Find and Replace |
+| `F3` | Find next |
+| `Shift+F3` | Find previous |
 | `F4` | Toggle Store Browser panel |
 | `F5` | Toggle Item Details panel |
 | `F1` | About dialog |
@@ -333,8 +349,12 @@ If item names display as "StrRef: 12345" instead of readable text:
 
 Start with `--safemode` to reset to light theme and system fonts.
 
+### Export Logs for Support
+
+**Help > Export Logs for Support** creates a ZIP file of session logs for troubleshooting.
+
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-12*

@@ -60,7 +60,7 @@ See [Spell Check](Parley-Spell-Check) for full documentation.
 
 ### Themes
 
-<img src="images/SettingsUI_Themes.png" alt="Settings - Themes" width="60%">
+Theme and font settings can also be managed centrally in Trebuchet (Settings > Display > Apply to All Tools).
 
 See [Themes](Parley-Themes) for available themes.
 
@@ -123,6 +123,6 @@ See [Troubleshooting](Troubleshooting) for using logs.
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-12*
 
 [Home](Home) | [Index](Index)

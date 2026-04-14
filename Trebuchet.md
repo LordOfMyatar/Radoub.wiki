@@ -16,6 +16,8 @@ The central hub for the Radoub toolset - launch tools, manage modules, edit fact
   - [Module Tab](#module-tab)
   - [Factions Tab](#factions-tab)
   - [Build and Test Tab](#build-and-test-tab)
+  - [Marlinspike Tab](#marlinspike-tab)
+- [ERF Import](#erf-import)
 - [Module Management](#module-management)
   - [Script Compilation](#script-compilation)
 - [Keyboard Shortcuts](#keyboard-shortcuts)
@@ -32,9 +34,11 @@ The central hub for the Radoub toolset - launch tools, manage modules, edit fact
 Trebuchet is the launcher and module management hub for all Radoub tools.
 
 Key capabilities:
-- Launch Parley, Manifest, Quartermaster, and Fence from the sidebar
+- Launch Parley, Manifest, Quartermaster, Relique, and Fence from the sidebar
 - Quick access to recently opened files for each tool
 - Integrated module editor (IFO), faction editor, and build/test workflow
+- Module-wide search and replace via the Marlinspike tab
+- Import resources from ERF/HAK/MOD/SAV archives
 - Unpack and build module files with automatic backups
 - Launch NWN:EE directly for testing
 - Configure shared game paths, TLK, theme, and logging settings
@@ -87,6 +91,7 @@ The left sidebar lists each Radoub tool with its name, description, and maturity
 | **Parley** | Dialog Editor | Beta |
 | **Manifest** | Journal Editor | Beta |
 | **Quartermaster** | Creature Editor | Alpha |
+| **Relique** | Item Editor | Alpha |
 | **Fence** | Merchant Editor | Alpha |
 
 Click a tool name to launch it.
@@ -101,7 +106,7 @@ Below the tool list, the **Recent Modules** section shows previously opened modu
 
 [TOC](#table-of-contents)
 
-When a module is loaded, the workspace area displays three tabs. Switch tabs by clicking or with keyboard shortcuts (Ctrl+1, Ctrl+2, Ctrl+3).
+When a module is loaded, the workspace area displays four tabs. Switch tabs by clicking or with keyboard shortcuts (Ctrl+1 through Ctrl+4).
 
 ### Module Tab
 
@@ -262,6 +267,39 @@ The tab shows inline build warnings and status:
 - Build progress during module packing
 - Failed scripts list with links to open the script in an editor
 
+### Marlinspike Tab
+
+Module-wide search and replace across all file types in your module. See the [Marlinspike](Marlinspike) page for full documentation.
+
+Quick summary:
+- Enter search text with options (case sensitivity, regex, whole word)
+- Select which file types to search (17 types supported, with Select All / Deselect All)
+- Results grouped by file type, then file, then individual matches
+- Double-click a result to open the file in the appropriate Radoub tool
+- Replace All or Replace Selected with automatic backup and rollback
+- Field category filter (Content, Identity, Script, Metadata, Variable)
+- Optional StrRef-resolved text search (requires TLK loaded)
+
+---
+
+## ERF Import
+
+[TOC](#table-of-contents)
+
+Click **Import ERF...** in the toolbar to selectively extract resources from ERF, HAK, MOD, or SAV archive files into your module's working directory.
+
+### Import Wizard
+
+1. Browse to the archive file
+2. Resources are listed with their ResRef, type, and size
+3. Use the search box and type filter to find specific resources
+4. Check the resources you want to import (Select All / Deselect All available)
+5. Resources that already exist in the module are marked with a warning icon (⚠ Exists)
+6. Toggle **Overwrite Existing** to allow replacing existing files
+7. Click **Import** to extract selected resources
+
+The status bar shows how many resources were imported and how many were overwritten.
+
 ---
 
 ## Module Management
@@ -322,6 +360,7 @@ If the compiler is not found in the `tools/` subfolder next to `Trebuchet.exe`, 
 | **Ctrl+1** | Switch to Module tab |
 | **Ctrl+2** | Switch to Factions tab |
 | **Ctrl+3** | Switch to Build & Test tab |
+| **Ctrl+4** | Switch to Marlinspike tab |
 | **Ctrl+S** | Save |
 
 ---
@@ -407,4 +446,4 @@ The editor is read-only for packed modules. Click **Unpack** to extract and enab
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-03-05*
+*Page freshness: 2026-04-12*

@@ -20,19 +20,20 @@ The browser searches multiple locations:
 
 | Source | Icon | Description |
 |--------|------|-------------|
-| Override | (none) | Loose files in dialog directory |
+| User Files | (none) | Loose files in dialog directory |
 | HAK files | ☐ | Module HAK archives |
-| BIF archives | ○ | Base game resources |
+| Base Game | ○ | Base game resources from BIF archives |
 
 ### Source Checkboxes
 
 Toggle which sources to search:
 
-- **Game resources**: Override folder sounds
-- **HAK files**: Module HAK archives
-- **BIF archives**: Base game sounds (slower scan)
+- **User Files**: Override folder sounds (enabled by default)
+- **HAK files**: Module HAK archives (enabled by default)
+- **Base Game**: Base game sounds from BIF archives (disabled by default, slower scan)
+- **Mono Only**: Hide stereo files incompatible with NWN dialogs (enabled by default)
 
-Settings persist between sessions.
+All settings persist between sessions.
 
 ---
 
@@ -83,7 +84,7 @@ Override the default search location:
 | Channels | Mono (stereo not supported) |
 | Sample Rate | Any standard rate |
 
-The mono-only filter (default ON) hides incompatible stereo files.
+The Mono Only filter (default ON) hides incompatible stereo files. ADPCM WAV files from the base game are automatically converted to PCM for playback compatibility.
 
 ---
 
@@ -94,6 +95,6 @@ The mono-only filter (default ON) hides incompatible stereo files.
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-12*
 
 [Home](Home) | [Index](Index)

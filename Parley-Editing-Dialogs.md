@@ -24,6 +24,10 @@ The tree shows your conversation structure:
 - **Double-click**: Expand/collapse children
 - **Right-click**: Context menu
 
+### Index Numbers
+
+Toggle the **Index #** checkbox in the tree toolbar to show entry/reply numbers (e.g., [E5], [R12]) in both tree and flowchart views. Useful for referencing specific nodes in scripts or documentation. This setting persists across sessions.
+
 ### Node Types
 
 | Type | Description | Icon Color |
@@ -108,6 +112,6 @@ Select **ROOT** node for conversation-wide properties:
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-12*
 
 [Home](Home) | [Index](Index)

@@ -2,8 +2,6 @@
 
 *Outfitting your crew for adventure.*
 
-**Status: Under Construction** - Expected release: Spring 2026
-
 A creature and inventory editor for Neverwinter Nights `.utc` and `.bic` files.
 
 ---
@@ -16,10 +14,12 @@ Quartermaster edits creature blueprints (`.utc`) and player characters (`.bic`),
 - Edit creature blueprints (UTC) and player characters (BIC)
 - Full ability score, skill rank, and feat editing
 - Spell management with class-aware spell lists
-- Visual 3D appearance preview with PLT color support
+- Visual 3D appearance preview with PLT color support and model diagnostics
 - Equipment slots and inventory management
 - Level-Up Wizard with D&D 3.5e rule enforcement
 - Convert between UTC and BIC formats
+- Find and replace across creature fields (`Ctrl+F` / `Ctrl+H`)
+- Token insertion for colored text in descriptions (`Ctrl+T`)
 - Theme support (dark/light modes, accessibility themes)
 
 ---
@@ -228,6 +228,8 @@ Visual customization with 3D preview:
 - PLT color customization (skin, hair, tattoo1/2)
 - Armor-provided body parts shown when equipped
 - Portrait selection
+- Appearance list shows entries as **[ID] Name (resref)** — right-click to copy info, name, resref, or ID
+- Model completeness indicator below 3D preview warns when meshes are missing or hidden
 
 ### Inventory Panel
 
@@ -265,7 +267,7 @@ Blueprint-level properties and behavior settings:
 
 | Section | Fields |
 |---------|--------|
-| **Identity** | Blueprint ResRef, Tag, Comment, Palette Category |
+| **Identity** | Blueprint ResRef, Tag, Comment (spell-checked with token support), Palette Category |
 | **Flags** | Plot, Immortal, No Perm Death, Is PC, Disarmable, Lootable, Interruptable |
 | **Behavior** | Faction, Perception Range, Movement Speed, Decay Time, Body Bag |
 | **Local Variables** | Name/Type/Value table with Add/Remove |
@@ -313,11 +315,7 @@ Access via **Edit > Settings** or the gear icon.
 
 ### Display
 
-| Setting | Description |
-|---------|-------------|
-| **Theme** | Visual theme (Dark, Light, accessibility options) |
-| **Font Family** | UI font |
-| **Font Size** | UI font size (8-24) |
+Theme and font settings are managed centrally in Trebuchet (Settings > Display > Apply to All Tools). Changes take effect on the next tool launch.
 
 ### Game Paths
 
@@ -334,6 +332,14 @@ Access via **Edit > Settings** or the gear icon.
 
 ---
 
+## Find and Replace
+
+**Find** (`Ctrl+F`): Search across creature fields (names, descriptions, tags, scripts, variables, equipment ResRefs). The editor navigates to the matching panel and highlights the result. Navigate matches with `F3` (next) and `Shift+F3` (previous).
+
+**Find and Replace** (`Ctrl+H`): Replace text in creature fields. Press `Escape` to dismiss.
+
+---
+
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
@@ -343,6 +349,11 @@ Access via **Edit > Settings** or the gear icon.
 | `Ctrl+S` | Save |
 | `Ctrl+Shift+S` | Save As |
 | `Ctrl+L` | Level Up wizard |
+| `Ctrl+F` | Find |
+| `Ctrl+H` | Find and Replace |
+| `Ctrl+T` | Insert token (in text fields) |
+| `F3` | Find next |
+| `Shift+F3` | Find previous |
 | `F4` | Toggle Creature Browser panel |
 | `F1` | About dialog |
 
@@ -388,8 +399,12 @@ If item names display as "StrRef: 12345":
 
 Start with `--safemode` to reset to light theme and system fonts.
 
+### Export Logs for Support
+
+**Help > Export Logs for Support** creates a ZIP file of session logs for troubleshooting.
+
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-03-05*
+*Page freshness: 2026-04-12*

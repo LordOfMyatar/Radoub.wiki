@@ -20,6 +20,7 @@ A journal editor for Neverwinter Nights `.jrl` files.
 - [Tokens](#tokens)
 - [Spell Check](#spell-check)
 - [Themes](#themes)
+- [Find and Replace](#find-and-replace)
 - [Keyboard Shortcuts](#keyboard-shortcuts)
 - [File Locations](#file-locations)
 - [Technical Notes](#technical-notes)
@@ -34,6 +35,8 @@ Manifest edits module journal files (`module.jrl`), which contain quest categori
 **Key Features:**
 - Open and edit JRL files directly or from module folders
 - Create, edit, and delete quest categories and entries
+- Find and replace across journal text (`Ctrl+F` / `Ctrl+H`)
+- Token insertion for player names and color formatting (`Ctrl+T`)
 - TLK string resolution with multi-language support
 - Theme support (dark/light modes, accessibility themes)
 - Window state persistence
@@ -70,6 +73,7 @@ Manifest [options] [file.jrl]
 | `-f, --file <path>` | Path to JRL file to open |
 | `-q, --quest <tag>` | Quest category tag to navigate to after opening |
 | `-e, --entry <id>` | Entry ID to select (requires `--quest`) |
+| `--safemode` | Start in safe mode (light theme, system fonts) |
 | `-h, --help` | Show help and exit |
 
 ### Examples
@@ -84,6 +88,9 @@ Manifest module.jrl --quest my_quest
 
 # Open, navigate to quest, and select entry 100
 Manifest module.jrl -q my_quest -e 100
+
+# Start in safe mode (for troubleshooting display issues)
+Manifest --safemode
 ```
 
 ### Cross-Tool Integration
@@ -275,7 +282,7 @@ For full spell check documentation, see [Spell Check](Spell-Check).
 
 ## Themes
 
-Manifest supports the same theme system as Parley.
+Manifest supports the same theme system as all Radoub tools.
 
 **Available Themes:**
 - Light, Dark
@@ -283,9 +290,17 @@ Manifest supports the same theme system as Parley.
 - VS Code Dark
 - Accessibility: Deuteranopia, Protanopia, Tritanopia
 
-Change theme via **Edit > Preferences**.
+Theme and font settings are managed centrally in Trebuchet (Settings > Display > Apply to All Tools). Changes take effect on the next tool launch.
 
-Theme files are stored in `~/Radoub/Manifest/Themes/`.
+---
+
+## Find and Replace
+
+[TOC](#table-of-contents)
+
+**Find** (`Ctrl+F`): Search across journal fields (category names, tags, entry text, comments). Matching entries are highlighted and the tree auto-expands to show results. Navigate matches with `F3` (next) and `Shift+F3` (previous).
+
+**Find and Replace** (`Ctrl+H`): Replace text in journal entries. Press `Escape` to dismiss.
 
 ---
 
@@ -298,6 +313,11 @@ Theme files are stored in `~/Radoub/Manifest/Themes/`.
 | `Ctrl+S` | Save |
 | `Ctrl+Shift+N` | Add category |
 | `Ctrl+E` | Add entry |
+| `Ctrl+F` | Find |
+| `Ctrl+H` | Find and Replace |
+| `Ctrl+T` | Insert token (in text fields) |
+| `F3` | Find next |
+| `Shift+F3` | Find previous |
 | `Delete` | Delete selected |
 | `F1` | About dialog |
 
@@ -365,8 +385,16 @@ JRL File
 - Language-specific TLK files must be present
 - Some strings may only have English text
 
+### UI Display Issues
+
+Start with `--safemode` to reset to light theme and system fonts.
+
+### Export Logs for Support
+
+**Help > Export Logs for Support** creates a ZIP file of session logs for troubleshooting.
+
 ---
 
-*Page freshness: 2026-03-05*
+*Page freshness: 2026-04-12*
 
 [Home](Home) | [Index](Index)

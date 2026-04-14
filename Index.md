@@ -46,8 +46,9 @@ Alphabetical listing of all wiki pages.
 
 - [Localized Strings (Bioware)](Bioware-Legacy-LocalizedStrings_Format) - Legacy localized string spec
 - [Manifest](Manifest) - Journal editor for JRL files
-- [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture) - Search engine architecture
 - [Manifest-Developer-Architecture](Manifest-Developer-Architecture) - Manifest code architecture
+- [Marlinspike](Marlinspike) - Search and Replace engine
+- [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture) - Search engine architecture
 - [Palette/ITP Format (Bioware)](Bioware-Legacy-PaletteITP_Format) - Legacy .itp spec
 - [Parley-Developer-Architecture](Parley-Developer-Architecture) - Parley code architecture
 - [Parley-Developer-CopyPaste](Parley-Developer-CopyPaste) - Clipboard operations
@@ -58,8 +59,8 @@ Alphabetical listing of all wiki pages.
 
 ## Q-S
 
-- [Quartermaster](Quartermaster) - Creature & Inventory Editor (Coming Spring 2026)
-- [Relique](Relique) - Item Editor (Coming Soon)
+- [Quartermaster](Quartermaster) - Creature & Inventory Editor
+- [Relique](Relique) - Item Editor
 - [Relique-Developer-Architecture](Relique-Developer-Architecture) - Item Editor architecture
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) - Creature Editor architecture
 - [Quartermaster-Model-Learnings](Quartermaster-Model-Learnings) - MDL model types, rendering pipeline, and bug patterns
@@ -126,6 +127,7 @@ Alphabetical listing of all wiki pages.
 
 ### Shared Features
 
+- [Marlinspike](Marlinspike) - Search and Replace
 - [Spell Check](Spell-Check) - Dictionary-based spell checking (shared across tools)
 - [Token System](Token-System) - Dialog tokens and custom colors
 
@@ -135,11 +137,11 @@ Alphabetical listing of all wiki pages.
 
 ### Quartermaster
 
-- [Quartermaster](Quartermaster) - Creature & Inventory Editor (Coming Spring 2026)
+- [Quartermaster](Quartermaster) - Creature & Inventory Editor
 
 ### Relique
 
-- [Relique](Relique) - Item Editor (Coming Soon)
+- [Relique](Relique) - Item Editor
 
 ### Fence
 
@@ -239,6 +241,6 @@ Original BioWare Aurora Engine file format specifications.
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-04-12*
 
 [Home](Home)

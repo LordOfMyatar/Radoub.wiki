@@ -40,18 +40,22 @@ A merchant/store editor for `.utm` files.
 
 ### Quartermaster - Creature Editor
 
-A creature and inventory editor for `.utc` and `.bic` files. (Coming Soon)
+A creature and inventory editor for `.utc` and `.bic` files.
 
-- [Quartermaster](Quartermaster) - Documentation
+- [Quartermaster](Quartermaster) - Full documentation
 - Edit creature blueprints and player characters
-- Visual equipment slots
-- Inventory management
+- Visual 3D appearance preview
+- Equipment slots and inventory management
+- Level-Up Wizard with D&D 3.5e rules
 
 ### Relique - Item Editor
 
-An item editor for `.uti` files. (Coming Soon)
+An item editor for `.uti` files.
 
-- [Relique](Relique) - Documentation
+- [Relique](Relique) - Full documentation
+- Create items with guided wizard
+- Edit properties, enchantments, and appearance
+- Visual icon picker and color customization
 
 ### Trebuchet - Launcher
 
@@ -60,16 +64,19 @@ The central hub for Radoub tools.
 - [Trebuchet](Trebuchet) - Full documentation
 - Launch all Radoub tools from one place
 - Module info editor (IFO files)
+- Module-wide search and replace (Marlinspike)
+- Import resources from ERF/HAK archives
 - Unpack and build modules
 - Launch NWN:EE for testing
 
-### Marlinspike - Search Engine
+### Marlinspike - Search and Replace
 
 Cross-tool find and replace for Aurora Engine files.
 
-- [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture) - Technical architecture
-- Search files and metadata across module directories
-- Integrated into Parley (Ctrl+F, Ctrl+Shift+F)
+- [Marlinspike](Marlinspike) - Full documentation
+- Module-wide search across 17 GFF file types
+- Batch replace with automatic backup and rollback
+- Integrated into all tools (Ctrl+F, Ctrl+H)
 
 ### Radoub.Formats - Shared Library
 
@@ -119,9 +126,12 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 | [Parley-Developer-Architecture](Parley-Developer-Architecture) | Parley code architecture |
 | [Parley-Developer-Testing](Parley-Developer-Testing) | Parley testing guide |
 | [Manifest-Developer-Architecture](Manifest-Developer-Architecture) | Manifest code architecture |
+| [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) | Quartermaster code architecture |
+| [Relique-Developer-Architecture](Relique-Developer-Architecture) | Relique code architecture |
 | [Fence-Developer-Architecture](Fence-Developer-Architecture) | Fence code architecture |
 | [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture) | Search engine architecture |
 | [Trebuchet-Developer-Architecture](Trebuchet-Developer-Architecture) | Trebuchet code architecture |
+| [Radoub-UI-Developer](Radoub-UI-Developer) | Shared UI components |
 | [Radoub.Formats](Radoub-Formats) | Shared format parsing library |
 
 ---
@@ -142,4 +152,4 @@ This toolset is developed through AI-human collaboration. See [About Radoub and 
 
 ---
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-04-12*
