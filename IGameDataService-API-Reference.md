@@ -191,6 +191,22 @@ Find a resource in Override and BIF only, skipping HAK files. Use for resources 
 byte[]? skelData = service.FindBaseResource("c_human", ResourceTypes.Mdl);
 ```
 
+### FindResourceWithSource
+
+```csharp
+ResourceResult? FindResourceWithSource(string resRef, ushort resourceType)
+```
+
+Find a resource and return source information indicating which layer in the resolution chain (Override, HAK, Module, BIF) provided the data. Use when callers need to display or log where a resource came from.
+
+```csharp
+var result = service.FindResourceWithSource("goblin01", ResourceTypes.Utc);
+if (result != null)
+    Console.WriteLine($"Loaded from {result.Source}");
+```
+
+Defined in `Radoub.Formats.Resolver.ResourceResult`.
+
 ### ListResources
 
 ```csharp
@@ -355,4 +371,4 @@ public class PaletteCategory
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-18*
