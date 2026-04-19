@@ -198,6 +198,6 @@ See [How to Capture Logs](How-to-Capture-Logs) for log file locations and how to
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-18*
 
 [Home](Home) | [Index](Index)

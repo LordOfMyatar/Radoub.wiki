@@ -87,6 +87,6 @@ Speaker colors adapt to theme:
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-18*
 
 [Home](Home) | [Index](Index)

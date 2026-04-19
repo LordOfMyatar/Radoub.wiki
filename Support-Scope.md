@@ -26,8 +26,8 @@ The Aurora file formats (GFF, DLG, JRL, etc.) are the same between 1.69 and EE. 
 | **Parley** | Released | Dialog editor (.dlg) |
 | **Manifest** | Released | Journal editor (.jrl) |
 | **Fence** | Released | Merchant/store editor (.utm) |
-| **Quartermaster** | Alpha | Creature/inventory editor (.utc/.bic) |
-| **Relique** | Alpha | Item editor (.uti) |
+| **Quartermaster** | Released | Creature/inventory editor (.utc/.bic) |
+| **Relique** | Released | Item editor (.uti) |
 | **Trebuchet** | Released | Launcher and module manager |
 
 ## How to Report Issues
@@ -55,4 +55,4 @@ The Aurora file formats (GFF, DLG, JRL, etc.) are the same between 1.69 and EE. 
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-18*

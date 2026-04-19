@@ -37,7 +37,7 @@ Visual themes for Parley.
 
 | Theme | Description |
 |-------|-------------|
-| Angry Fruit Salad | Intentionally terrible. Use at your own risk. |
+| Sea-Sick | Intentionally terrible. Use at your own risk. |
 
 ---
 
@@ -78,6 +78,6 @@ Custom speaker colors (per-tag) adapt to theme brightness.
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-18*
 
 [Home](Home) | [Index](Index)

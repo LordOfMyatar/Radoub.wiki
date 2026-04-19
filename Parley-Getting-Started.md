@@ -37,7 +37,7 @@ Requires [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
 
 ## First Launch
 
-1. Open **Settings** → **Preferences** (or `Ctrl+,`)
+1. Open **Settings** from the menu bar
 2. Configure resource paths (see below)
 3. Customize UI (optional)
 
@@ -105,6 +105,6 @@ In **Settings → Auto-Save**:
 
 ---
 
-*Page freshness: 2026-03-19*
+*Page freshness: 2026-04-18*
 
 [Home](Home) | [Index](Index)
