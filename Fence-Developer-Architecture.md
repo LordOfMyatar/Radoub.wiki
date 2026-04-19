@@ -436,7 +436,7 @@ sequenceDiagram
 | `ItemViewModel` | Shared palette item ViewModel (replaces custom PaletteItemViewModel) |
 | `ItemViewModelFactory` | Resolves display names, properties, equipable slots |
 | `ItemFilterPanel` | Shared filter control (text, type, slot, property search) |
-| `StoreBrowserPanel` | File browser with Module/HAK/BIF checkboxes, archive loading, Copy to Module |
+| `StoreBrowserPanel` | File browser with Module/HAK/BIF checkboxes, archive loading, Copy-to-Module (inherits dialog + flow from shared `FileBrowserPanelBase` in #2065; overrides `ApplyCopyCustomizationsAsync` to mutate UTM ResRef/Tag/LocName) |
 | `SharedPaletteCacheService` | Cross-tool item palette cache |
 | `ItemIconService` | Item icon loading from game data |
 | `StatusBarControl` | Shared status bar with ModuleIndicator (#1987) |
@@ -613,4 +613,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-04-18*

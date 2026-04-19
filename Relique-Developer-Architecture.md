@@ -46,6 +46,7 @@ Relique/
 │   │   ├── SettingsService.cs
 │   │   ├── BaseItemCategoryService.cs
 │   │   ├── ItemPropertyService.cs
+│   │   ├── PropertyCategoryService.cs
 │   │   ├── ItemNamingService.cs
 │   │   └── ItemStatisticsService.cs
 │   ├── ViewModels/
@@ -249,7 +250,7 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 
 | Control | Source | Purpose |
 |---------|--------|---------|
-| ItemBrowserPanel | Radoub.UI | Embedded sidebar for browsing .uti files from module directory with HAK support. Extends `FileBrowserPanelBase`. |
+| ItemBrowserPanel | Radoub.UI | Embedded sidebar for browsing .uti files from module directory with HAK support. Extends `FileBrowserPanelBase`. Copy-to-Module inherited from base (#2065) — right-click HAK item → dialog prompts for TemplateResRef/Tag/LocalizedName; override `ApplyUtiCopyCustomizations` mutates UTI bytes. BIF support tracked in #2106. |
 | ItemIconService | Radoub.UI | Loads item icons from game files (TGA/PLT/DDS) with caching. Uses `baseitems.2da` MinRange/MaxRange for valid model scan. |
 | PaletteColorService | Radoub.UI | Loads NWN palette TGA files (cloth, leather, metal) for color swatch previews. Shared with Quartermaster (skin, hair, tattoo). |
 | ColorPickerWindow | Radoub.UI | 176-swatch modal color picker. Shows palette gradients, double-click confirms. Used for all 6 item color fields. |
@@ -278,7 +279,7 @@ flowchart LR
 5. Provide cascading dropdowns in the UI
 
 **Available Properties Tree UI features**:
-- Category filter ComboBox (Bonus, Damage, Defense, On Hit, Cast Spell, etc.)
+- Category filter ComboBox — driven by `PropertyCategoryService`, which maps `itempropdef.2da` Labels to curated categories (Bonus/Enhancement, Damage, Defense/AC, On Hit, Cast Spell, Penalty/Decreased, Skill/Ability, Use Limitation, Miscellaneous). Unmapped labels (CEP/PRC custom content) fall into an **Other** bucket. Empty categories are hidden; canonical display order is enforced regardless of which categories are present.
 - Text search with auto-expand of matching subtype nodes (bold highlighting)
 - Right-click context menu for "Add to Item" with default values
 - Property count label showing filtered results
@@ -365,4 +366,4 @@ dotnet test Relique/Relique.Tests
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-04-10*
+*Page freshness: 2026-04-18*

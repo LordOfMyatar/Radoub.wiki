@@ -233,7 +233,7 @@ Access pattern: `_services.Audio.Play()`, `_services.Settings.ModulePath`
 | FileMenu | File operations (New, Open, Save, Rename) - 3 partials: base + Dialogs + ModuleInfo |
 | EditMenu | Edit operations (Undo, Redo, Cut, Copy, Paste) |
 | SpeakerVisual | Speaker avatar display and validation |
-| DialogBrowser | Dialog browser panel, file selection, module path discovery |
+| DialogBrowser | Dialog browser panel, file selection, module path discovery, Copy-to-Module (ResRef-only variant — DLG has no Tag/LocName, #2065) |
 
 Access pattern: `_controllers.Flowchart.OpenFloatingFlowchart()`, `_controllers.FileMenu.Save()`
 
@@ -1115,4 +1115,4 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-04-11*
+*Page freshness: 2026-04-18*

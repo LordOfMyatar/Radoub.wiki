@@ -87,6 +87,7 @@ Quartermaster/
 │   │   │   ├── ClassPickerWindow.axaml(.cs)
 │   │   │   ├── ColorPickerWindow.axaml(.cs)
 │   │   │   ├── FactionPickerWindow.axaml(.cs)
+│   │   │   ├── FeatSubtypePickerWindow.axaml(.cs)  # MASTERFEAT subtype picker (#1734)
 │   │   │   ├── PackagePickerWindow.axaml(.cs)      # With search/filter
 │   │   │   └── SpellPickerWindow.axaml(.cs)        # UserType filtering
 │   │   └── Panels/
@@ -142,6 +143,7 @@ Quartermaster/
 │       ├── FeatService.cs                  # Feat lookup, categories (partial)
 │       ├── FeatService.Prerequisites.cs    # Feat prereq validation (partial)
 │       ├── FeatService.LevelUp.cs          # Level-up feat granting/auto-assign (partial)
+│       ├── FeatService.Subtypes.cs         # MASTERFEAT grouping + masterfeats.2da resolution (partial)
 │       ├── ItemIconService.cs              # Item icon resolution
 │       ├── LevelHistoryService.cs          # Level progression tracking
 │       ├── LevelUpApplicationService.cs    # LUW apply logic (UI-independent)
@@ -150,11 +152,11 @@ Quartermaster/
 │       ├── QuartermasterScriptBrowserContext.cs
 │       ├── ScriptTemplateService.cs        # Aurora Toolset script template INI import/export
 │       ├── SettingsService.cs              # User preferences
-│       ├── SkillDisplayHelper.cs           # Static: INamedItem interface, FilterByName<T>, skill display text
+│       ├── SkillDisplayHelper.cs           # Static: INamedItem/ISortableSkill, FilterByName<T>, SortForDisplay<T>, SortSelectedFeats
 │       ├── SkillService.cs                 # Skill calculations
 │       ├── SpellService.cs                 # Spell lookup, auto-assign, caster detection
 │       ├── TextureService.cs               # PLT/TGA/DDS texture handling
-│       └── ValidationLevel.cs             # Enum: None/Warning/Strict rule enforcement
+│       └── ValidationLevel.cs             # Enum: None (CE) / Strict (LG) rule enforcement + ComboBox mapper
 └── Quartermaster.Tests/
     ├── TestCollections.cs
     ├── AbilityPointBuyServiceTests.cs
@@ -250,7 +252,7 @@ Quartermaster uses C# partial classes extensively (~500 lines max per file).
 | **MainWindow** | 9 | Core + FileOps, CreatureBrowser, Inventory, ItemPalette, etc. |
 | **NewCharacterWizardWindow** | 10 | Added Identity.cs, Spells.cs |
 | **LevelUpWizardWindow** | 7 | Added AbilityScore.cs |
-| **FeatService** | 3 | Split: core + Prerequisites + LevelUp |
+| **FeatService** | 4 | Split: core + Prerequisites + LevelUp + Subtypes |
 | **FeatsPanel** | 4 | SpecialAbilities extracted to own panel |
 | **SpellsPanel** | 4 | DataLoading, EventHandlers, SummaryBuilders |
 | **StatsPanel** | 4 | Abilities, Combat, Saves |
@@ -298,7 +300,7 @@ flowchart TB
 | Service | Key Methods |
 |---------|-------------|
 | `SkillService` | `GetSkillName()`, `IsClassSkill()`, `GetCombinedClassSkillIds()` |
-| `FeatService` (3 partials) | Core: `GetFeatName()`, `GetFeatCategory()`. Prerequisites: `CheckFeatPrerequisites()` with optional `FeatPrereqOverrides` for projected state (class levels, abilities, skills, total level), OR-required feats, BAB/spell/skill checks. LevelUp: `GetClassFeatsGrantedAtLevel()`, `GetLevelUpFeatCount()`, auto-assign |
+| `FeatService` (4 partials) | Core: `GetFeatName()`, `GetFeatCategory()`. Prerequisites: `CheckFeatPrerequisites()` with optional `FeatPrereqOverrides` for projected state (class levels, abilities, skills, total level), OR-required feats, BAB/spell/skill checks. LevelUp: `GetClassFeatsGrantedAtLevel()`, `GetLevelUpFeatCount()`, auto-assign. Subtypes: `GetMasterFeatId()`, `GetSubtypeFeatIds()`, `GroupFeatsByMaster()`, `GetMasterFeatName()` (resolves via `masterfeats.2da` STRREF → TLK) |
 | `ClassService` | Class data, levels, abilities, alignment restriction validation (per-axis LC/GE logic) |
 | `DomainService` | `GetDomainSpells()`, `GetDomainGrantedFeat()`, `GetDomainDescription()` from domains.2da |
 | `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()`, `GetPackagesForClass()`, `ResolveAppearanceSources()` (BIF/HAK/Override, prefix matching for part-based skeletons) |
@@ -321,8 +323,8 @@ flowchart TB
 | Helper | Purpose |
 |--------|---------|
 | `AppearanceFilterHelper` | Pure filtering logic: text search, BIF/HAK/Override source, exclude patterns |
-| `SkillDisplayHelper` | `INamedItem` interface, generic `FilterByName<T>` for all wizard lists, skill display text |
-| `ValidationLevel` | Enum controlling rule enforcement: None (Chaotic Evil), Warning (True Neutral), Strict (Lawful Good) |
+| `SkillDisplayHelper` | `INamedItem` + `ISortableSkill` interfaces; generic `FilterByName<T>`, `SortForDisplay<T>` (class → cross-class → unavailable), `SortSelectedFeats` (chosen above granted) |
+| `ValidationLevel` | Enum controlling rule enforcement: None (Chaotic Evil) and Strict (Lawful Good). Warning/TN tier removed in #1882 — merged into None since both allowed everything. `ValidationLevelComboBoxMap` handles UI index ↔ enum mapping (Strict = 2 preserves settings compat) |
 
 ### Service Singleton Pattern
 
@@ -350,6 +352,7 @@ public class SettingsService : INotifyPropertyChanged
 | `FileSessionLockService` | Cross-instance file locking |
 | `RecentFilesMenuHelper` | Cross-tool recent files menu |
 | `WindowPositionHelper` | Window state persistence |
+| `FileBrowserPanelBase` Copy-to-Module | `CreatureBrowserPanel` inherits Copy-to-Module from the shared base (#2065) — right-click BIF/HAK creature opens dialog for TemplateResRef/Tag/FirstName edit; override `ApplyUtcCopyCustomizations` mutates UTC bytes. LastName preserved. |
 
 ---
 
@@ -383,8 +386,9 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 - Familiar support via `hen_familiar.2da`
 - Equipment from `packeq*.2da` referenced by `packages.2da`
 - Split into 10 partial files for maintainability
-- ValidationLevel enum controls rule enforcement (None/Warning/Strict)
+- ValidationLevel enum controls rule enforcement (None/Strict; Warning/TN removed in #1882)
 - Feat prereq checking delegated to `FeatService.CheckFeatPrerequisites()` with `FeatPrereqOverrides` for projected wizard state (abilities + racial mods, skill allocations, level 1)
+- Step 7 groups candidate feats via `FeatService.GroupFeatsByMaster()` so MASTERFEAT variants collapse to single "X (choose type)" rows that open `FeatSubtypePickerWindow` on add (#1734)
 
 ---
 
@@ -416,7 +420,7 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 - Bonus feat restriction for Fighter/Wizard class bonus slots
 - Auto-granted class feats (List=3) applied during level-up
 - Repeatable feats handling (GAINMULTIPLE in feat.2da)
-- ValidationLevel enforcement (None/Warning/Strict)
+- ValidationLevel enforcement (None/Strict; Warning/TN removed in #1882)
 - Deep copy for cancel/undo safety (`UtcFile.DeepCopy()`)
 - Consolidated mode projects class levels, total level, and BAB via `FeatPrereqOverrides` so feat prereqs evaluate post-level-up state
 
@@ -894,4 +898,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-04-11*
+*Page freshness: 2026-04-18*

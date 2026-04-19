@@ -394,14 +394,49 @@ Base reusable control for embedding collapsible file browser panels into tool ma
 | `LoadAdditionalFilesAsync()` | Override for HAK/vault resources |
 | `ApplyCustomFilters()` | Tool-specific filtering logic |
 | `FormatCountLabel()` | Customizable count display |
+| `SupportsCopyToModule()` | Return true to enable Copy-to-Module context menu |
+| `SupportsTagNameRename()` | Return false for formats without Tag/LocName (Parley DLG) |
+| `IsArchiveEntry()` | Which rows (BIF/HAK) qualify for Copy-to-Module |
+| `ExtractArchiveBytesAsync()` | Pull raw bytes from BIF/HAK source |
+| `ReadSourceMetadataAsync()` | Pre-fill Tag/Name fields in the copy dialog |
+| `ApplyCopyCustomizationsAsync()` | Mutate GFF bytes with new ResRef/Tag/Name before write |
+
+### Copy-to-Module Flow
+
+Promoted from `StoreBrowserPanel` to the base in sprint #2065. Right-click any BIF/HAK entry to open `CopyToModuleDialog`, edit ResRef/Tag/Name (or ResRef-only for DLG), and write a new file into the module. Shared `ExtractFromHak` helper handles ERF extraction for all panels. `FileCopiedToModule` event fires on success — tools subscribe to update their status bars.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant P as Panel (base)
+    participant D as CopyToModuleDialog
+    participant R as Tool Reader/Writer
+    U->>P: Right-click BIF/HAK entry
+    P->>P: ExtractArchiveBytesAsync()
+    P->>R: ReadSourceMetadataAsync()
+    R-->>P: (tag, name)
+    P->>D: ShowAsync(currentResRef, tag, name)
+    U->>D: Edit fields, click Copy
+    D-->>P: CopyToModuleResult
+    P->>R: ApplyCopyCustomizationsAsync()
+    R-->>P: modified bytes
+    P->>P: Write to moduleDir/{newResRef}{ext}
+    P->>U: FileCopiedToModule event → status bar
+    P->>P: RefreshAsync()
+```
 
 ### Tool-Specific Implementations
 
-| Panel | Tool | Extension | Extra Features |
-|-------|------|-----------|----------------|
-| `DialogBrowserPanel` | Parley | `.dlg` | HAK scanning with static cache |
-| `StoreBrowserPanel` | Fence | `.utm` | HAK scanning with static cache |
-| `CreatureBrowserPanel` | Quartermaster | `.utc` | BIC/UTC distinction, vault support (local/server/DM) |
+| Panel | Tool | Extension | Copy-to-Module | Extra Features |
+|-------|------|-----------|---------------|----------------|
+| `DialogBrowserPanel` | Parley | `.dlg` | HAK → ResRef-only rename (DLG has no Tag/LocName) | HAK scanning with static cache |
+| `StoreBrowserPanel` | Fence | `.utm` | BIF+HAK → ResRef/Tag/LocName via UtmReader/Writer | HAK scanning with static cache |
+| `CreatureBrowserPanel` | Quartermaster | `.utc` | BIF+HAK → TemplateResRef/Tag/FirstName via UtcReader/Writer | BIC/UTC distinction, vault support (local/server/DM) |
+| `ItemBrowserPanel` | Relique | `.uti` | HAK → TemplateResRef/Tag/LocalizedName via UtiReader/Writer (BIF scan tracked in #2106) | HAK scanning with static cache |
+
+### CopyToModuleDialog
+
+Shared Avalonia dialog in `Radoub.UI.Views`. Configurable via `showTagAndName` — Parley passes `false` to hide Tag/Name rows. Validation delegated to `CopyToModuleValidator` (pure logic, fully unit-tested): Aurora filename rules, 32-char Tag limit, duplicate-file detection against the module directory. Returns `CopyToModuleResult` record with `NewResRef`, `NewTag?`, `NewName?`.
 
 ---
 
@@ -810,4 +845,4 @@ Tests cover:
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-04-18*
