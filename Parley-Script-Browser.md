@@ -145,4 +145,4 @@ The Script Browser uses a shared `ScriptBrowserWindow` from Radoub.UI (used by P
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-04-22*
