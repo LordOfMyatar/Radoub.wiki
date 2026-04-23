@@ -169,4 +169,4 @@ See [Bioware-Legacy-AreaFile_Format](Bioware-Legacy-AreaFile_Format) Section 2 (
 
 [Home](Home) | [Index](Index) | [Radoub-Formats](Radoub-Formats)
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-04-22*

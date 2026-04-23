@@ -115,4 +115,4 @@ See [Bioware-Legacy-DoorPlaceableGFF](Bioware-Legacy-DoorPlaceableGFF) Section 3
 
 [Home](Home) | [Index](Index) | [Radoub-Formats](Radoub-Formats)
 
-*Page freshness: 2026-03-22*
+*Page freshness: 2026-04-22*

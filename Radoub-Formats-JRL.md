@@ -227,4 +227,4 @@ When `End = true`, setting this journal entry marks the quest as complete in the
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-04-22*
