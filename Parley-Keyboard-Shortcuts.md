@@ -11,7 +11,8 @@ Quick reference for all keyboard shortcuts.
 | `Ctrl+N` | New dialog |
 | `Ctrl+O` | Open file |
 | `Ctrl+S` | Save |
-| `Ctrl+Shift+S` | Save As |
+
+> Save As is available via **File > Save As...** (no shortcut).
 
 ---
 
@@ -23,9 +24,20 @@ Quick reference for all keyboard shortcuts.
 | `Ctrl+Y` | Redo |
 | `Ctrl+X` | Cut node |
 | `Ctrl+C` | Copy node |
-| `Ctrl+V` | Paste node |
+| `Ctrl+V` | Paste as duplicate |
+| `Ctrl+L` | Paste as link |
 | `Delete` | Delete node |
 | `Ctrl+T` | Insert token |
+
+---
+
+## Advanced Copy
+
+| Shortcut | Action |
+|----------|--------|
+| `Ctrl+Shift+T` | Copy node text |
+| `Ctrl+Shift+P` | Copy node properties |
+| `Ctrl+Shift+S` | Copy tree structure |
 
 ---
 
@@ -35,6 +47,7 @@ Quick reference for all keyboard shortcuts.
 |----------|--------|
 | `Ctrl+D` | Smart add child (auto Entry/Reply) |
 | `Ctrl+Shift+D` | Smart add sibling |
+| `Ctrl+R` | Add context-aware reply |
 
 ---
 
@@ -56,6 +69,8 @@ Quick reference for all keyboard shortcuts.
 | Shortcut | Action |
 |----------|--------|
 | `Ctrl+J` | Go to parent node (from link) |
+| `Ctrl+E` | Expand subnodes |
+| `Ctrl+W` | Collapse subnodes |
 | `Ctrl+Shift+Up` | Move node up |
 | `Ctrl+Shift+Down` | Move node down |
 | `Up/Down` | Navigate tree |
@@ -100,4 +115,4 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-*Page freshness: 2026-03-23*
+*Page freshness: 2026-04-22*
