@@ -121,7 +121,7 @@ Persists user preferences to `~/Radoub/Manifest/ManifestSettings.json`:
 - Spell-check enabled state
 - Recent files list
 
-**Theme/font** (#2006): Font size, font family, and theme ID are no longer stored in per-tool settings. These are read from `RadoubSettings.SharedFontSize`, `SharedFontFamily`, and `SharedThemeId` (managed by Trebuchet). Manifest re-reads `RadoubSettings.json` on window activation to pick up changes.
+**Theme/font** (#2006): Font size, font family, and theme ID are no longer stored in per-tool settings. These are read from `RadoubSettings.SharedFontSize`, `SharedFontFamily`, and `SharedThemeId` (managed by Trebuchet).
 
 ### SpellCheckService
 
@@ -437,6 +437,8 @@ internal class EntryTreeItem
 | Ctrl+Shift+N | Add category |
 | Ctrl+E | Add entry |
 | Ctrl+T | Insert token |
+| Ctrl+F | Find |
+| Ctrl+H | Replace |
 | Delete | Delete selected |
 | F1 | About dialog |
 
@@ -449,8 +451,9 @@ Located in `Manifest.Tests/` (xUnit framework):
 | Test Class | Tests | Coverage |
 |------------|-------|----------|
 | **SettingsServiceTests** | 13 | Singleton, persistence, property validation, recent files |
-| **TlkServiceTests** | 15 | StrRef resolution, language fallback, cache invalidation |
-| **SpellCheckServiceTests** | 12 | Dictionary loading, word checking, suggestions |
+| **TlkServiceTests** | 16 | StrRef resolution, language fallback, cache invalidation |
+| **SpellCheckServiceTests** | 13 | Dictionary loading, word checking, suggestions |
+| **CommandLineServiceTests** | 15 | Argument parsing, help/safemode/file/quest/entry flags |
 | **EditOpsTests** | 6 | Edit operations (add/delete category/entry) |
 | **PropertyPanelTests** | 5 | Property panel population and change handling |
 
@@ -479,4 +482,4 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-04-29*
