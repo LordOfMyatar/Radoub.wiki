@@ -24,8 +24,8 @@ Guide for writing and running tests in Parley.
 
 Parley uses **xUnit** for unit testing with **Avalonia.Headless** for GUI integration tests.
 
-**Current Coverage** (as of March 2026):
-- **743 tests** across **72+ test files**
+**Current Coverage** (as of April 2026):
+- **769 tests** across **85 test files**
 - Parser/GFF, Copy/Paste, Delete, Undo/Redo, Orphan Detection
 - Controller unit tests (5 controller test classes)
 - ScrapSerializationService tests (round-trip, persistence, migration)
@@ -34,7 +34,11 @@ Parley uses **xUnit** for unit testing with **Avalonia.Headless** for GUI integr
 - SoundFilterService tests (mono filter, text search, combined filters, edge cases)
 - Plugin Security (sandbox, permissions, rate limiting)
 - Settings, Logging, Script Services
-- Flowchart conversion
+- Flowchart conversion + FlowView/TreeView sync, reparent, panel viewmodel
+- Drag/Drop validation (parity between TreeView and FlowView, validator unit tests)
+- Tree management (refresh coordinator, navigation, selection, safe-node binding)
+- Stress and edge-case tests (cascade delete, lazy loading, corruption, real-world round-trip)
+- Property-panel integration tests (quest, script, speaker)
 - GUI Headless tests
 
 ---
@@ -194,6 +198,9 @@ Mock implementations exist for DI-registered service interfaces, enabling contro
 | MockScriptService | IScriptService |
 | MockPortraitService | IPortraitService |
 | MockJournalService | IJournalService |
+| MockGameDataService | IGameDataService |
+| MockImageService | IImageService |
+| MockTtsService | ITtsService |
 
 ### Creating Mock Services
 
@@ -246,7 +253,11 @@ public void ServiceResolution_AllCoreServices_Resolve()
 - `Parley.Tests/` - Standard service/model tests
 - `Parley.Tests/Controllers/` - Controller tests
 - `Parley.Tests/GUI/` - Headless tests
-- `Parley.Tests/Security/` - Security tests
+- `Parley.Tests/Integration/` - Property-panel integration tests
+- `Parley.Tests/Services/` - Service-layer focused tests
+- `Parley.Tests/Mocks/` - Mock service implementations
+
+Plugin Security tests live alongside the standard tests (no dedicated `Security/` folder); search for `Security` in test class names.
 
 **Naming Convention**:
 - Class: `<Feature>Tests.cs`
@@ -443,16 +454,21 @@ Tests run automatically on PR creation via GitHub Actions:
 |----------|-------|-------------|
 | Parser/GFF | `GffParserTests`, `BasicParserTests` | Binary format parsing |
 | Copy/Paste | `CopyPasteTests`, `DialogClipboardServiceTests` | Clipboard operations |
-| Delete | `DeleteOperationTests`, `DeleteDeepTreeTests` | Node deletion |
+| Delete | `DeleteOperationTests`, `DeleteDeepTreeTests`, `CascadeDeleteStressTests` | Node deletion + stress |
 | Orphan | `OrphanNodeTests`, `OrphanNodeCleanupTests` | Orphan detection |
 | Undo/Redo | `UndoRedoTests`, `UndoStackLimitTests` | State management |
-| Controllers | `*ControllerTests` (5 files) | UI controller logic |
+| Controllers | `Controllers/*ControllerTests` (5 files) | UI controller logic |
 | Scrap | `ScrapSerializationServiceTests`, `ScrapRestoreServiceTests` | Scrap persistence, restoration |
 | Game Resources | `GameResourceServiceTests` | Resource resolution, TLK, disposal |
-| Security | `Security/*Tests` | Plugin sandbox, permissions |
-| Flowchart | `Flowchart*Tests`, `DialogToFlowchartConverterTests` | Visual conversion |
+| Security | Tests with `Security` in class name | Plugin sandbox, permissions, rate limiting |
+| Flowchart | `Flowchart*Tests`, `DialogToFlowchartConverterTests`, `FlowViewTreeViewSyncTests`, `FlowchartReparentTests`, `FlowchartPanelViewModelTests`, `FlowchartNodeWidthViewModelTests` | Visual conversion + sync |
+| Drag/Drop | `DragDropTests`, `DragDropValidationTests`, `DragDropParityIntegrationTests`, `DialogDragDropValidatorTests` | Drop validation, TreeView/FlowView parity |
+| Tree | `TreeRefreshCoordinatorTests`, `TreeNavigationManagerTests`, `TreeSelectionKeyTests`, `TreeViewSafeNodeBindingTests` | Tree-state coordination |
+| Stress / Edge | `DlgStressTests`, `DlgEdgeCaseTests`, `DlgCorruptionTests`, `DlgCrossToolTests`, `DlgRealWorldRoundTripTests`, `LazyLoadingPerformanceTests` | Hardening |
+| Integration | `Integration/PropertyPanelIntegrationTests`, `QuestPropertiesTests`, `ScriptPropertiesTests`, `SpeakerPropertiesTests` | Property-panel integration |
 | GUI | `GUI/*Tests` | Headless UI tests |
-| Services | Various `*ServiceTests` | Service layer |
+| Services | Various `*ServiceTests`, `Services/ModuleDirectoryResolverTests`, `CommandLineServiceTests`, `ScriptServiceCacheTests`, `DialogSaveServiceTests` | Service layer |
+| Window/UI | `WindowLifecycleManagerTests`, `SafeControlFinderTests`, `PanelWidthClamperTests`, `UISettingsServiceNodeWidthTests` | Window/UI plumbing |
 
 ---
 
@@ -467,4 +483,4 @@ Tests run automatically on PR creation via GitHub Actions:
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-04-29*
