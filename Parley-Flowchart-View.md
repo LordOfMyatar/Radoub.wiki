@@ -80,7 +80,8 @@ Right-click a node in the flowchart to access the same operations available in T
 | **Cut/Copy/Paste** | Clipboard operations |
 | **Paste as Link** | Create link to copied node |
 | **Move Up/Down** | Reorder among siblings |
-| **Expand/Collapse** | Toggle subtree visibility |
+| **Expand Subnodes** (Ctrl+E) | Expand this node's children |
+| **Collapse Subnodes** (Ctrl+W) | Collapse this node's children |
 | **Go to Parent** | Navigate to parent node |
 | **Go to Link Target** | Navigate to linked node |
 
@@ -197,6 +198,6 @@ Selection sync should work automatically. If a node seems not selected, try clic
 
 ---
 
-*Page freshness: 2026-03-28*
+*Page freshness: 2026-04-29*
 
 [Home](Home) | [Index](Index)
