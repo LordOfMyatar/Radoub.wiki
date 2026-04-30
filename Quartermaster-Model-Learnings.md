@@ -271,6 +271,41 @@ Textures matching `_body`, `_head`, `_neck`, `_hand` patterns render behind armo
 | Ghost creatures invisible | Grayscale TGA not supported | Add image type 3/11 parsing | #1451 |
 | Too dark compared to toolset | No gamma correction | pow(1/1.6) + ambient boost | #1583 |
 | 146 models render wrong | Render=false meshes displayed | Honor MDL Render flag | #1866 |
+| Head shading misaligned / faceted bodies | Wrong normal source per mesh kind; too-strong directional light | Per-mesh strategy (smoothgroup-aware vs stored) + vertex welding + texture-dominant lighting | #2026 |
+
+### Normal Source Selection (#2026)
+
+NWN MDL encodes surface smoothing in two incompatible ways. Picking the wrong data source for a given mesh produces flat/faceted shading or misaligned shadow bands.
+
+**Data present on every face record:**
+- `PlaneNormal` (3 floats) — face normal, matches `cross(b-a, c-a)` within fp precision (verified across 206/206 head faces)
+- `SurfaceId` (uint32) — smoothing-group bitmask; faces sharing at least one bit should blend at shared vertices
+
+**Data present per vertex:**
+- Stored `Normals[]` array — BioWare compiler output, reliability varies by mesh
+
+**Distinct patterns observed across body parts on `pfh0_*`:**
+
+| Part | Verts | Faces | Distinct SurfaceIds | Hard edges encoded via |
+|---|---|---|---|---|
+| head001 | 166 | 206 | 2 (`0x1`, `0x2`) | Smoothgroup bitmasks |
+| neck001 | 20 | 16 | 1 | Stored per-vertex normals |
+| chest001 | 132 | 90 | 1 | Stored per-vertex normals (vertex duplication) |
+| pelvis001 | 118 | 82 | 1 | Stored per-vertex normals (vertex duplication) |
+| handl001 | 28 | 16 | 6 | Smoothgroup bitmasks |
+| footl001 | 32 | 20 | 1 | Stored per-vertex normals |
+
+**Multi-smoothgroup meshes (heads, some extremities):** per-vertex normals stored in the file are unreliable — `pfh0_head001` has ~27% of mirror-pair vertices with stored normals that don't mirror each other; some deltas exceed 1.0 (essentially random directions). These are a 2002-era BioWare compiler artifact from the mirrored-half authoring workflow. Compute from face `PlaneNormal` + `SurfaceId` instead — faces in the same smoothgroup blend, faces in disjoint groups stay hard-edged.
+
+**Single-smoothgroup meshes (most body parts):** all faces share `SurfaceId=0x1`. The author encodes intentional hard edges (shoulder/waist/elbow seams) by **duplicating vertices at the same position with different stored normals**. Topology-averaging would flatten those creases — use the stored data as-is.
+
+**Detection rule:** `distinct_smoothgroups > 1` → compute from smoothgroups, otherwise trust stored.
+
+**Welding step:** after selecting the normal source, deduplicate face-corners by `(position, normal, UV)` triple so matching corners share a GPU vertex (normal interpolates across the shared edge) while disjoint smoothgroups and UV seams remain split. Equivalent to what Aurora does at load time.
+
+**Implementation:** `SmoothGroupNormals.ComputePerCorner` + `VertexWelder.Build` in `Quartermaster/Controls/`.
+
+**Lighting coupling:** NWN textures carry painted-in shading (skin highlights, fabric folds). Strong directional lighting on top of that fights the texture and exposes every low-poly facet. Aurora's own toolset runs with near-full ambient (~0.95) and minimal directional (~0.15); Radoub matches that tuning.
 
 ### Resource Resolution Bugs
 
@@ -336,4 +371,4 @@ Textures matching `_body`, `_head`, `_neck`, `_hand` patterns render behind armo
 
 ---
 
-*Page freshness: 2026-03-20*
+*Page freshness: 2026-04-20*

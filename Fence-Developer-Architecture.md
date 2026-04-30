@@ -480,6 +480,26 @@ Fence uses a `DocumentState` service to track unsaved changes. Store property fi
 
 Flow: `UI Change → MarkDirty() → Title bar asterisk + save prompt on close`
 
+**Title bar binding**: `_documentState.DirtyStateChanged += OnDocumentDirtyStateChanged` wires the title-bar asterisk update. The handler is a named method (not a lambda) so `OnWindowClosing` can unsubscribe it by reference (#2034 round 3).
+
+---
+
+## Window Lifecycle and Event Cleanup
+
+Fence's `MainWindow.OnWindowClosing` is the single shutdown chokepoint. It runs once per window (gated by `_isClosing`) and performs cleanup in this order:
+
+1. **Save state**: `ClearDirty`, release file locks, save window/panel positions
+2. **Unwire window-lifetime event handlers** (#2034 round 3):
+   - `StoreInventoryGrid.DoubleTapped`, `ItemPaletteGrid.DoubleTapped`
+   - `StoreItems.CollectionChanged`
+   - `_documentState.DirtyStateChanged`
+3. **Cancel and dispose**:
+   - `_windowCts` (cancels in-flight `InitializeAndLoadAsync`, etc.)
+   - `_tlkService.Dispose()` (unsubscribes from settings events)
+   - `_sharedCacheService` (kernel-handle cleanup via `IDisposable`)
+
+**Pattern discipline**: All event subscriptions on objects with longer-than-window lifetime (singletons, shared services, `_documentState`) MUST use named methods so `OnWindowClosing` can `-=` them. Inline lambdas capture `this` and prevent the window from being garbage-collected.
+
 ---
 
 ## File Operations
@@ -613,4 +633,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-04-26*

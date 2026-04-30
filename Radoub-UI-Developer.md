@@ -284,6 +284,40 @@ public class EquipmentSlotViewModel : INotifyPropertyChanged
 
 ---
 
+## Services
+
+### SharedPaletteCacheService
+
+Cross-tool item palette cache with per-source granularity (BIF, Override, per-HAK). Cache files live under `~/Radoub/Cache/ItemPalette/` so multiple tools can read the same data without re-scanning.
+
+Implements `IDisposable` (#2142) — disposes its `ReaderWriterLockSlim` on shutdown to release the kernel handle. Production owners must call `Dispose()` on window close: Quartermaster `MainWindow.OnWindowClosing`, Fence `MainWindow.OnWindowClosing`, Trebuchet `PaletteCacheWarmupService.Dispose`.
+
+Build-lock sentinels (`{source}.json.building`) coordinate across tool processes — stale locks (dead PID or older than 5 minutes) are automatically taken over.
+
+### ItemIconService
+
+Provides item/portrait/spell/feat/skill/class icons from NWN game files. Decoded `ImageData` is converted to Avalonia `Bitmap` via SkiaSharp + PNG roundtrip.
+
+Bitmap cache bounded with `LruCache<string, Bitmap?>` (capacity 2000) since #2142 — was an unbounded `ConcurrentDictionary` and could grow past the documented ~15-30 MB ceiling on large modules with many unique icons. Diagnostic accessors `CacheCount` and `CacheCapacity` expose state for memory triage.
+
+### EventSubscriptions
+
+Helper for tracking `(attach, detach)` pairs so panels can release inline-lambda subscriptions on `Unloaded`. Solves the closure-leak problem where `cb.IsCheckedChanged += (s,e) => ...` produces a delegate reference that cannot be retrieved for `-=`.
+
+```csharp
+var subs = new EventSubscriptions();
+EventHandler<RoutedEventArgs> handler = (s, e) => DoThing();
+subs.Track(
+    attach: () => button.Click += handler,
+    detach: () => button.Click -= handler);
+// ...later, on Unloaded:
+subs.DetachAll();
+```
+
+`Track(attach, detach)` runs `attach` immediately and stores `detach` for later. `DetachAll()` is idempotent — safe to call multiple times. See Quartermaster `AdvancedPanel.axaml.cs` for the canonical usage.
+
+---
+
 ## Interfaces
 
 ### IColumnSettings
@@ -842,7 +876,10 @@ Tests cover:
 - ToolDispatchService resource-to-tool mapping (#1857)
 - ThemeCatalogCache validity and timestamp matching (#1987)
 - SpellCheckService singleton and dictionary operations (#1987)
+- SharedPaletteCacheService disposal contract (#2142)
+- ItemIconService LRU bounding and capacity (#2142)
+- EventSubscriptions attach/detach tracking (#2142)
 
 ---
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-04-26*

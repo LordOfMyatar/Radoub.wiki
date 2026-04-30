@@ -47,7 +47,9 @@ Quartermaster/
 │   │   ├── MeshSkipHeuristic.cs           # Texture-based tiny trimesh skip logic (#2057)
 │   │   ├── ModelPreviewGLControl.cs      # OpenGL 3D model preview (render loop, mesh/texture)
 │   │   ├── ModelViewController.cs       # Camera state, transforms, skinning (pure math)
-│   │   └── OpenGLShaderManager.cs       # Shader compile/link/uniforms (GL lifecycle)
+│   │   ├── OpenGLShaderManager.cs       # Shader compile/link/uniforms (GL lifecycle)
+│   │   ├── SmoothGroupNormals.cs        # Smoothgroup-aware per-corner normal computation (#2026)
+│   │   └── VertexWelder.cs              # (position, normal, UV) deduplication (#2026)
 │   ├── Views/
 │   │   ├── MainWindow.axaml(.cs)         # Main window (9 partial files)
 │   │   ├── MainWindow.CreatureBrowser.cs
@@ -217,6 +219,75 @@ MainWindow uses sidebar navigation with content panels. Panels extend `BasePanel
 
 Events for dirty tracking (e.g., `CharacterChanged`, `AlignmentChanged`)
 
+### Panel Memory Lifecycle (#2034 round 1+2)
+
+Panels that wire event handlers — especially inline lambdas that capture `this` and `CurrentCreature` — leak the entire panel + creature graph because the delegate references are unreachable for `-=` removal. Two panels currently use the cleanup pattern:
+
+| Panel | Cleanup target | Trigger |
+|-------|----------------|---------|
+| `AppearancePanel` | ~40 method-group event handlers (#2129) | `Unloaded` → `UnwireEvents()` |
+| `AdvancedPanel` | 11 named-method handlers + 7 flag-checkbox lambdas (#2142) | `Unloaded` → `_subs.DetachAll()` + `ClearVariables()` |
+
+**Lambda capture problem (`AdvancedPanel.WireUpFlagCheckboxes`)**: each `IsCheckedChanged += (s, e) => ...` creates an anonymous closure capturing `this`. The delegate cannot be retrieved for `-=`. Solution: extract the handler as a named local function, store the `(attach, detach)` pair via the `EventSubscriptions` helper from `Radoub.UI.Services`, and call `_subs.DetachAll()` on `Unloaded`.
+
+**Verification**: `Unloaded` only fires on tree detach (app shutdown) — sidebar visibility toggling does **not** trigger it (probe-confirmed in 2026-04-26 session). The cleanup pattern is one-shot per panel instance.
+
+```mermaid
+sequenceDiagram
+    participant CTOR as InitializeComponent
+    participant SUBS as EventSubscriptions
+    participant CTRL as Control (CheckBox/ComboBox/Button)
+    participant UL as Unloaded handler
+    CTOR->>SUBS: Track(attach, detach)
+    SUBS->>CTRL: attach() — runs immediately
+    Note over SUBS: stores detach action
+    Note over CTOR,UL: panel runs normally...
+    UL->>SUBS: DetachAll()
+    SUBS->>CTRL: detach() for each tracked subscription
+```
+
+### Panel Data Loading on Startup (#2058)
+
+`MainWindow.InitializePanels()` calls `SetDisplayService(displayService)` on every panel. Three panels previously did synchronous 2DA scans inside that method, blocking the UI thread for ~13s combined on cold start (spike: `NonPublic/Quartermaster/Research/spike-startup-hang.md`). The pattern is now: kick off the 2DA work on a background thread, marshal back to the UI thread to populate combos, and re-apply any pending creature selection once the lists arrive.
+
+| Panel | Background work | UI-thread reclaimed |
+|-------|-----------------|---------------------|
+| `CharacterPanel` | `GetAllRaces` + `GetAllPortraits` + `GetAllSoundSets` | ~11.3s |
+| `AppearancePanel` | `GetAllAppearances` + `GetAllPhenotypes` + `GetAllTails` + `GetAllWings` | ~940ms |
+| `AdvancedPanel` | `GetCreaturePaletteCategories` (reads creaturepal.itp) | ~720ms |
+
+```mermaid
+sequenceDiagram
+    participant MW as MainWindow.InitializePanels
+    participant P as Panel.SetDisplayService
+    participant BG as Task.Run thread
+    participant DS as CreatureDisplayService
+    participant UI as Dispatcher.UIThread
+    MW->>P: SetDisplayService(displayService)
+    P->>BG: Task.Run(() => GetAll*())
+    BG->>DS: scan 2DAs (off UI thread)
+    DS-->>BG: lists
+    BG->>UI: InvokeAsync(populate combos)
+    Note over UI: combos appear; if a creature already loaded,<br/>re-apply Select* helpers
+```
+
+**Race-condition handling.** `LoadCreature` may fire before the background fetch completes. Each panel's `Select*` helper (`SelectRace`, `SelectPortrait`, `SelectSoundSet`, `SelectAppearance`, `ComboBoxHelper.SelectByTag` for palette categories) already has a "not found in list, add it" fallback that adds a single-item entry. When the full lists arrive, the combos are cleared and repopulated, then the panel re-runs its `Select*` helpers against `_currentCreature` so the correct entry stays selected.
+
+**What stays on the UI thread.** Hardcoded numeric loops are trivial and remain synchronous: `AppearancePanel.LoadBodyPartDataExceptTailWings` (0..20 body-part combos), `AdvancedPanel.LoadBehaviorData` (perception / walk-rate / decay / body-bag combos with hardcoded entries).
+
+### AppearanceService GetAll-list caching (#2058)
+
+`AppearanceService` caches `GetAllPortraits` and `GetAllSoundSets` results behind a lock. Cache hit returns the same `List<>` reference; first call populates from `portraits.2da` / `soundset.2da`. `InvalidateCaches()` clears both snapshots and is the hook for HAK reconfigure / language switch (callers wired separately as that surface stabilises).
+
+| Method | Cached? | Invalidation |
+|--------|---------|--------------|
+| `GetAllPortraits()` | Yes | `InvalidateCaches()` |
+| `GetAllSoundSets()` | Yes | `InvalidateCaches()` |
+| `GetAllAppearances()` | No (yet) | n/a — open follow-up |
+| `GetAllRaces()` (on `CreatureDisplayService`) | No (yet) | n/a — open follow-up |
+
+The first two were the dominant offenders in the spike (portraits.2da has ~2000 rows after CEP/HAK additions; soundset.2da does TLK lookup per row). Caching `GetAllAppearances` and `GetAllRaces` is a safe future extension if panel-switch latency surfaces again.
+
 ### Variable Validation (AdvancedPanel)
 
 Real-time validation on local variables in `AdvancedPanel.axaml.cs`:
@@ -307,7 +378,7 @@ flowchart TB
 | `SpellService` | `GetSpellName()`, `GetSpellInfo()`, `IsCasterClass()`, `IsArcaneCaster()`, `IsDivineCaster()` |
 | `ItemIconService` | `GetItemIconPath()`, `ResolveIcon()` |
 | `ModelService` | `GetModelPath()`, `FindModelResource()` (hardened: depth/recursion limits, cycle detection) |
-| `TextureService` | `GetTexturePath()`, `LoadTexture()` (PLT → TGA → DDS fallback, BioWare DDS conversion) |
+| `TextureService` | `GetTexturePath()`, `LoadTexture()` (PLT → TGA → DDS fallback, BioWare DDS conversion). Palette and rendered-texture caches are `LruCache<K,V>` (capacities 128 / 64) to bound session memory (#2034). |
 | `PaletteColorService` | `GetColorByIndex()`, `GetPaletteColors()` (cached) |
 | `ScriptTemplateService` | `LoadTemplate()`, `SaveTemplate()` — Aurora Toolset INI format import/export |
 | `CharacterSheetService` | `ExportAsText()`, `ExportAsMarkdown()` |
@@ -442,18 +513,24 @@ Both input classes encapsulate all wizard step data, enabling offline testing wi
 
 [Table of Contents](#table-of-contents)
 
-OpenGL-based creature appearance rendering split across three classes:
+OpenGL-based creature appearance rendering split across six classes:
 
-- **ModelPreviewGLControl** — Avalonia `OpenGlControlBase` subclass: render loop, mesh buffer assembly, texture upload
-- **ModelViewController** — Pure math: camera state (rotation/zoom), world transforms, skinning transforms. No GL dependency, fully testable.
+- **ModelPreviewGLControl** — Avalonia `OpenGlControlBase` subclass: render loop, mesh buffer assembly, texture upload, animation tick
+- **ModelViewController** — Pure math: camera state (rotation / zoom / pan target), world transforms, skinning transforms, pose override (#2124). No GL dependency, fully testable.
 - **OpenGLShaderManager** — GL lifecycle: shader compilation, linking, uniform setters. Owns shader program handle.
+- **SmoothGroupNormals** — Per-corner normal computation from face plane normals and SurfaceId smoothgroup bitmasks (#2026). Pure static helper, no dependencies.
+- **VertexWelder** — Deduplicates face-corner vertex streams by `(position, normal, UV)` triple (#2026). Pure static helper.
+- **MdlAnimationEvaluator** (Radoub.Formats) — Samples a named animation's per-node position/orientation/scale keyframes at a given time, returning a `Dictionary<string, NodePose>` for the render pipeline (#2124).
 
 ### Rendering Pipeline
 
 ```
 AppearancePanel → ModelService → TextureService → ModelPreviewGLControl
-                                                    ├── ModelViewController (transforms)
-                                                    └── OpenGLShaderManager (shaders/uniforms)
+                                                    ├── ModelViewController (transforms + pose override)
+                                                    ├── OpenGLShaderManager (shaders/uniforms)
+                                                    ├── MdlAnimationEvaluator (#2124)
+                                                    ├── SmoothGroupNormals (#2026)
+                                                    └── VertexWelder (#2026)
 ```
 
 ### Texture Fallback Chain
@@ -462,7 +539,7 @@ PLT → TGA → DDS → Human fallback bitmap
 
 - BioWare proprietary DDS format conversion (20-byte → standard 128-byte header)
 - Grayscale TGA support (type 3/11) for ghost creatures
-- GPU texture cache cleared on color change
+- PLT-only invalidation on color change — `SetColorIndices()` deletes only PLT-backed entries from the GL texture cache; flat TGA/DDS textures (color-independent) survive (#2058). Tracked via `_pltTextureNames` populated during `UpdateTextures()` from the `isPlt` flag returned by `LoadTextureWithKind`/`LoadTexturePreferBIFWithKind`.
 - `LoadTexturePreferBIF()` for creature models — Override → BIF (skip HAK), falls back to full resolution for CEP-only textures
 
 ### Texture Orientation and Channel Handling
@@ -476,9 +553,53 @@ UV coordinates are passed raw to the shader (no V-flip), matching nwnexplorer be
 | DDS (BioWare) | None (Pfim output is OpenGL-native) | R↔B swap (BioWare stores BGR 5:6:5 endpoints) |
 | DDS (standard) | None (Pfim output is OpenGL-native) | None (Pfim outputs RGBA) |
 
+### Normal Strategy (#2026)
+
+Per-mesh decision based on how the MDL encodes hard edges:
+
+| Mesh Condition | Normal Source | Rationale |
+|---|---|---|
+| More than one distinct `SurfaceId` bitmask across faces | `SmoothGroupNormals.ComputePerCorner` — per-face-corner normals averaged from faces sharing at least one `SurfaceId` bit | The author used Aurora's smoothgroup mechanism. Stored per-vertex normals are an unreliable BioWare compiler artifact here (verified on `pfh0_head001`: ~27% of mirror-pair vertices had asymmetric stored normals). |
+| Single `SurfaceId` across all faces | Stored `mesh.Normals` per-vertex array | The author encoded hard edges by duplicating vertices at the same position with different stored normals (e.g. shoulder/waist seams on body parts). Topology-averaging those would flatten intentional creases. |
+
+After normal selection, `VertexWelder.Build` collapses face-corners with matching `(position, normal, UV)` triples. Same-smoothgroup neighbours share all three attributes and merge to a single GPU vertex; disjoint smoothgroups or UV seams produce different keys and stay separate. The GPU interpolates normals across welded (shared) edges and shows a hard boundary at unwelded seams.
+
+```mermaid
+flowchart LR
+    A[mesh.Faces] --> B{distinct<br/>SurfaceIds > 1?}
+    B -- Yes --> C[SmoothGroupNormals<br/>ComputePerCorner]
+    B -- No --> D[mesh.Normals<br/>indexed by face corners]
+    C --> E[Per-corner<br/>attribute arrays]
+    D --> E
+    E --> F[VertexWelder.Build]
+    F --> G[GPU vertex buffer<br/>+ remapped index buffer]
+```
+
 ### Lighting
 
 Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin single-layer surfaces (bat wings, dragon membranes) are lit from both sides.
+
+NWN textures already carry painted-in shading (skin highlights, cloth folds, eye shadow). Strong directional lighting on top of that texture detail exposes low-poly facets and fights the painted look, which was the surface symptom of #2026. The directional contribution is tuned low and ambient high so the texture dominates the render, matching the Aurora toolset's visual:
+
+| Uniform | Value | Role |
+|---|---|---|
+| `lightDir` | `Normalize(0.3, -0.5, 0.8)` | Directional source |
+| `lightColor` | `(0.15, 0.15, 0.15)` | Gentle directional cue only |
+| `ambientColor` | `(0.95, 0.95, 0.95)` | Texture dominates |
+
+### Debug Visualisation
+
+`ModelPreviewGLControl.DebugMode` (int) selects a fragment shader path. Cycled by the F8 keyboard shortcut from `MainWindow` via `AppearancePanel.CycleDebugMode()`:
+
+| Mode | Output |
+|---|---|
+| 0 | Normal rendering (default) |
+| 1 | World-space normals as RGB (`xyz → rgb` remapped from `[-1,1]` to `[0,1]`) |
+| 2 | Lighting dot-product as grayscale — signed `max(dot(N,L), 0)` |
+| 3 | Texture only, no directional lighting — reference for texture-dominant look |
+| 4 | Texture tinted red on lit side / green on unlit side |
+
+The current mode is surfaced in the status bar. All modes are ASCII-only in GLSL source (ANGLE on Windows rejects non-ASCII inside shader comments).
 
 ### Mesh Filtering
 
@@ -502,11 +623,53 @@ Two-sided Lambertian lighting using `abs(dot(normal, lightDir))`. Ensures thin s
 
 `ModelPreviewGLControl` exposes a `ModelMeshInfo` record (`TotalMeshes`, `SkinMeshCount`, `HiddenMeshCount`, `SkippedTrimeshCount`) and `MeshInfoChanged` event. Mesh counts are collected during the existing `UpdateMeshBuffers()` iteration — no separate analysis pass. `SkippedTrimeshCount` tracks only texture-filtered trimeshes (separate from Render=false and empty mesh skips).
 
+### Camera Input (#2124)
+
+`OpenGlControlBase` has no hittable `Background` brush, so pointer events do not register on its transparent pixels. `AppearancePanel.axaml` overlays a transparent `Border` (`ModelPreviewInputSurface`) on top of the GL control in the same `Grid` cell. `AppearancePanel.EventHandlers.cs` attaches pointer / wheel / key handlers to that Border and forwards them to public methods on the GL control.
+
+| Gesture | Method | Effect |
+|---|---|---|
+| Left drag | `RotateByPixels(dx, dy)` | Free orbit (both axes, no clamp); 0.01 rad/px |
+| Middle drag / Shift+Left drag | `PanByPixels(dx, dy)` | Pan camera target in world space; scaled by viewport height and camera distance |
+| Scroll wheel | `ZoomAtCursorPixels(pos, deltaY)` | 1.1× per notch; pivot at cursor via `UnprojectToTargetPlane` |
+| Arrow keys / WASD | `Rotate` | Discrete 0.1 rad step |
+| Home | `ResetView` | Clear pan, restore default rotation + zoom |
+| F8 | `CycleDebugMode` | Cycle `DebugMode` 0..4 |
+| F / B / L / R / T buttons | `SetViewPreset(ViewPreset)` | Snap to preset orientation, clear pan, reset zoom |
+
+`ModelViewController.CameraTarget` is now honored in the view matrix. Before #2124, `LookAt` was hard-coded to `Vector3.Zero` and zoom only scaled distance-to-origin — zooming in pushed off-center detail off the screen. `ZoomAtPoint(factor, pivot)` scales zoom *and* pulls the camera target a matching fraction toward the pivot so the cursor-space point stays put. Pivot pull is suppressed when the zoom clamps (`0.1..10`) to prevent drift at the limit. Far plane scales with `CameraTarget.Length() / cameraDistance` so panned vertices stay in the frustum.
+
+### Animation Playback (#2124)
+
+Animation keyframes are sampled per frame by `MdlAnimationEvaluator.EvaluatePose(animation, time)`. Result is a `Dictionary<string, NodePose>` keyed on node name. `ModelPreviewGLControl.GetWorldTransform` walks a node's parent chain and, for any node whose name has a pose override, substitutes the sampled Position / Orientation / Scale in place of the bind values.
+
+```mermaid
+flowchart LR
+    A[Animation selected] --> B[AdvanceAnimation<br/>per render tick]
+    B --> C[MdlAnimationEvaluator<br/>EvaluatePose]
+    C --> D[Dictionary&lt;name, NodePose&gt;]
+    D --> E[GetWorldTransform<br/>walks parent chain]
+    E --> F[Substitute sampled<br/>transform if name matches]
+    F --> G[Apply to mesh vertices]
+```
+
+**Supermodel inheritance.** Most creature MDLs don't author their own idle / walk / attack / cast — they inherit from a supermodel chain (`a_ba`, `a_fa`, etc.). `ModelService.MergeSuperModelAnimations` walks `model.SuperModel`, loads the parent via `LoadModel`, appends animations the leaf doesn't already define, and repeats recursively. Cycle detection prevents infinite loops on malformed chains. Leaf animations win by name.
+
+**Part-based creatures.** Humanoids (human / elf / dwarf / halfling / gnome / half-orc / half-elf) are assembled by `ModelService.LoadPartBasedCreatureModel` from a skeleton MDL plus per-slot body-part MDLs. The composite model now reuses the skeleton's full bone hierarchy as its `GeometryRoot` (previously a flat `composite_root` dummy). Each body-part mesh attaches as a child of its target bone (found via `FindBoneByName` using `GetBoneNameForPart`, e.g. `handl → lhand_g`). The existing `GetWorldTransform` parent-chain walk then picks up animated transforms from every bone in the chain — shoulder → bicep → forearm → hand.
+
+**Playback control.** `ModelPreviewGLControl` owns `_activeAnimation`, `_animTime`, `_animSpeed` (0.1..5, UI clamp 0.1..2), `_animPlaying`. `AppearancePanel` exposes a dropdown, play/pause button, scrub slider, and speed slider. Dropdown-change pauses playback and seeks to 0; scrub-drag pauses and seeks. Advance is `_animTime += dt * _animSpeed`, wrapping on `Length`.
+
 `AppearancePanel` subscribes and shows a status line below the 3D preview when meshes are hidden or filtered. Shows both filtered trimesh count and hidden mesh count when applicable. Uses `BrushManager.GetInfoBrush()` and `FontSizeSmall` dynamic resource.
 
 ### Appearance List
 
 Display format: `[ID] Name (resref)` — e.g., `[2] Bat (c_a_bat)`. Resref sourced from `AppearanceInfo.Race` field. Right-click context menu with Copy Appearance Info / Name / ResRef / ID. Search via `AppearanceFilterHelper.MatchesTextSearch` matches Name, Label, and Race fields.
+
+The Copy context menu is a single `ContextMenu` attached once to the parent `ListBox` in `WireEvents()`, not per-item (#2058). Handlers resolve the current `SelectedItem.Tag` (the `AppearanceId`) at click time and look up display data from the cached `_appearances` list. Fallback for unknown appearances synthesizes from the `ListBoxItem` content string. Previously each of ~5000 rows allocated its own `ContextMenu` + 4 `MenuItem`s + 4 async lambdas, re-allocated on every search keystroke and filter toggle.
+
+### Panel Lifecycle & Event Unsubscription
+
+`AppearancePanel.EventHandlers.cs` pairs `WireEvents()` / `WireBodyPartComboEvents()` with symmetric `UnwireEvents()` / `UnwireBodyPartComboEvents()`. The panel subscribes `Unloaded` in `InitializeComponent()` and calls `UnwireEvents()` on detach, releasing ~40 handler subscriptions (22+ ComboBox `SelectionChanged`, 8 `Click`, 5 pointer/wheel/key handlers on the input surface, 4 animation handlers, 4 color swatches, 3 source filters, plus search/phenotype). This lets the prior `CurrentCreature` graph and its child 2DA references be garbage-collected between creature switches (#2034). Five view-preset button handlers were refactored from anonymous lambdas to named methods (`OnViewFrontClicked` etc.) so they can be unsubscribed by reference.
 
 State is determined at the end of `UpdateMeshBuffersCore()` on the render thread and marshaled to the UI thread via `Dispatcher.UIThread.Post()`. Emitter detection uses `MdlModel.HasEmitterNodes()`.
 
@@ -545,6 +708,10 @@ Each part model name follows pattern: `{prefix}_{partType}{number:D3}` (e.g., `p
 `MainWindow.FileOps.LoadFile()` tracks `_lastLoadedModuleDir`. When a file is loaded from a different module directory, it calls `ConfigureModuleHaks()` to update HAK resolution and clears model/texture caches via `AppearancePanel.ClearResourceCaches()`. After module switch detection, `UpdateModuleIndicator()` refreshes the status bar module display. Prevents stale CEP HAK resources from persisting across module switches.
 
 `GameDataService.ConfigureModuleHaks()` always calls `UpdateHakPaths()` and clears caches, even when no module paths are provided. This ensures a clean state when switching away from a module with HAKs to one without. The early-return path (invalid directory) explicitly clears the module directory to prevent stale references.
+
+### Color Swatches
+
+The Skin/Hair/Tattoo1/Tattoo2 Border controls in `AppearancePanel.axaml` have no `Background="{DynamicResource ...}"` set in XAML (#2004). `UpdateColorSwatch` assigns a `SolidColorBrush` at load time and on color-picker confirmation. Setting `Background` via XAML DynamicResource would keep a live resource observer on the property; subsequent `ApplySharedTheme()` calls (fired on every `MainWindow.Activated` event) could reassert the theme brush and overwrite the color. No Background in XAML means only the code-assigned value is ever applied.
 
 ### Appearance List Diagnostics
 
@@ -846,6 +1013,12 @@ dotnet test Radoub.IntegrationTests --filter "Category=Smoke&FullyQualifiedName~
 | OpenFile_DisplaysCreature | File loading works |
 | Exit_Closes | Clean shutdown |
 
+**Sequential execution is enforced** (#1526). FlaUI tests share desktop-global resources (foreground window, focus, UIA client). Three layers of protection:
+
+1. **Within the assembly**: `[assembly: CollectionBehavior(DisableTestParallelization = true)]` in `Radoub.IntegrationTests/AssemblyInfo.cs` serializes every test regardless of `[Collection]` assignment.
+2. **Across processes**: `FlaUITestBase` acquires a named system mutex (`Global\Radoub.FlaUI.SerialExecution`, 30 s timeout) per test. Concurrent `dotnet test` runs from terminal + IDE Test Explorer + CI block on the mutex with a clear error rather than racing.
+3. **Launch retry**: `StartApplication` retries once if `GetMainWindow` returns null on the first attempt — handles residual desktop-focus races (kills the process, waits 500 ms, relaunches). Both null events log loudly to `Console.Error` so real launch regressions can't hide as transient.
+
 ---
 
 ## Known Limitations
@@ -898,4 +1071,4 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-04-29*

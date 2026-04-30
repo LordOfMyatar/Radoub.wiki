@@ -581,15 +581,30 @@ graph TD
 
 **DialogChangeEventBus** (v0.1.71+):
 - Singleton pattern for decoupled event publishing
-- Events: `NodeAdded`, `NodeDeleted`, `NodeMoved`, `StructureChanged`
+- Events: `NodeAdded`, `NodeDeleted`, `NodeMoved`, `NodeModified`, `DialogRefreshed`, `NodeCollapsed`/`NodeExpanded`
 - MainWindow subscribes to refresh FlowView panels on changes
 - Enables TreeView operations to notify FlowView without tight coupling
+- **`DialogChangeKind`** (v0.1.166+, #2032): `Structural` (default) vs `TextOnly`. `TextOnly` signals to subscribers that only a node's displayed text/property changed — views should repaint the affected node in place (via `TreeViewSafeNode.NotifyTextChanged()`) instead of rebuilding. Prevents focus loss when text edits trigger auto-save.
 
 **TreeViewDragDropService** (v0.1.71+):
 - Validates drop operations (type rules, descendant checks, link rejection)
 - Calculates insert positions (Before/After/Into)
 - Returns `DropValidationResult` with IsValid, ErrorMessage, InsertIndex
+- Parent-assignment rules (NPC/PC alternation, root-drop legality) delegated to shared `DialogDragDropValidator` (v0.1.166+, #2060)
 - Works with `NodeOperationsManager.MoveNodeToPosition()` for execution
+- **`NotifyDropCompleted()`** fires `DropCompleted` event consumed by `MainWindow.OnDragDropCompleted` → `MoveNodeToPosition`. Restored in v0.1.166 after #463 refactor left the dispatch silently broken (`OnTreeViewDrop` returned a tuple the Avalonia routed-event dispatcher discarded).
+
+**DialogDragDropValidator** (v0.1.166+, #2060):
+- Shared validator for "drop as child of target" (Into) and "drop to root" (`target == null`) decisions
+- Used by both TreeView (via `TreeViewDragDropService.ValidateDrop`) and FlowView (via `FlowchartPanel.IsValidReparentTarget` / `IsValidRootDropTarget`)
+- Encapsulates NPC/PC alternation rules, self-drop guard, and circular-reference detection
+- Returns `DropValidationResult { IsValid, TargetKind (Node/Root/Invalid), RejectReason }`
+- Before/After sibling-reorder paths remain view-local pending full unification (#2109)
+
+**PanelWidthClamper** (v0.1.166+, #2049):
+- Static helper that clamps a stored flowchart panel width to `[200, windowWidth - 400]`
+- Reset-if-invalid: width `< 100` or `> 95% of window` → defaults to `50% of window`
+- Applied on restore and on save so corrupt `FlowchartPanelWidth` settings cannot survive a session
 
 ### TreeView Node Models
 
@@ -1115,4 +1130,4 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-04-19*

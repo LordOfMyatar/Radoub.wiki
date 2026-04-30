@@ -43,7 +43,7 @@ Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used b
 ```
 Radoub.Formats/
 ├── Bif/           # BIF archive reader
-├── Common/        # ResourceTypes, Language enums
+├── Common/        # ResourceTypes, Language enums, LruCache&lt;K,V&gt;
 ├── Erf/           # ERF/HAK/MOD reader
 ├── Gff/           # GFF reader/writer (core format)
 ├── Jrl/           # JRL high-level API
@@ -96,6 +96,8 @@ GffFile gff = GffReader.Read(byteArray);                     // From byte[]
 - TLK string resolution with custom TLK support
 - Settings-based configuration via `RadoubSettings`
 - Cache invalidation for configuration changes
+
+**Cache management**: The service holds three internal caches — `_twoDACache`, `_ssfCache`, and `_paletteCache`. `ClearCache()` clears all three in a single `lock` to match the clear block inside `ConfigureModuleHaks()` (#2034). Previously `ClearCache()` only touched `_twoDACache`, leaving SSF and palette entries stale across module switches that went through the public clear API rather than the HAK reconfiguration path.
 
 **Usage**:
 ```csharp
@@ -430,6 +432,14 @@ UnifiedLogger.LogApplication(LogLevel.ERROR, "Failed to load file", ex);
 
 **Log Location**: `~/[AppName]/Logs/[session-timestamp]/`
 
+**Log-level conventions**:
+- `ERROR` / `WARN`: always emitted
+- `INFO`: high-level lifecycle (session start, file open/save, service init)
+- `DEBUG`: once-per-operation summaries (one entry per file parsed, palette aggregated, etc.)
+- `TRACE`: per-node, per-mesh, per-pointer hot-loop diagnostics — off by default
+
+**MDL parser logging** (#2142): per-node and per-mesh diagnostics in `MdlBinaryReader.NodeParsing`, `MdlBinaryReader.MeshParsing`, `MdlBinaryReader.DataReading`, `MdlBinaryReader.PointerHelpers`, `MdlBinaryReader2`, and `MdlAsciiReader` use `LogLevel.TRACE` rather than `DEBUG`. A creature-browser session at DEBUG was generating ~165k log lines and visibly slowing app startup. Set log level to TRACE only when actively debugging MDL parse paths.
+
 ---
 
 ## Search Engine (Marlinspike)
@@ -613,4 +623,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-03-31*
+*Page freshness: 2026-04-26*

@@ -253,11 +253,13 @@ Uses `ErfReader.ExtractResource()` for on-demand extraction (no full file load).
 Pre-warms the shared item palette cache (`~/Radoub/Cache/ItemPalette/`) from Trebuchet on startup so QM and Fence get instant cache hits.
 
 **Lifecycle**:
-1. `GameDataServiceInitialized` event → fire-and-forget `WarmBifCacheAsync`
-2. `ModuleLoaded` event → fire-and-forget `WarmModuleHakCacheAsync` (cancels previous HAK warm)
-3. `Window.Closing` → `CancelAll()` + dispose
+1. `GameDataServiceInitialized` event → `OnGameDataServiceInitialized` → fire-and-forget `WarmBifCacheAsync`
+2. `ModuleLoaded` event → `OnModuleLoaded` → fire-and-forget `WarmModuleHakCacheAsync` (cancels previous HAK warm)
+3. `Window.Closing` → unwire both event handlers (named methods, not lambdas, to allow `-=`) → `CancelAll()` + dispose
 
 **Cross-process coordination**: Uses `SharedPaletteCacheService` build lock sentinels (`.building` files with PID + timestamp). QM/Fence check locks before self-building — if Trebuchet holds a lock, they wait instead of scanning redundantly.
+
+**Event handler discipline (#2034)**: All Trebuchet window-lifetime event subscriptions use named methods (not anonymous lambdas) so `OnWindowClosing` can unsubscribe by reference. Lambda closures capture `this` and prevent the window from being garbage-collected after close. The same pattern applies to `MainWindowViewModel.Cleanup()`, `FactionEditorPanel.OnPanelUnloaded`, and `LaunchTestPanel.OnPanelUnloaded`. `MarlinspikePanel._searchCts` is disposed before reassignment in the cancel-recreate pattern and on panel `Unloaded`.
 
 **Dependencies**: `ISharedPaletteCacheService`, `HakPaletteScannerService`, `IGameDataService`, `ItemViewModelFactory`
 
@@ -591,4 +593,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-04-26*

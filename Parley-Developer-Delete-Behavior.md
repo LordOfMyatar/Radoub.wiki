@@ -52,7 +52,7 @@ flowchart TB
 
 ## Scrap Recovery
 
-Deleted nodes go to the Scrap Tab (`~/Parley/scrap.json`):
+Deleted nodes go to the Scrap Tab (`~/Radoub/Parley/Cache/scrap.json`):
 
 - Per-file storage
 - Persists across restarts
@@ -75,4 +75,4 @@ See [Parley-Developer-Scrap-System](Parley-Developer-Scrap-System) for details.
 
 ---
 
-*Page freshness: 2026-03-21*
+*Page freshness: 2026-04-19*
