@@ -16,6 +16,7 @@ The cross-tool search and replace engine for the Radoub toolset.
   - [Results](#results)
   - [Replacing](#replacing)
   - [Replace Safety](#replace-safety)
+- [Filename / ResRef Rename Mode](#filename--resref-rename-mode)
 - [Using Search in Individual Tools](#using-search-in-individual-tools)
   - [Single-File Search](#single-file-search)
   - [Module-Wide Search from Parley](#module-wide-search-from-parley)
@@ -96,7 +97,36 @@ Marlinspike protects your files during replace operations:
 - **Automatic backup** — files are backed up to `~/Radoub/Backups/{Module}/{Timestamp}/` before any changes
 - **SHA256 verification** — each backed-up file is verified with a hash
 - **Rollback on failure** — if any file write fails, all changes are automatically restored from backup
-- **ResRef fields protected** — resource reference fields cannot be replaced to prevent broken file references
+- **ResRef fields protected by default** — resource reference fields are blocked from text replacement unless you enable Filename / ResRef Rename Mode (see below)
+
+---
+
+## Filename / ResRef Rename Mode
+
+[TOC](#table-of-contents)
+
+Checking **Include filename/ResRef** changes Marlinspike from a text-replace tool to a module-wide rename tool. When enabled:
+
+- All file types (including the new **NSS** checkbox) are automatically selected
+- The "All Fields" category is automatically selected
+- The reference scan respects your file-type checkboxes — what you see in the results is what gets replaced. Unchecking a file type removes it from both the search and the rename.
+- In addition to GFF reference fields, Marlinspike also scans:
+  - DLG script parameters (`ActionParams`, `ConditionParams`) when DLG is checked
+  - `.nss` script source for the ResRef as a string literal when NSS is checked. High-confidence matches have surrounding quotes (e.g., `"target_resref"`); low-confidence matches are bare substrings and are flagged in the preview.
+- Renamed filenames are normalized to lowercase
+- The Aurora 16-character ResRef limit applies; collisions are auto-suffixed (`_2`, `_3`, etc.) with a confirmation prompt
+
+### Why You Might Want to Narrow Scope
+
+Sometimes you don't want every reference updated. The classic case is splitting one NPC into two: you create a new `.utc` for the second NPC, then rename the original — but you want the new NPC to inherit some of the old NPC's dialog or scripts, not have those references updated to point at the rename target. Unchecking specific file types lets you scope the rename precisely.
+
+### Risks When Narrowing Scope
+
+- Forgotten references in unchecked file types will not be updated and may break in-game
+- Multiple developers may have authored references to the same resource at different times; a rename can surface or amplify inconsistencies that nobody knew existed
+- Compiled `.ncs` and 2DA references are never scanned by Marlinspike — they're always out of scope, regardless of checkbox state. If you have script binaries or 2DA columns referencing the renamed resource, you'll need to recompile or update those manually.
+
+Always run a test session of your module after a rename to verify nothing broke. Pay particular attention to `.nss` script matches flagged "low confidence" — substring matches in script source can produce false positives.
 
 ---
 
@@ -232,4 +262,4 @@ Replace backups are stored in `~/Radoub/Backups/{ModuleName}/{Timestamp}/`. Each
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-16*
