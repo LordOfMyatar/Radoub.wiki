@@ -4,93 +4,93 @@
 
 Modding tools for Neverwinter Nights.
 
-> *Radoub* (French, "careening") - The process of repairing a ship's hull. Like undead pirates maintaining their vessel for eternal voyages, these tools help keep your NWN modules shipshape.
+> *Radoub* (French, "careening") — the process of repairing a ship's hull. Like undead pirates maintaining their vessel for eternal voyages, these tools keep your NWN modules shipshape.
 
 ---
 
 ## Tools
 
-### Parley - Dialog Editor
+### Parley — Dialog Editor
 
 A modern conversation editor for `.dlg` files.
 
 <img src="images/Parley.png" alt="Parley Main Window" width="60%">
 
-- [Getting Started](Parley-Getting-Started) - Installation and setup
-- [User Guide](#parley-user-guide) - Full documentation
-- [Troubleshooting](Troubleshooting) - Common issues
+- [Getting Started](Parley-Getting-Started) — installation and setup
+- [User Guide](#parley-user-guide) — full documentation
+- [Troubleshooting](Troubleshooting) — common issues
 
-### Manifest - Journal Editor
+### Manifest — Journal Editor
 
 A journal editor for `.jrl` files.
 
-- [Manifest](Manifest) - Full documentation
-- Edit quest categories and entries
-- TLK string resolution
+- [Manifest](Manifest) — full documentation
+- Edits quest categories and entries
+- Resolves TLK strings
 - Theme support
 
-### Fence - Merchant Editor
+### Fence — Merchant Editor
 
-A merchant/store editor for `.utm` files.
+A store editor for `.utm` files.
 
-- [Fence](Fence) - Full documentation
-- Configure store properties and pricing
-- Manage inventory with item palette
-- Buy restriction configuration
+- [Fence](Fence) — full documentation
+- Sets store properties and pricing
+- Manages inventory through an item palette
+- Configures buy restrictions
 
-### Quartermaster - Creature Editor
+### Quartermaster — Creature Editor
 
 A creature and inventory editor for `.utc` and `.bic` files.
 
-- [Quartermaster](Quartermaster) - Full documentation
-- Edit creature blueprints and player characters
-- Visual 3D appearance preview
+- [Quartermaster](Quartermaster) — full documentation
+- Edits creature blueprints and player characters
+- 3D appearance preview with pan, rotate, zoom, and animation
 - Equipment slots and inventory management
 - Level-Up Wizard with D&D 3.5e rules
 
-### Relique - Item Editor
+### Relique — Item Editor
 
 An item editor for `.uti` files.
 
-- [Relique](Relique) - Full documentation
-- Create items with guided wizard
-- Edit properties, enchantments, and appearance
-- Visual icon picker and color customization
+- [Relique](Relique) — full documentation
+- Builds items through a guided wizard
+- Edits properties, enchantments, and appearance
+- Icon picker, color customization, and 3D model preview
 
-### Trebuchet - Launcher
+### Trebuchet — Launcher
 
-The central hub for Radoub tools.
+Central hub for the Radoub toolset.
 
-- [Trebuchet](Trebuchet) - Full documentation
-- Launch all Radoub tools from one place
-- Module info editor (IFO files)
-- Module-wide search and replace (Marlinspike)
-- Import resources from ERF/HAK archives
-- Unpack and build modules
-- Launch NWN:EE for testing
+- [Trebuchet](Trebuchet) — full documentation
+- Launches every Radoub tool from one place
+- Edits the module IFO
+- Runs module-wide search and replace (Marlinspike)
+- Imports resources from ERF and HAK archives
+- Unpacks and builds modules
+- Launches NWN:EE for testing
 
-### Marlinspike - Search and Replace
+### Marlinspike — Search and Replace
 
 Cross-tool find and replace for Aurora Engine files.
 
-- [Marlinspike](Marlinspike) - Full documentation
+- [Marlinspike](Marlinspike) — full documentation
 - Module-wide search across 17 GFF file types
 - Batch replace with automatic backup and rollback
-- Integrated into all tools (Ctrl+F, Ctrl+H)
+- Wired into every tool (`Ctrl+F`, `Ctrl+H`)
 
-### Radoub.Formats - Shared Library
+### Radoub.Formats — Shared Library
 
-Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
+Aurora Engine file-format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL, and the blueprint formats).
 
-- [Radoub.Formats](Radoub-Formats) - Full documentation
-- Used internally by Parley and Manifest
+- [Radoub.Formats](Radoub-Formats) — full documentation
+- Powers every Radoub tool
 - Available for other NWN tools
 
 ---
 
-## Project Philosophy
+## Project philosophy
 
-**Modern Tools, Classic Respect**
+**Modern tools, classic respect.**
 
 - Cross-platform support (Windows, Linux, macOS)
 - Aurora Engine format compatibility
@@ -100,7 +100,7 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 
 ---
 
-## Parley User Guide
+## Parley user guide
 
 | Page | Description |
 |------|-------------|
@@ -111,7 +111,7 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 | [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) | Quick reference |
 | [Settings](Parley-Settings) | All configuration options |
 
-## Parley Features
+## Parley features
 
 | Page | Description |
 |------|-------------|
@@ -119,7 +119,7 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 | [Color-Coded NPCs](Parley-Color-Coded-NPCs) | Speaker visual customization |
 | [Themes](Parley-Themes) | Available themes |
 
-## For Developers
+## For developers
 
 | Page | Description |
 |------|-------------|
@@ -142,14 +142,14 @@ Aurora Engine file format parsers (KEY, BIF, ERF, GFF, TLK, 2DA, JRL).
 - [Roadmap](https://github.com/users/LordOfMyatar/projects/2)
 - [GitHub Issues](https://github.com/LordOfMyatar/Radoub/issues)
 - [Source Code](https://github.com/LordOfMyatar/Radoub)
-- [Index](Index) - Full page listing
+- [Index](Index) — full page listing
 
 ---
 
 ## About
 
-This toolset is developed through AI-human collaboration. See [About Radoub and Using AI](About-Radoub-and-Using-AI) for the story and development history.
+This toolset is built through AI-human collaboration. See [About Radoub and Using AI](About-Radoub-and-Using-AI) for the story and development history.
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-24*
