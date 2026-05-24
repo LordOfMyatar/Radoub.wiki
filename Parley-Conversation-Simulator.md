@@ -1,161 +1,157 @@
 # Conversation Simulator
 
-Walk through dialog branches to test your conversations with optional text-to-speech.
+Walk through dialog branches to test conversations, with optional text-to-speech.
 
 ---
 
 ## Overview
 
-The Conversation Simulator lets you experience dialogs as a player would, stepping through NPC lines and selecting PC responses. It tracks which paths you've tested and optionally reads the dialog aloud using text-to-speech.
+The Conversation Simulator plays dialogs as a player would — stepping through NPC lines and choosing PC replies. It tracks which paths you've tested and can read text aloud through your system TTS.
 
-**Open**: View > Conversation Simulator, or press `F6`
+Open via **View > Conversation Simulator** or `F6`.
 
 ---
 
-## Basic Usage
+## Basic usage
 
-### Starting a Conversation
+### Starting a conversation
 
-1. Open a dialog file in Parley
-2. Press `F6` or use View > Conversation Simulator
-3. The simulator shows all root entries (starting points)
-4. Select one to begin
+1. Open a dialog file.
+2. Press `F6` (or **View > Conversation Simulator**).
+3. The simulator shows all root entries (starting points).
+4. Pick one to begin.
 
 ### Navigation
 
-- **NPC text** displays in the upper panel with the speaker name
-- **PC replies** appear as selectable options below
-- Click a reply to advance the conversation
-- **Skip** auto-advances when there's only one reply option
-- **Restart** returns to the root entry selection
-- **Exit** closes the simulator
+- NPC text appears in the upper panel with the speaker name.
+- PC replies appear below as selectable options.
+- Click a reply to advance.
+- **Skip** auto-advances when only one reply exists.
+- **Restart** returns to the root-entry selection.
+- **Exit** closes the simulator.
 
 ### Warnings
 
-The simulator displays warnings for common issues:
-
 | Warning | Meaning |
 |---------|---------|
-| "No conditional scripts found" | Dialog has no branching based on conditions |
+| "No conditional scripts found" | Dialog has no condition-based branching |
 | "NPC entries without conditions" | Sibling NPC entries exist but only the first is reachable |
-| "Loop detected" | You've returned to a previously visited state |
+| "Loop detected" | You returned to a previously visited state |
 
 ---
 
-## Coverage Tracking
+## Coverage tracking
 
-The simulator tracks which dialog nodes you've visited during testing.
+The simulator tracks visited nodes per dialog.
 
-### Reading Coverage
+### Reading coverage
 
-The coverage display shows: `X of Y nodes (Z%)`
+The display shows `X of Y nodes (Z%)`:
 
-- **X**: Nodes you've visited in this dialog
-- **Y**: Total unique reply nodes
-- **Z%**: Coverage percentage
+- **X** — nodes visited in this dialog
+- **Y** — total unique reply nodes
+- **Z%** — coverage percentage
 
-Each root entry shows its own coverage: `(2/3)` means 2 of 3 replies under that entry have been visited.
+Each root entry shows its own coverage: `(2/3)` means 2 of 3 replies have been visited.
 
 ### Checkmarks
 
-- Visited replies show a checkmark (✓) prefix
-- Root entries with 100% coverage show their count in the selection list
+- Visited replies show a `✓` prefix.
+- Root entries at 100% coverage show their count in the selection list.
 
-### Clearing Coverage
+### Clearing coverage
 
-Click **Clear** to reset coverage tracking for the current dialog. Coverage persists across sessions until cleared.
+**Clear** resets coverage for the current dialog. Coverage persists across sessions until cleared.
 
 ---
 
-## Text-to-Speech
+## Text-to-speech
 
-The simulator can read dialog text aloud using your system's TTS engine.
+The simulator can read dialog text aloud through your system's TTS engine.
 
-### Platform Support
+### Platform support
 
-| Platform | TTS Engine | Notes |
+| Platform | TTS engine | Notes |
 |----------|------------|-------|
-| Windows | System.Speech.Synthesis | Built-in, uses installed voices |
-| macOS | Piper (preferred) or `say` | Piper: neural voices; `say`: built-in system voices |
-| Linux | Piper (preferred) or espeak-ng | Piper: neural voices; espeak-ng: requires installation |
+| Windows | System.Speech.Synthesis | Built-in; uses installed voices |
+| macOS | Piper (preferred) or `say` | Piper for neural voices; `say` for built-in system voices |
+| Linux | Piper (preferred) or espeak-ng | Piper for neural voices; espeak-ng requires installation |
 
-Piper provides high-quality neural text-to-speech with 13 voice models covering NWN-supported languages. When available, Piper is preferred over platform-native engines.
+Piper offers high-quality neural TTS with 13 voice models covering NWN-supported languages. When Piper is available, Parley prefers it over the platform engine.
 
 ### Enabling TTS
 
-1. Expand the "Text-to-Speech Settings" panel
-2. Check **Enable TTS**
-3. Configure voice assignments for each speaker
+1. Expand the **Text-to-Speech Settings** panel.
+2. Check **Enable TTS**.
+3. Assign voices to each speaker.
 
-### TTS Controls
+### TTS controls
 
 | Control | Function |
 |---------|----------|
-| **Speak** button | Manually speak current NPC text |
-| **Stop** button | Stop current speech |
-| **Enable TTS** | Master toggle for TTS |
-| **Auto-Speak** | Automatically speak each line (NPC and PC) |
-| **Auto-Advance** | Auto-advance when single reply (waits for TTS) |
-| **Speed** slider | Adjust speech rate (0.5x - 2.0x) |
+| **Speak** | Speak the current NPC text |
+| **Stop** | Stop current speech |
+| **Enable TTS** | Master toggle |
+| **Auto-Speak** | Speak each line automatically (NPC and PC) |
+| **Auto-Advance** | Advance when only one reply (waits for TTS) |
+| **Speed** | Speech rate (0.5×–2.0×) |
 
-### Voice Assignments
+### Voice assignments
 
-Assign different voices to different speakers:
+Assign voices per speaker:
 
-- **(Owner)**: Default NPC voice (used when speaker field is empty)
-- **(PC)**: Player character voice
-- **Named speakers**: Any speaker names found in the dialog
+- **(Owner)** — default NPC voice (used when the speaker field is empty)
+- **(PC)** — player character voice
+- **Named speakers** — any speaker names found in the dialog
 
-Voices are populated from your system's installed TTS voices.
+Voices come from your system's installed TTS voices.
 
-### Auto-Speak Mode
+### Auto-Speak mode
 
 When **Auto-Speak** is enabled:
 
-1. NPC lines are spoken automatically when displayed
-2. PC replies are spoken when selected
-3. The simulator waits for speech to complete before advancing
+1. NPC lines speak as they display.
+2. PC replies speak on selection.
+3. The simulator waits for speech to finish before advancing.
 
-### Auto-Advance Mode
+### Auto-Advance mode
 
 When **Auto-Advance** is enabled:
 
-- If only one reply option exists, automatically select it
-- When combined with Auto-Speak, waits for TTS to finish first
-- Stops at dialog forks where you must choose
+- A single reply option is selected automatically.
+- Combined with Auto-Speak, it waits for TTS to finish first.
+- It stops at forks where a choice is required.
 
 ---
 
-## Text Validation
+## Text validation
 
-The simulator validates dialog text for NWN compatibility (Windows-1252 character set). Unsupported characters (emoji, Cyrillic, etc.) are flagged with their position and context.
+The simulator validates dialog text for NWN compatibility (Windows-1252). Unsupported characters (emoji, Cyrillic, etc.) are flagged with position and context.
 
-Warnings show affected nodes grouped by entry/reply with the specific unsupported characters highlighted.
+Warnings group affected nodes by entry or reply and highlight the unsupported characters.
 
 ---
 
-## TTS Troubleshooting
+## TTS troubleshooting
 
 ### Windows
 
-TTS should work out of the box. If no voices appear:
+TTS usually works out of the box. If no voices appear:
 
-1. Open Settings > Time & Language > Speech
-2. Ensure speech recognition is enabled
-3. Download additional voices if needed
+1. Open **Settings > Time & Language > Speech**.
+2. Confirm speech recognition is enabled.
+3. Download additional voices.
 
 ### macOS
 
-The `say` command is built into macOS. If unavailable:
+The `say` command ships with macOS. If unavailable:
 
-1. Open System Settings > Accessibility > Spoken Content
-2. Verify speech options are configured
+1. Open **System Settings > Accessibility > Spoken Content**.
+2. Verify speech options.
 
 ### Linux
 
-**Piper** (recommended for quality):
-
-See [Piper TTS](https://github.com/rhasspy/piper) for installation. Parley auto-detects Piper when available.
+**Piper** (recommended for quality): see [Piper TTS](https://github.com/rhasspy/piper) for installation. Parley auto-detects Piper when present.
 
 **espeak-ng** (fallback):
 
@@ -174,18 +170,18 @@ sudo pacman -S espeak-ng
 
 ## Tips
 
-- Use **Auto-Speak + Auto-Advance** for hands-free testing of linear paths
-- Use different voices for NPC vs PC to distinguish speakers
-- Clear coverage when you want to re-test paths
-- The coverage persists per-file, so you can test across multiple sessions
+- Use **Auto-Speak + Auto-Advance** for hands-free linear testing.
+- Assign different voices to NPC and PC to tell them apart.
+- Clear coverage when re-testing paths.
+- Coverage persists per file across sessions.
 
 ---
 
-## See Also
+## See also
 
-- [Editing Dialogs](Parley-Editing-Dialogs) - Dialog editing basics
-- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - All shortcuts including F6
-- [Settings](Parley-Settings) - Application settings
+- [Editing Dialogs](Parley-Editing-Dialogs) — dialog editing basics
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) — all shortcuts including `F6`
+- [Settings](Parley-Settings) — application settings
 
 ---
 
@@ -193,4 +189,4 @@ sudo pacman -S espeak-ng
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
