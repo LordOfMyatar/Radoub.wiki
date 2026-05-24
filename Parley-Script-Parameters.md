@@ -1,6 +1,6 @@
-# Script Parameters
+# Script parameters
 
-Parley's parameter system for NWScript condition and action scripts.
+Parameter system for NWScript condition and action scripts.
 
 ---
 
@@ -16,69 +16,71 @@ Parley's parameter system for NWScript condition and action scripts.
 
 ## Overview
 
-NWN dialog scripts often use parameters stored in `ConditionParams` (for conditions) or `ActionParams` (for actions). These are key-value pairs that control script behavior.
+NWN dialog scripts often use parameters stored in `ConditionParams` (for conditions) or `ActionParams` (for actions). These key-value pairs control script behavior.
 
 Parley provides:
-- **Parameter Browser** - Visual interface to select keys and values
-- **Parameter Caching** - Remembers previously used values (MRU ordering)
-- **Script Declarations** - Scripts can declare valid keys/values in comments
-- **Dynamic Values** - Integration with journal data for quest-related parameters
+
+- **Parameter Browser** — pick keys and values visually
+- **Parameter caching** — remembers used values (MRU order)
+- **Script declarations** — scripts can declare valid keys and values in comments
+- **Dynamic values** — pulls quest data from the module journal
 
 ---
 
 ## Parameter Browser
 
-Access via the **[...]** button next to condition/action parameter fields in the Properties Panel.
+Open through `[...]` next to condition or action parameter fields in the Properties Panel.
 
 ### Features
 
-- **Keys List** - Shows available parameter keys
-- **Values List** - Shows valid values for selected key
-- **MRU Ordering** - Most recently used values appear first
-- **Merged Sources** - Combines script declarations with cached values
-- **Double-Click** - Select and close in one action
+- **Keys list** — available parameter keys
+- **Values list** — valid values for the selected key
+- **MRU order** — most recently used values appear first
+- **Merged sources** — combines script declarations with cached values
+- **Double-click** — selects and closes in one action
 
 ### Usage
 
-1. Select a node with a condition or action script
-2. Click **[...]** button next to parameters
-3. Select a key from the left list
-4. Select a value from the right list
-5. Click **Select** or double-click value
+1. Select a node with a condition or action script.
+2. Click `[...]` next to the parameters.
+3. Pick a key from the left list.
+4. Pick a value from the right list.
+5. Click **Select** or double-click the value.
 
 ---
 
-## Parameter Caching
+## Parameter caching
 
-Parley remembers parameter values you've used before.
+Parley remembers values you've used.
 
-### How It Works
+### How it works
 
-- **Storage**: `~/Parley/parameter_cache.json`
-- **Per-Script**: Each script maintains its own cache
-- **MRU Ordering**: Most recently used values appear first
-- **Auto-Save**: Values saved automatically on use
-- **Limits**: 10 values per parameter, 1000 scripts max
+- **Storage** — `~/Parley/parameter_cache.json`
+- **Per-script** — each script keeps its own cache
+- **MRU order** — most recently used values first
+- **Auto-save** — values save on use
+- **Limits** — 10 values per parameter, 1000 scripts max
 
-### Cache Settings
+### Cache settings
 
-In Parameter Browser window:
-- **Enable Caching** checkbox - Toggle caching on/off
-- **Clear Cache** - Remove cached values for current script
+In the Parameter Browser window:
+
+- **Enable Caching** — toggles caching
+- **Clear Cache** — removes cached values for the current script
 
 ### Benefits
 
-- No need to remember exact parameter values
-- Faster data entry for repetitive tasks
+- No need to memorize exact parameter values
+- Faster entry for repetitive work
 - Values persist across sessions
 
 ---
 
-## Script Declarations
+## Script declarations
 
 Script authors can declare valid parameters in NWScript comments.
 
-### KeyList Format
+### KeyList format
 
 Declare valid parameter keys:
 
@@ -92,7 +94,7 @@ bShowOption
 */
 ```
 
-### ValueList Format
+### ValueList format
 
 Declare valid values for a specific key:
 
@@ -106,9 +108,9 @@ q_guild_initiation
 */
 ```
 
-### Legacy Format
+### Legacy format
 
-Single ValueList (for scripts with one parameter):
+Single ValueList for scripts with one parameter:
 
 ```c
 /*
@@ -120,7 +122,7 @@ VALUE_C
 */
 ```
 
-### Complete Example
+### Complete example
 
 ```c
 /*
@@ -156,7 +158,7 @@ int StartingConditional()
 
 ---
 
-## Dynamic Values
+## Dynamic values
 
 Parameters can pull values from game data dynamically.
 
@@ -186,33 +188,19 @@ FROM_JOURNAL_ENTRIES(sQuest)
 */
 ```
 
-When user selects a quest in `sQuest`, the `iState` values update to show only entry IDs for that quest.
+When the user picks a quest in `sQuest`, `iState` updates to show only entry IDs for that quest.
 
 ### Requirements
 
 Dynamic values require the journal cache to be populated:
-1. Open any dialog from the module
-2. Parley reads the module's `.jrl` file
-3. Quest tags and entries cached to `~/Parley/journal_cache.json`
+
+1. Open any dialog from the module.
+2. Parley reads the module's `.jrl` file.
+3. Quest tags and entries cache to `~/Parley/journal_cache.json`.
 
 ---
 
-## Implementation Details
-
-### Key Components
-
-| File | Purpose |
-|------|---------|
-| `ParameterCacheService.cs` | MRU cache management (DI-injected) |
-| `ScriptParameterParser.cs` | Parse script declarations |
-| `ScriptParameterDeclarations.cs` | Declaration data model |
-| `ParameterBrowserWindow.axaml` | Browser UI |
-| `ParameterBrowserController.cs` | Browser lifecycle and declaration loading |
-| `ScriptParameterUIManager.cs` | UI synchronization |
-| `ParameterValidationService.cs` | Parameter validation logic |
-| `ParameterPersistenceService.cs` | Cache persistence |
-
-### Cache File Format
+## Cache file format
 
 ```json
 {
@@ -234,10 +222,10 @@ Dynamic values require the journal cache to be populated:
 
 ---
 
-## See Also
+## See also
 
-- [Script Browser](Parley-Script-Browser) - Find and select scripts
-- [Properties Panel](Parley-Properties-Panel) - Where parameters are edited
+- [Script Browser](Parley-Script-Browser) — find and select scripts
+- [Properties Panel](Parley-Properties-Panel) — where parameters are edited
 
 ---
 
@@ -245,4 +233,4 @@ Dynamic values require the journal cache to be populated:
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
