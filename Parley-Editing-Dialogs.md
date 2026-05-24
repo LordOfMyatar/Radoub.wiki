@@ -1,57 +1,57 @@
-# Editing Dialogs
+# Editing dialogs
 
 Create, navigate, and modify conversation trees.
 
 ---
 
-## Opening Files
+## Opening files
 
 <img src="images/Menu_File.png" alt="File Menu" width="60%">
 
-- **File → New** (`Ctrl+N`): Create new dialog
-- **File → Open** (`Ctrl+O`): Open existing `.dlg` file
-- **Recent Files**: Quick access menu
+- **File → New** (`Ctrl+N`) — create a new dialog
+- **File → Open** (`Ctrl+O`) — open an existing `.dlg`
+- **Recent Files** — quick-access submenu
 
-**Filename limit**: Aurora Engine requires 16 characters max (excluding `.dlg`).
+Aurora caps filenames at 16 characters (excluding `.dlg`).
 
 ---
 
-## Tree View Navigation
+## Tree view navigation
 
-The tree shows your conversation structure:
+The tree shows the conversation structure:
 
-- **Click**: Select node, view properties
-- **Double-click**: Expand/collapse children
-- **Right-click**: Context menu
+- **Click** — select a node and view its properties
+- **Double-click** — expand or collapse children
+- **Right-click** — open the context menu
 
-### Index Numbers
+### Index numbers
 
-Toggle the **Index #** checkbox in the tree toolbar to show entry/reply numbers (e.g., [E5], [R12]) in both tree and flowchart views. Useful for referencing specific nodes in scripts or documentation. This setting persists across sessions.
+Toggle **Index #** in the tree toolbar to show entry and reply numbers (e.g., `[E5]`, `[R12]`) in the tree and flowchart views. The setting persists across sessions and helps when referencing nodes in scripts or notes.
 
-### Node Types
+### Node types
 
-| Type | Description | Icon Color |
+| Type | Description | Icon color |
 |------|-------------|------------|
 | Entry | NPC dialog line | Orange (Owner) or custom |
 | Reply | Player response | Blue |
-| Link | Reference to existing node | Dashed |
+| Link | Reference to an existing node | Dashed |
 
 ---
 
-## Adding Nodes
+## Adding nodes
 
 <img src="images/Menu_Edit.png" alt="Edit Menu" width="60%">
 
 | Action | Shortcut | Description |
 |--------|----------|-------------|
-| Smart Add Child | `Ctrl+D` | Auto-adds Entry or Reply based on parent |
-| Smart Add Sibling | `Ctrl+Shift+D` | Add adjacent node at same level |
-| Add Entry | Context menu | Add NPC line |
-| Add Reply | Context menu | Add PC response |
+| Smart Add Child | `Ctrl+D` | Adds Entry or Reply based on the parent |
+| Smart Add Sibling | `Ctrl+Shift+D` | Adds a node at the same level |
+| Add Entry | Context menu | Adds an NPC line |
+| Add Reply | Context menu | Adds a player response |
 
 ---
 
-## Reordering Nodes
+## Reordering nodes
 
 | Action | Shortcut |
 |--------|----------|
@@ -60,18 +60,18 @@ Toggle the **Index #** checkbox in the tree toolbar to show entry/reply numbers 
 
 ---
 
-## Undo/Redo
+## Undo and redo
 
 | Action | Shortcut |
 |--------|----------|
 | Undo | `Ctrl+Z` |
 | Redo | `Ctrl+Y` |
 
-Undo stack preserves tree selection and expansion state.
+The undo stack preserves tree selection and expansion state.
 
 ---
 
-## Cut/Copy/Paste
+## Cut, copy, paste
 
 | Action | Shortcut |
 |--------|----------|
@@ -79,9 +79,10 @@ Undo stack preserves tree selection and expansion state.
 | Copy | `Ctrl+C` |
 | Paste | `Ctrl+V` |
 
-**Paste options** (via context menu):
-- Paste as Duplicate: Creates copy of node
-- Paste as Link: References original node
+**Paste options** (context menu):
+
+- **Paste as Duplicate** — copies the node
+- **Paste as Link** — references the original node
 
 ---
 
@@ -89,13 +90,13 @@ Undo stack preserves tree selection and expansion state.
 
 - **File → Save** (`Ctrl+S`)
 - **File → Save As** (`Ctrl+Shift+S`)
-- Auto-save configurable in [Settings](Parley-Settings)
+- Configure auto-save in [Settings](Parley-Settings)
 
 ---
 
-## Conversation Settings
+## Conversation settings
 
-Select **ROOT** node for conversation-wide properties:
+Select the **ROOT** node for conversation-wide properties:
 
 - Prevent Camera Zoom
 - On Conversation End behavior
@@ -103,15 +104,15 @@ Select **ROOT** node for conversation-wide properties:
 
 ---
 
-## See Also
+## See also
 
-- [Properties Panel](Parley-Properties-Panel) - Edit node details
-- [Spell Check](Parley-Spell-Check) - Catch typos as you type
-- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Full shortcut list
-- [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker visuals
+- [Properties Panel](Parley-Properties-Panel) — edit node details
+- [Spell Check](Parley-Spell-Check) — catch typos as you type
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) — full shortcut list
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs) — speaker visuals
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
