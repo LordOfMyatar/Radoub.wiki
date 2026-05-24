@@ -371,4 +371,4 @@ NWN MDL encodes surface smoothing in two incompatible ways. Picking the wrong da
 
 ---
 
-*Page freshness: 2026-04-20*
+*Page freshness: 2026-05-24*
