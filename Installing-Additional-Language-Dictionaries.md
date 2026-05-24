@@ -1,6 +1,6 @@
-# Installing Additional Language Dictionaries
+# Installing additional language dictionaries
 
-Parley bundles English (US) spell-checking by default. You can install additional languages from LibreOffice's open-source dictionaries.
+Parley bundles English (US) spell checking. Install additional languages from LibreOffice's open-source dictionaries.
 
 ## Table of Contents
 
@@ -11,13 +11,13 @@ Parley bundles English (US) spell-checking by default. You can install additiona
 - [Custom Word Dictionaries](#custom-word-dictionaries)
 - [Troubleshooting](#troubleshooting)
 
-## Quick Start
+## Quick start
 
-1. Run the PowerShell/curl commands below for your language
-2. Restart Parley or click Refresh in Settings → Dictionaries
-3. Select your language from the Primary Language dropdown
+1. Run the PowerShell or curl commands below for your language.
+2. Restart Parley or click **Refresh** in **Settings → Dictionaries**.
+3. Pick your language from the Primary Language dropdown.
 
-## Supported Languages
+## Supported languages
 
 | Language | Code | GitHub Folder |
 |----------|------|---------------|
@@ -36,9 +36,9 @@ Parley bundles English (US) spell-checking by default. You can install additiona
 
 Browse all languages: https://github.com/LibreOffice/dictionaries
 
-## Download Commands
+## Download commands
 
-Copy and paste these commands to install dictionaries. Commands create the folder and download both required files.
+Copy and paste these commands. Each one creates the folder and downloads both required files.
 
 <details>
 <summary><strong>Windows (PowerShell)</strong></summary>
@@ -140,21 +140,21 @@ curl -sL "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/e
 
 </details>
 
-## Step-by-Step Installation
+## Step-by-step installation
 
-### Manual Download (Browser)
+### Manual download (browser)
 
-If you prefer to download manually:
+To download manually:
 
-1. Go to the GitHub folder for your language (links in table above)
-2. Click on the `.dic` file, then click "Raw" button, then right-click → Save As
-3. Click on the `.aff` file, then click "Raw" button, then right-click → Save As
-4. Create folder: `~/Radoub/Dictionaries/{lang_code}/`
-5. Move both files into the folder, renaming to match the folder name
+1. Go to the GitHub folder for your language (links in the table above).
+2. Open the `.dic` file, click **Raw**, then right-click → **Save As**.
+3. Open the `.aff` file, click **Raw**, then right-click → **Save As**.
+4. Create the folder `~/Radoub/Dictionaries/{lang_code}/`.
+5. Move both files into the folder, renaming them to match the folder name.
 
-### File Naming Requirements
+### File-naming requirements
 
-The folder name and file names must match exactly:
+Folder and file names must match exactly:
 
 ```
 ~/Radoub/Dictionaries/{code}/{code}.dic
@@ -162,26 +162,28 @@ The folder name and file names must match exactly:
 ```
 
 Examples:
+
 - `es_ES/es_ES.dic` + `es_ES/es_ES.aff`
 - `fr_FR/fr_FR.dic` + `fr_FR/fr_FR.aff`
-- `spanish/es_ES.dic` (folder name doesn't match)
-- `es_ES/spanish.dic` (file name doesn't match)
+- `spanish/es_ES.dic` — folder name does not match
+- `es_ES/spanish.dic` — file name does not match
 
-### Source File Names
+### Source file names
 
-Some LibreOffice dictionaries have different source names. The download commands above handle this automatically:
+Some LibreOffice dictionaries ship under different names. The download commands above handle the rename:
 
-| Language | Source Files | Rename To |
-|----------|-------------|-----------|
-| French | fr.dic, fr.aff | fr_FR.dic, fr_FR.aff |
-| German | de_DE_frami.dic, de_DE_frami.aff | de_DE.dic, de_DE.aff |
+| Language | Source files | Rename to |
+|----------|--------------|-----------|
+| French | `fr.dic`, `fr.aff` | `fr_FR.dic`, `fr_FR.aff` |
+| German | `de_DE_frami.dic`, `de_DE_frami.aff` | `de_DE.dic`, `de_DE.aff` |
 | Others | Usually match the code | No rename needed |
 
-## Custom Word Dictionaries
+## Custom word dictionaries
 
-You can also add custom word lists (JSON format) for domain-specific terminology:
+You can add custom JSON word lists for domain-specific terminology:
 
 1. Create a JSON file in `~/Radoub/Dictionaries/`:
+
    ```json
    {
      "version": "1.0",
@@ -191,41 +193,40 @@ You can also add custom word lists (JSON format) for domain-specific terminology
    }
    ```
 
-2. Save as `myterms.dic` or `myterms.json`
-
-3. Enable in Settings → Dictionaries → Custom Dictionaries
+2. Save as `myterms.dic` or `myterms.json`.
+3. Enable through **Settings → Dictionaries → Custom Dictionaries**.
 
 ## Troubleshooting
 
-### Language doesn't appear in dropdown
+### Language does not appear in the dropdown
 
-- Verify both `.dic` and `.aff` files exist
-- Check folder name matches language code exactly
-- Click "Refresh" in Settings → Dictionaries
-- Check file permissions
+- Verify both `.dic` and `.aff` files exist.
+- Check the folder name matches the language code exactly.
+- Click **Refresh** in **Settings → Dictionaries**.
+- Check file permissions.
 
 ### "Open Dictionaries Folder" button
 
-Use this button in Settings to quickly navigate to the correct location.
+Use the **Open Dictionaries Folder** button in Settings to jump straight to the directory.
 
-### Dictionary not working
+### Dictionary does not work
 
-- Ensure files are not corrupted (re-download)
-- Some languages have multiple variants (es_ES vs es_MX)
-- Check Parley logs for error messages
+- Re-download in case the files are corrupted.
+- Some languages have multiple variants (`es_ES` vs `es_MX`).
+- Check Parley logs for error messages.
 
 ### Finding the dictionaries folder
 
-Click "Open Dictionaries Folder" in Settings → Dictionaries, or navigate to:
+Click **Open Dictionaries Folder** in **Settings → Dictionaries**, or browse to:
 
-- **Windows**: `C:\Users\{YourName}\Radoub\Dictionaries\`
-- **macOS**: `/Users/{YourName}/Radoub\Dictionaries/`
-- **Linux**: `/home/{YourName}/Radoub/Dictionaries/`
+- **Windows** — `C:\Users\{YourName}\Radoub\Dictionaries\`
+- **macOS** — `/Users/{YourName}/Radoub/Dictionaries/`
+- **Linux** — `/home/{YourName}/Radoub/Dictionaries/`
 
 ## License
 
-LibreOffice dictionaries are available under various open-source licenses (typically LGPL, GPL, or MPL). Check individual dictionary folders for specific license terms.
+LibreOffice dictionaries ship under various open-source licenses (typically LGPL, GPL, or MPL). Check the individual dictionary folder for specific terms.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
