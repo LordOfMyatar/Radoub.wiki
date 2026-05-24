@@ -1,8 +1,8 @@
-# How to Capture Logs
+# How to capture logs
 
-Log files help diagnose issues. Each tool writes logs to a dedicated folder.
+Log files help diagnose issues. Each tool writes to a dedicated folder.
 
-## Log Locations
+## Log locations
 
 | Tool | Location |
 |------|----------|
@@ -13,30 +13,30 @@ Log files help diagnose issues. Each tool writes logs to a dedicated folder.
 | **Relique** | `~/Radoub/Relique/Logs/` |
 | **Trebuchet** | `~/Radoub/Trebuchet/Logs/` |
 
-On Windows, `~` means `C:\Users\YourUsername\`.
+On Windows, `~` resolves to `C:\Users\YourUsername\`.
 
-## Finding Logs from the App
+## Finding logs from the app
 
-All tools have two menu options for accessing logs:
+Every tool has two menu options for logs:
 
-| Action | Menu Location |
+| Action | Menu location |
 |--------|---------------|
-| **Export Logs for Support** | Help > Export Logs for Support (creates a zip of all session logs) |
+| **Export Logs for Support** | Help > Export Logs for Support (zips every session log) |
 | **Open Log Folder** | Help > Open Log Folder (opens the log directory in your file explorer) |
 
-> **Parley note**: In Parley, these options are under Settings > Logging instead of Help.
+In Parley, these options live under **Settings > Logging** instead of Help.
 
-## Which Log to Attach
+## Which log to attach
 
-- Logs are organized by session date/time
-- Find the session where the issue occurred
-- Attach the most recent `.log` file to your GitHub issue
-- Or use **Export Logs for Support** to create a zip of all sessions
+- Logs are organized by session date and time.
+- Find the session where the issue happened.
+- Attach the most recent `.log` file to your GitHub issue.
+- Or use **Export Logs for Support** to zip every session.
 
-## Privacy Note
+## Privacy note
 
-Logs are designed to strip sensitive information (like full file paths). If you see something that shouldn't be in the logs, please let us know.
+Logs strip sensitive information like full file paths. If you spot something that shouldn't be in the logs, report it.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
