@@ -1,62 +1,61 @@
 # Spell Check
 
-*Not that kind of spell – we're checking your spelling, not your Fireballs!*
+*Not that kind of spell — we're checking your spelling, not your Fireballs!*
 
-Radoub tools include built-in spell checking for text fields.
+Radoub tools spell-check text fields as you type.
 
 ---
 
 ## Overview
 
-Spell check helps catch typos and spelling errors as you write. Misspelled words are underlined with a squiggly line, and right-clicking provides spelling suggestions.
+Misspelled words underline with a red squiggle. Right-click for suggestions.
 
-### Supported Tools
+### Supported tools
 
-| Tool | Checked Fields |
+| Tool | Checked fields |
 |------|----------------|
 | **Parley** | Dialog Text, Comments |
 | **Manifest** | Category Name, Category Comment, Entry Text |
 
-**Not checked:** Script names, tags, speakers, and other code identifiers.
+**Not checked:** script names, tags, speakers, and other code identifiers.
 
 ---
 
-## Using Spell Check
+## Using spell check
 
-### Identifying Errors
-
-Misspelled words appear with a red squiggly underline:
+### Identifying errors
 
 | Visual | Meaning |
 |--------|---------|
-| Red underline | Word not in dictionary |
+| Red underline | Word not in the dictionary |
 | No underline | Word recognized |
 
-### Correcting Errors
+### Correcting errors
 
 Right-click a misspelled word for options:
 
 | Action | Description |
 |--------|-------------|
-| Suggestion 1-5 | Click to replace with suggested word |
-| Ignore | Skip this word for this session only |
-| Add to Dictionary | Add word permanently |
+| Suggestion 1–5 | Replace with the suggested word |
+| Ignore | Skip this word for the session |
+| Add to Dictionary | Add the word permanently |
 
 ---
 
-## Dictionary Support
+## Dictionary support
 
-Spell check uses multiple dictionary layers:
+Spell check uses three layers:
 
 | Dictionary | Contents |
 |------------|----------|
 | Hunspell (en_US) | Standard English dictionary |
-| NWN/D&D Terms | ~450 fantasy terms (spells, creatures, deities, etc.) |
-| Custom Dictionary | Your personal word list |
+| NWN/D&D terms | ~450 fantasy terms (spells, creatures, deities, etc.) |
+| Custom dictionary | Your personal word list |
 
-### NWN Dictionary
+### NWN dictionary
 
-The bundled NWN dictionary includes:
+The bundled NWN dictionary covers:
+
 - Spell names (Fireball, Stoneskin, etc.)
 - Creature types (Balor, Beholder, etc.)
 - Class and race names
@@ -64,62 +63,52 @@ The bundled NWN dictionary includes:
 - Location names (Neverwinter, Waterdeep, etc.)
 - Common D&D terminology
 
-### Custom Dictionary
+### Custom dictionary
 
-Words you add are saved to:
-```
-~/Radoub/Dictionaries/custom.dic
-```
-
-**This location is shared across all Radoub tools** - words added in Parley will be recognized in Manifest, and vice versa.
+Words you add save to `~/Radoub/Dictionaries/custom.dic`. The location is shared across every Radoub tool, so words added in Parley apply in Manifest and vice versa.
 
 ---
 
 ## Settings
 
-Each tool has a spell check toggle in its Preferences/Settings:
+Each tool has a spell-check toggle:
 
 | Tool | Location | Setting |
 |------|----------|---------|
 | Parley | Settings > UI Settings | Enable spell checking |
 | Manifest | Edit > Preferences | Enable spell checking |
 
-Changes take effect immediately without restart.
+Changes take effect immediately.
 
 ---
 
-## Current Limitations
+## Current limitations
 
 | Limitation | Status |
 |------------|--------|
-| English (US) only | Language selection planned (#510) |
+| English (US) only | Language selection planned |
 | No grammar check | Spell check only, not grammar |
 
 ---
 
-## Technical Details
-
-Spell check is powered by:
-- **Radoub.Dictionary** - Shared spell-check library
-- **WeCantSpell.Hunspell** - C# Hunspell implementation (MIT license)
-
-### File Locations
+## File locations
 
 | File | Location |
 |------|----------|
 | Custom dictionary | `~/Radoub/Dictionaries/custom.dic` |
-| Hunspell dictionary | Bundled in application |
-| NWN terms | Bundled in application |
+| Hunspell dictionary | Bundled |
+| NWN terms | Bundled |
 
 ---
 
-## See Also
+## See also
 
-- [Parley Editing Dialogs](Parley-Editing-Dialogs) - Working with dialog text
-- [Manifest](Manifest) - Journal editor with spell check
+- [Parley Editing Dialogs](Parley-Editing-Dialogs) — working with dialog text
+- [Manifest](Manifest) — journal editor with spell check
+- [Installing Additional Language Dictionaries](Installing-Additional-Language-Dictionaries) — add languages
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
