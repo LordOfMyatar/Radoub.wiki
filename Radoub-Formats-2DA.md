@@ -12,7 +12,7 @@
 
 ---
 
-## Text Format
+## Text format
 
 ```
 2DA V2.0
@@ -27,13 +27,13 @@ LABEL           COLUMN1    COLUMN2    COLUMN3
 
 ### Structure
 
-1. **Signature line**: `2DA V2.0`
+1. **Signature line** — `2DA V2.0`
 2. **Optional blank lines**
-3. **Optional DEFAULT line**: `DEFAULT: value`
-4. **Column headers**: Space/tab-separated
-5. **Data rows**: Row label + values
+3. **Optional DEFAULT line** — `DEFAULT: value`
+4. **Column headers** — Space/tab-separated
+5. **Data rows** — Row label + values
 
-### Field Rules
+### Field rules
 
 - Fields are space or tab-separated
 - `****` represents empty/null values
@@ -43,7 +43,7 @@ LABEL           COLUMN1    COLUMN2    COLUMN3
 
 ---
 
-## Binary Considerations
+## Binary considerations
 
 While 2DA is text-based, some tools store it as binary. Radoub.Formats handles:
 - Windows line endings (CRLF)
@@ -98,7 +98,7 @@ foreach (var row in twoDA.Rows)
 }
 ```
 
-### Parsing from String
+### Parsing from string
 
 ```csharp
 string content = @"2DA V2.0
@@ -113,7 +113,7 @@ var twoDA = TwoDAReader.Parse(content);
 
 ---
 
-## Common 2DA Files
+## Common 2DA files
 
 | File | Contents |
 |------|----------|
@@ -128,7 +128,7 @@ var twoDA = TwoDAReader.Parse(content);
 
 ---
 
-## Default Values
+## Default values
 
 When a cell is empty (`****`) or out of range, `GetValue` returns:
 1. The DEFAULT value if specified in the file
@@ -146,7 +146,7 @@ string? value = twoDA.GetValue(999, "Label");
 
 ---
 
-## Quoted Strings
+## Quoted strings
 
 Handle spaces and special characters:
 
@@ -165,13 +165,13 @@ twoDA.GetValue(2, "DESCRIPTION"); // "Simple"
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Column Limits
+### Column limits
 
 Radoub.Formats limits 2DA files to 1024 columns to prevent memory issues with malformed files.
 
-### Case Sensitivity
+### Case sensitivity
 
 Column names are case-insensitive:
 ```csharp
@@ -180,11 +180,11 @@ twoDA.GetValue(0, "Label");  // Same as
 twoDA.GetValue(0, "label");
 ```
 
-### Row Padding
+### Row padding
 
 If a row has fewer values than columns, remaining cells are treated as empty (return DEFAULT or null).
 
-### Empty Column Headers
+### Empty column headers
 
 Empty column headers throw `InvalidDataException`:
 ```
@@ -194,4 +194,4 @@ This is invalid because column 2 would have no name.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
