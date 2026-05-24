@@ -3,7 +3,7 @@
 
 *Keeping your quests on course.*
 
-A journal editor for Neverwinter Nights `.jrl` files.
+Edits Neverwinter Nights `.jrl` journal files.
 
 <img src="images/manifest.png" alt="Manifest Screenshot" width="50%">
 
@@ -30,16 +30,16 @@ A journal editor for Neverwinter Nights `.jrl` files.
 
 ## Overview
 
-Manifest edits module journal files (`module.jrl`), which contain quest categories and entries that appear in the player's journal in-game.
+Manifest edits `module.jrl` files, which hold the quest categories and entries shown in the player's in-game journal.
 
-**Key Features:**
-- Open and edit JRL files directly or from module folders
-- Create, edit, and delete quest categories and entries
+**Key features:**
+- Edit JRL files from disk or module folders
+- Create, edit, and delete categories and entries
 - Find and replace across journal text (`Ctrl+F` / `Ctrl+H`)
-- Token insertion for player names and color formatting (`Ctrl+T`)
-- TLK string resolution with multi-language support
-- Theme support (dark/light modes, accessibility themes)
-- Window state persistence
+- Insert player-name and color tokens (`Ctrl+T`)
+- Resolve TLK strings across languages
+- Apply themes (dark, light, accessibility)
+- Persist window state
 
 ---
 
@@ -49,16 +49,16 @@ Manifest edits module journal files (`module.jrl`), which contain quest categori
 
 Manifest is included in the Radoub package. Download from the [Releases](https://github.com/LordOfMyatar/Radoub/releases) page.
 
-### First Launch
+### First launch
 
-1. Run Manifest from the Radoub folder, or launch via Trebuchet
-2. Open a JRL file via **File > Open** or **File > Open from Module**
+1. Run Manifest from the Radoub folder or launch through Trebuchet.
+2. Open a JRL file via **File > Open** or **File > Open from Module**.
 
 ---
 
-## Command-Line Arguments
+## Command-line arguments
 
-Manifest supports command-line arguments for automation and cross-tool integration.
+Manifest accepts command-line arguments for automation and cross-tool integration.
 
 ### Usage
 
@@ -93,119 +93,100 @@ Manifest module.jrl -q my_quest -e 100
 Manifest --safemode
 ```
 
-### Cross-Tool Integration
+### Cross-tool integration
 
-Parley uses these arguments for its "Open in Manifest" feature, allowing you to jump directly from a dialog's journal reference to the exact quest entry in Manifest.
+Parley uses these arguments for **Open in Manifest** — jump from a dialog's journal reference straight to the matching quest entry.
 
 ---
 
-## User Interface
+## User interface
 
-### Main Window
+### Main window
 
-The interface has two panels:
+The window has two panels:
 
 | Panel | Purpose |
 |-------|---------|
-| **Tree View** (left) | Displays quest categories and their entries |
-| **Properties Panel** (right) | Shows details of selected category or entry |
+| **Tree View** (left) | Quest categories and their entries |
+| **Properties Panel** (right) | Details for the selected category or entry |
 
-### Status Bar
+### Status bar
 
-Shows:
-- Category and entry counts
-- Current file path
-- TLK status (loaded language files)
+The status bar shows category and entry counts, the current file path, and TLK status (loaded language files).
 
 ---
 
-## Working with Journals
+## Working with journals
 
-### Opening Files
+### Opening files
 
-**Open JRL File** (`Ctrl+O`):
-- Opens a file picker for `.jrl` files
-- Use when the JRL is in a non-standard location
+**Open JRL File** (`Ctrl+O`) opens a file picker for `.jrl` files. Use it when the JRL lives outside the module folder.
 
-**Open from Module** (`Ctrl+M`):
-- Select a module folder
-- Automatically opens `module.jrl` from that folder
-- Recommended for typical workflow
+**Open from Module** (`Ctrl+M`) loads `module.jrl` from a chosen module folder. Recommended for typical workflow.
 
 ### Categories
 
-Categories are quest groupings shown in the player's journal.
+Categories group quests in the player's journal.
 
 ![Category properties](images/Manifest_CategoryProperties.png)
 
-**Category Properties** (in panel order):
+**Category properties** (panel order):
 
 | Field | Description |
 |-------|-------------|
-| Name | Display name in journal (most important, shown first) |
-| Tag | Unique identifier (used in scripts) |
-| Priority / XP | Sort order and experience points (side-by-side) |
-| StrRef | TLK string reference (read-only, de-emphasized) |
-| Language | View name in different languages |
-| Comment | Designer notes (not shown in-game) |
+| Name | Display name in the journal |
+| Tag | Unique script identifier |
+| Priority / XP | Sort order and experience points |
+| StrRef | TLK string reference (read-only) |
+| Language | View the name in other languages |
+| Comment | Designer notes (not visible in-game) |
 
-**Add Category** (`Ctrl+Shift+N`):
-- Creates a new category with auto-generated unique tag
-- Focus moves to the name field for immediate editing
+**Add Category** (`Ctrl+Shift+N`) creates a category with an auto-generated unique tag and moves focus to the name field.
 
 ### Entries
 
-Entries are individual journal updates within a category.
+Entries are individual updates within a category.
 
 ![Entry properties](images/Manifest_EntryProperties.png)
 
-**Entry Properties** (in panel order):
+**Entry properties** (panel order):
 
 | Field | Description |
 |-------|-------------|
-| Text | Journal entry text shown to player (largest field, 200px height) |
-| ID / End | Numeric identifier and completion flag (side-by-side) |
-| StrRef | TLK string reference (read-only, de-emphasized) |
-| Language | View text in different languages |
+| Text | Journal text shown to the player (200px height) |
+| ID / End | Numeric identifier and completion flag |
+| StrRef | TLK string reference (read-only) |
+| Language | View text in other languages |
 
-**Add Entry** (`Ctrl+E`):
-- Adds entry to selected category
-- IDs increment by 100 (allows inserting entries between)
+**Add Entry** (`Ctrl+E`) appends an entry to the selected category. IDs increment by 100, leaving room to insert entries between.
 
-### Deleting Items
+### Deleting items
 
-Select a category or entry and press `Delete` or use **Edit > Delete**.
-
-**Note:** Deleting a category removes all its entries.
+Select a category or entry, then press `Delete` or pick **Edit > Delete**. Deleting a category also removes its entries.
 
 ### Saving
 
-**Save** (`Ctrl+S`):
-- Saves to the current file path
-- Title bar shows `*` when unsaved changes exist
-- Prompted to save when closing with unsaved changes
+**Save** (`Ctrl+S`) writes to the current file path. The title bar shows `*` while unsaved changes exist; Manifest prompts to save when you close with unsaved work.
 
 ---
 
-## TLK Integration
+## TLK integration
 
-Manifest can resolve string references (StrRefs) from TLK files.
+Manifest resolves string references (StrRefs) from TLK files.
 
 ### Configuration
 
-Set your game installation path:
-1. **Edit > Preferences**
-2. Enter your NWN installation path
-3. Click **Save**
+Set the game installation path:
 
-Manifest uses the shared `~/Radoub/RadoubSettings.json` settings file.
+1. Open **Edit > Preferences**.
+2. Enter the NWN installation path.
+3. Click **Save**.
 
-### Viewing Translations
+Manifest reads the shared `~/Radoub/RadoubSettings.json`.
 
-When a category name or entry text has a StrRef:
-- The source is shown (Embedded, TLK, or both)
-- Use the language dropdown to view different translations
-- Click **View All...** to see all available languages
+### Viewing translations
+
+When a category name or entry text has a StrRef, Manifest shows the source (Embedded, TLK, or both). Use the language dropdown to switch translations, or click **View All...** for every available language.
 
 ![Entry text in French](images/Manifest_Entry_French.png)
 
@@ -213,98 +194,93 @@ When a category name or entry text has a StrRef:
 
 ## Tokens
 
-NWN journal text supports token placeholders that are replaced with dynamic values in-game. Click the **Token...** button next to any text field to open the Select Token dialog.
+NWN journal text supports tokens — placeholders the game replaces with dynamic values. Click **Token...** next to any text field to open the Select Token dialog.
 
-### Standard Tokens
+### Standard tokens
 
 ![Standard token tab](images/Manifest_Token_Standard.png)
 
 Standard tokens insert player-specific text:
 
-| Token | In-Game Result |
+| Token | In-game result |
 |-------|----------------|
 | `<FirstName>` | Player's first name |
 | `<LastName>` | Player's last name |
 | `<FullName>` | First + last name |
 | `<PlayerName>` | Account name |
-| `<Boy/Girl>` | Gender-specific text |
-| `<Brother/Sister>` | Gender-specific text |
+| `<Boy/Girl>` | Gender-specific noun |
+| `<Brother/Sister>` | Gender-specific noun |
 | `<He/She>` | Gender-specific pronoun |
 
-### Highlight Tokens
+### Highlight tokens
 
 ![Highlight token tab](images/Manifest_Token_Highlight.png)
 
-Highlight tokens add visual formatting in the journal:
+Highlight tokens add visual formatting:
 
 | Type | Purpose | Example |
 |------|---------|---------|
 | **Action** | Character actions (green italic) | `<StartAction>[Chef waves]</Start>` |
-| **Highlight** | Important text emphasis | Draws attention to key information |
-| **Skill Check** | Skill-gated text | Shows text based on skill result |
+| **Highlight** | Emphasizes key text | Draws the eye to important info |
+| **Skill Check** | Skill-gated text | Shows text based on the skill result |
 
-### Custom Color Tokens
+### Custom color tokens
 
 ![Custom color token tab](images/Manifest_Token_CustomColors.png)
 
-Custom color tokens wrap text in color tags. Colors are defined in `~/Radoub/token-colors.json` and require matching `SetCustomToken()` calls in module scripts.
+Custom color tokens wrap text in color tags. Define colors in `~/Radoub/token-colors.json` and pair them with `SetCustomToken()` calls in module scripts.
 
-Example: `<CUSTOM1003>Your text here<CUSTOM1000>` renders as colored text.
+Example: `<CUSTOM1003>Your text here<CUSTOM1000>` renders colored text.
 
-### Token Preview
+### Token preview
 
-Entry text with tokens can be previewed using the **Token Preview** expander below the text field:
+The **Token Preview** expander below the text field renders tokens with visual styling so you can verify formatting before testing in-game.
 
 ![Token Preview showing custom color](images/Manifest_TokenPreview_CustomColor.png)
 
 ![Token Preview showing FirstName token](images/Manifest_TokenPreview_FirstName.png)
 
-The preview renders token placeholders with visual styling so you can verify formatting before testing in-game.
-
 ---
 
-## Spell Check
+## Spell check
 
 ![Spell check context menu](images/Manifest_SpellCheck.png)
 
-Manifest includes spell checking for journal text fields.
+Manifest spell-checks journal text fields:
 
-**Checked fields:**
 - Category Name
 - Category Comment
 - Entry Text
 
-Enable or disable in **Edit > Preferences**.
-
-For full spell check documentation, see [Spell Check](Spell-Check).
+Toggle through **Edit > Preferences**. See [Spell Check](Spell-Check) for the full feature.
 
 ---
 
 ## Themes
 
-Manifest supports the same theme system as all Radoub tools.
+Manifest shares the Radoub theme system.
 
-**Available Themes:**
+**Available themes:**
 - Light, Dark
 - Fluent Light
 - VS Code Dark
 - Accessibility: Deuteranopia, Protanopia, Tritanopia
 
-Theme and font settings are managed centrally in Trebuchet (Settings > Display > Apply to All Tools). Changes take effect on the next tool launch.
+Trebuchet manages theme and font settings centrally (Settings > Display > Apply to All Tools). Changes take effect on the next tool launch.
 
 ---
 
-## Find and Replace
+## Find and replace
 
 [TOC](#table-of-contents)
 
-**Find** (`Ctrl+F`): Search across journal fields (category names, tags, entry text, comments). Matching entries are highlighted and the tree auto-expands to show results. Navigate matches with `F3` (next) and `Shift+F3` (previous).
+**Find** (`Ctrl+F`) searches category names, tags, entry text, and comments. Hits are highlighted and the tree expands. Navigate with `F3` (next) and `Shift+F3` (previous).
 
-**Find and Replace** (`Ctrl+H`): Replace text in journal entries. Press `Escape` to dismiss.
+**Find and Replace** (`Ctrl+H`) replaces text across journal entries. Press `Escape` to close.
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -323,7 +299,7 @@ Theme and font settings are managed centrally in Trebuchet (Settings > Display >
 
 ---
 
-## File Locations
+## File locations
 
 | File | Location |
 |------|----------|
@@ -334,11 +310,11 @@ Theme and font settings are managed centrally in Trebuchet (Settings > Display >
 
 ---
 
-## Technical Notes
+## Technical notes
 
-### JRL Format
+### JRL format
 
-JRL files are GFF-based (Generic File Format) with type "JRL ".
+JRL files use GFF (Generic File Format) with type `JRL `.
 
 Structure:
 ```
@@ -357,44 +333,44 @@ JRL File
                 └── End (WORD)
 ```
 
-### Aurora Engine Constraints
+### Aurora Engine constraints
 
-- Maximum filename length: 16 characters (excluding extension)
-- Module journals must be named `module.jrl`
-- Each module has exactly one journal file
+- Filenames cap at 16 characters (excluding extension).
+- Module journals must be named `module.jrl`.
+- Each module holds exactly one journal file.
 
 ---
 
 ## Troubleshooting
 
-### Journal Not Appearing In-Game
+### Journal does not appear in-game
 
-1. Verify file is named `module.jrl`
-2. Check file is in module folder (not a subfolder)
-3. Ensure category tags match script references
+1. Name the file `module.jrl`.
+2. Place it in the module folder (not a subfolder).
+3. Match category tags to script references.
 
-### TLK Not Loading
+### TLK does not load
 
-1. Check game path in Preferences
-2. Verify `dialog.tlk` exists in game's `data/` folder
-3. Check logs in `~/Radoub/Manifest/Logs/`
+1. Check the game path in Preferences.
+2. Confirm `dialog.tlk` exists in the game's `data/` folder.
+3. Inspect `~/Radoub/Manifest/Logs/`.
 
-### Missing Translations
+### Missing translations
 
-- StrRef must be valid (not 0xFFFFFFFF)
-- Language-specific TLK files must be present
-- Some strings may only have English text
+- StrRef must be valid (not `0xFFFFFFFF`).
+- Language-specific TLK files must exist.
+- Some strings ship only in English.
 
-### UI Display Issues
+### UI display issues
 
-Start with `--safemode` to reset to light theme and system fonts.
+Launch with `--safemode` to reset to the light theme and system fonts.
 
-### Export Logs for Support
+### Export logs for support
 
-**Help > Export Logs for Support** creates a ZIP file of session logs for troubleshooting.
+**Help > Export Logs for Support** zips the session logs.
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
