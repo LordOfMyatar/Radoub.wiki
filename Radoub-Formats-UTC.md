@@ -32,7 +32,7 @@ flowchart TB
     Scripts --> S1[OnSpawn, OnDeath, etc.]
 ```
 
-### Identity Fields
+### Identity fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -46,7 +46,7 @@ flowchart TB
 | Subrace | string | Subrace (script-accessible) |
 | Deity | string | Deity name |
 
-### Appearance Fields
+### Appearance fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -57,7 +57,7 @@ flowchart TB
 | Wings | byte | Index into wingmodel.2da |
 | BodyBag | byte | Index into bodybag.2da |
 
-### Ability Scores
+### Ability scores
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -68,7 +68,7 @@ flowchart TB
 | Wis | byte | Wisdom (default 10) |
 | Cha | byte | Charisma (default 10) |
 
-### Combat Fields
+### Combat fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -82,7 +82,7 @@ flowchart TB
 | RefBonus | short | Reflex save bonus |
 | WillBonus | short | Will save bonus |
 
-### Alignment & Flags
+### Alignment and flags
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -96,7 +96,7 @@ flowchart TB
 | Lootable | bool | Leaves lootable corpse |
 | Interruptable | bool | Conversation can be interrupted |
 
-### Behavior Fields
+### Behavior fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -125,17 +125,17 @@ Creatures can have 1-3 classes:
 | KnownSpells[10] | List[] | Known spells per level (0-9) |
 | MemorizedSpells[10] | List[] | Memorized spells per level (0-9) |
 
-#### Spell Lists
+#### Spell lists
 
 Each class has two spell list arrays:
 
-**KnownSpells** (KnownList0-9): Spells the creature has learned. Used by:
-- Sorcerers/Bards: All spells they can cast
-- Wizards: Spells in their spellbook (must also memorize to prepare)
+**KnownSpells** (KnownList0-9) — Spells the creature has learned. Used by:
+- Sorcerers/Bards — All spells they can cast
+- Wizards — Spells in their spellbook (must also memorize to prepare)
 
-**MemorizedSpells** (MemorizedList0-9): Spells prepared for casting. Used by:
-- Wizards/Clerics/Druids: Daily prepared spells
-- Sorcerers/Bards: Typically empty (spontaneous casters)
+**MemorizedSpells** (MemorizedList0-9) — Spells prepared for casting. Used by:
+- Wizards/Clerics/Druids — Daily prepared spells
+- Sorcerers/Bards — Typically empty (spontaneous casters)
 
 ```csharp
 // KnownSpell structure
@@ -168,7 +168,7 @@ public class MemorizedSpell
 | Paladin | Usually empty | Daily preparation |
 | Ranger | Usually empty | Daily preparation |
 
-Check `classes.2da` column `MemorizesSpells`: 1 = prepared caster, 0 = spontaneous caster.
+Check `classes.2da` column `MemorizesSpells` — 1 = prepared caster, 0 = spontaneous caster.
 
 ### FeatList
 
@@ -188,7 +188,7 @@ Special abilities (spell-like abilities):
 | SpellCasterLevel | byte | Caster level |
 | SpellFlags | byte | 0x01=readied, 0x02=spontaneous, 0x04=unlimited |
 
-### ItemList (Inventory)
+### ItemList (inventory)
 
 Backpack contents:
 
@@ -200,7 +200,7 @@ Backpack contents:
 | Dropable | bool | Drops on death |
 | Pickpocketable | bool | Can be pickpocketed |
 
-### EquipItemList (Equipment)
+### EquipItemList (equipment)
 
 Equipped items:
 
@@ -209,13 +209,13 @@ Equipped items:
 | Slot | int | Equipment slot bit flag |
 | EquipRes | string | Item blueprint ResRef |
 
-**Equipment Slot Constants**:
+**Equipment slot constants**:
 - `Head = 0x1`, `Chest = 0x2`, `Boots = 0x4`, `Arms = 0x8`
 - `RightHand = 0x10`, `LeftHand = 0x20`, `Cloak = 0x40`
 - `LeftRing = 0x80`, `RightRing = 0x100`, `Neck = 0x200`, `Belt = 0x400`
 - `Arrows = 0x800`, `Bullets = 0x1000`, `Bolts = 0x2000`
 
-### VarTable (Local Variables)
+### VarTable (local variables)
 
 Creatures can store local variables for scripting via the GFF VarTable structure:
 
@@ -345,7 +345,7 @@ byte[] buffer = UtcWriter.Write(utc);
 File.WriteAllBytes("my_creature.utc", buffer);
 ```
 
-### Using GameDataService for 2DA Lookups
+### Using GameDataService for 2DA lookups
 
 ```csharp
 using Radoub.Formats.Services;
@@ -372,7 +372,7 @@ string? firstName = utc.FirstName.StrRef != 0xFFFFFFFF
 
 ---
 
-## Round-Trip Support
+## Round-trip support
 
 UTC reader/writer supports round-trip editing:
 
@@ -393,9 +393,9 @@ File.WriteAllBytes("output.utc", buffer);
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Equipment Slot Structure
+### Equipment slot structure
 
 Equipment slots use struct ID as the slot bit flag. When reading, the slot value comes from `GffStruct.Type`:
 
@@ -410,14 +410,14 @@ foreach (var equipStruct in equipList.Elements)
 }
 ```
 
-### Class Order
+### Class order
 
 ClassList order matters for multiclass characters. The first class is the "primary" class for various game calculations.
 
-### Skill Array
+### Skill array
 
 SkillList is a fixed-size array matching skills.2da row count. Index 0 = Animal Empathy, Index 1 = Concentration, etc.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24* <!-- verified no Utc/ parser changes since 2026-04-22 -->
