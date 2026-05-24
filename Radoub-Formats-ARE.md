@@ -32,7 +32,7 @@ flowchart TB
     Tiles --> TileN[AreaTile × Width×Height]
 ```
 
-### Identity Fields
+### Identity fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -77,7 +77,7 @@ flowchart TB
 | ChanceSnow | int | Percent chance (0-100) |
 | WindPower | int | 0=none, 1=weak, 2=strong |
 
-### Flags / Settings
+### Flags and settings
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -89,7 +89,7 @@ flowchart TB
 | ModListenCheck | int | Listen skill modifier |
 | ModSpotCheck | int | Spot skill modifier |
 
-### Script Fields
+### Script fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -98,7 +98,7 @@ flowchart TB
 | OnHeartbeat | string | Heartbeat event |
 | OnUserDefined | string | User-defined event |
 
-### Tile List
+### Tile list
 
 Tile_List contains Width × Height AreaTile entries. Tile at index `i` is at grid position `(i % Width, i / Width)`.
 
@@ -135,11 +135,11 @@ int y = i / are.Width;
 
 ### Search
 
-ARE uses GenericGffSearchProvider (fallback). A dedicated AreSearchProvider is tracked in #1935.
+ARE uses GenericGffSearchProvider (fallback). A dedicated AreSearchProvider is planned.
 
 ---
 
-## Related Files
+## Related files
 
 | Extension | Format | Purpose |
 |-----------|--------|---------|
@@ -149,7 +149,7 @@ ARE uses GenericGffSearchProvider (fallback). A dedicated AreSearchProvider is t
 
 ---
 
-## 2DA References
+## 2DA references
 
 | 2DA File | Field | Purpose |
 |----------|-------|---------|
@@ -161,7 +161,7 @@ ARE uses GenericGffSearchProvider (fallback). A dedicated AreSearchProvider is t
 
 ---
 
-## BioWare Spec
+## BioWare spec
 
 See [Bioware-Legacy-AreaFile_Format](Bioware-Legacy-AreaFile_Format) Section 2 (ARE Format).
 
@@ -169,4 +169,4 @@ See [Bioware-Legacy-AreaFile_Format](Bioware-Legacy-AreaFile_Format) Section 2 (
 
 [Home](Home) | [Index](Index) | [Radoub-Formats](Radoub-Formats)
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
