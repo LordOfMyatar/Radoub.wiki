@@ -2,7 +2,7 @@
 
 *Every treasure has a story.*
 
-An item blueprint editor for Neverwinter Nights `.uti` files.
+Edits Neverwinter Nights `.uti` item blueprint files.
 
 ---
 
@@ -34,19 +34,23 @@ An item blueprint editor for Neverwinter Nights `.uti` files.
 
 [TOC](#table-of-contents)
 
-Relique edits item blueprints (`.uti`), allowing you to create and modify weapons, armor, potions, scrolls, and other items for your NWN modules.
+Relique edits `.uti` item blueprints — weapons, armor, potions, scrolls, and other items.
 
-Key capabilities:
-- Create items from scratch with a guided wizard
-- Edit all item properties including enchantments, appearance, and descriptions
-- Browse and assign item properties from a searchable, categorized tree
-- Visual icon picker with inventory-slot-sized previews
-- Color picker for appearance customization
-- Spell check for item names and descriptions
-- Token support for colored text in descriptions
+**Key features:**
+- Build items from scratch with a guided wizard
+- Edit enchantments, appearance, and descriptions
+- Browse and assign properties from a searchable, categorized tree
+- Pick icons with inventory-slot-sized previews
+- Customize colors through a color picker
+- Preview the item model in 3D (Appearance section)
+- Browse items from the module, HAK files, and base-game BIF archives
+- Copy HAK or BIF items into the module with optional rename
+- Sort and search the item browser by Name or Tag
+- Spell-check names and descriptions
+- Insert color tokens in descriptions
 - Find and replace across item fields
-- Cross-tool integration with Fence, Quartermaster, and Trebuchet
-- Theme support (dark/light modes, accessibility themes)
+- Integrate with Fence, Quartermaster, and Trebuchet
+- Apply themes (dark, light, accessibility)
 
 ---
 
@@ -58,14 +62,14 @@ Key capabilities:
 
 Relique is included in the Radoub package. Download from the [Releases](https://github.com/LordOfMyatar/Radoub/releases) page.
 
-### First Launch
+### First launch
 
-1. Run Relique from the Radoub folder, or launch via Trebuchet
-2. Open a UTI file via **File > Open**, or create a new item with **File > New**
+1. Run Relique from the Radoub folder or launch through Trebuchet.
+2. Open a UTI file via **File > Open**, or build a new item via **File > New**.
 
 ---
 
-## Command-Line Arguments
+## Command-line arguments
 
 [TOC](#table-of-contents)
 
@@ -104,114 +108,117 @@ Relique --safemode
 
 ---
 
-## User Interface
+## User interface
 
 [TOC](#table-of-contents)
 
-### Main Window
+### Main window
 
-The interface has a two-panel layout:
+The window uses a two-panel layout:
 
 | Panel | Purpose |
 |-------|---------|
-| **Item Browser** (left, collapsible) | Browse UTI files from the module and HAK files |
-| **Editor** (right, scrollable) | All item fields organized in sections |
+| **Item Browser** (left, collapsible) | UTI files from the module, HAKs, and base-game BIF archives |
+| **Editor** (right, scrollable) | Item fields grouped into sections |
 
-### Title Bar
+### Title bar
 
-Shows the current filename. An asterisk (*) indicates unsaved changes.
+Shows the current filename. An asterisk (`*`) marks unsaved changes.
 
-### Item Browser Panel
+### Item Browser panel
 
 Toggle via **View > Item Browser** (`F4`).
 
-Features:
-- Browse items from the active module and HAK files
-- Click an item to open it
+- Source checkboxes: **Module**, **HAK**, **Base Game** (BIF) — full parity with Fence and Quartermaster browsers
+- Search filters by name or tag; column headers sort by Name or Tag
+- Click an item to load it
+- HAK and BIF items open as a read-only preview (yellow `🔒 Read-Only` banner; mutator buttons disabled)
+- Right-click a HAK or BIF row to **Copy to Module** — prefilled with the source ResRef, Tag, and Name
 - Panel width persists across sessions
 
-### Status Bar
+### Status bar
 
-Shows current operation status and the active module name.
+Shows operation status and the active module name.
 
 ---
 
-## New Item Wizard
+## New Item wizard
 
 [TOC](#table-of-contents)
 
-Create items from scratch with **File > New** (`Ctrl+N`). The wizard walks through three steps:
+**File > New** (`Ctrl+N`) opens a three-step wizard.
 
-### Step 1: Item Type
+### Step 1: Item type
 
-- Filter by category (Weapons, Armor, Shields, Headwear, Jewelry, Potions, Containers, Miscellaneous)
+- Category filter (Weapons, Armor, Shields, Headwear, Jewelry, Potions, Containers, Miscellaneous)
 - Search box with live filtering
 - Icon preview grid for the selected type
 
-### Step 2: Name and Identity
+### Step 2: Name and identity
 
 | Field | Description |
 |-------|-------------|
 | **Item Name** | Display name (required) |
-| **Tag** | Unique identifier, max 32 characters. Auto-generates from name if toggled. |
-| **ResRef** | Resource reference, max 16 characters. Auto-generates from name if toggled. |
+| **Tag** | Unique identifier, max 32 characters (auto-generates from name when toggled) |
+| **ResRef** | Resource reference, max 16 characters (auto-generates from name when toggled) |
 
-### Step 3: Palette Category
+### Step 3: Palette category
 
-Select the palette category for item classification.
+Pick the palette category.
 
-After completing the wizard, the new item opens in the editor (configurable in Settings).
+The new item opens in the editor when the wizard finishes (toggle in Settings).
 
 ---
 
-## Working with Items
+## Working with items
 
 [TOC](#table-of-contents)
 
-The editor organizes item data into sections. Each section is described below.
+The editor groups item data into sections.
 
-### Basic Properties
+### Basic properties
 
 | Field | Description |
 |-------|-------------|
-| **Name** | Display name shown in-game (spell-checked) |
-| **Tag** | Unique identifier for scripting (max 32 characters) |
-| **ResRef** | Resource reference, synced from filename (max 16 characters, read-only) |
-| **Base Item Type** | Searchable dropdown selecting the item's base type (sword, armor, potion, etc.) |
-| **Cost** | Base item cost in gold |
-| **Additional Cost** | Extra cost added on top of base cost |
-| **Palette Category** | Item palette classification |
+| **Name** | In-game display name (spell-checked) |
+| **Tag** | Unique script identifier (max 32 characters) |
+| **ResRef** | Resource reference, synced from the filename (max 16 characters, read-only) |
+| **Base Item Type** | Searchable dropdown for the base type (sword, armor, potion, etc.) |
+| **Cost** | Base cost in gold |
+| **Additional Cost** | Extra cost added on top of the base |
+| **Palette Category** | Palette classification |
 
-The Base Item Type dropdown is searchable — type to filter the list. It loads base types from the game's `baseitems.2da`, including CEP-extended types when HAK files are configured.
+The Base Item Type dropdown filters as you type. It loads from `baseitems.2da` and includes CEP-extended types when HAKs are configured.
 
 ### Descriptions
 
-Two description fields displayed side-by-side:
+Two side-by-side fields:
 
 | Field | Description |
 |-------|-------------|
-| **Unidentified Description** | Shown before the item is identified |
-| **Identified Description** | Shown after the item is identified |
+| **Unidentified Description** | Shown before identification |
+| **Identified Description** | Shown after identification |
 
-Both fields support spell check and color token insertion (`Ctrl+T` or right-click context menu).
+Both fields support spell check and color tokens (`Ctrl+T` or right-click).
 
-When the **Identified** flag is checked, the Unidentified Description dims with a hint, since pre-identified items skip the unidentified state.
+When **Identified** is checked, the Unidentified Description dims — pre-identified items skip the unidentified state.
 
-### Flags and Quantities
+### Flags and quantities
 
 | Flag | Effect |
 |------|--------|
 | **Plot** | Cannot be dropped or sold |
 | **Cursed** | Cannot be unequipped |
-| **Stolen** | Marked as stolen (affects store pricing) |
-| **Identified** | Pre-identified, bypasses lore check |
-| **Droppable** | Can be dropped from inventory |
+| **Stolen** | Flags the item as stolen (store pricing applies) |
+| **Identified** | Pre-identified; skips the lore check |
+| **Droppable** | Can leave the inventory |
 
-Conditional fields appear based on the base item type:
-- **Stack Size** — for stackable items (arrows, potions, etc.)
-- **Charges** — for charged items (wands, etc.). 0 = unlimited.
+Some fields appear only for specific base types:
 
-These fields grey out with a tooltip when not applicable to the selected base item type. Values are preserved if you switch types.
+- **Stack Size** — stackable items (arrows, potions, etc.)
+- **Charges** — charged items (wands, etc.); `0` = unlimited
+
+These fields grey out with a tooltip when they do not apply. Values persist if you switch base types.
 
 ### Appearance
 
@@ -219,54 +226,58 @@ Collapsible section for visual customization:
 
 | Field | Description |
 |-------|-------------|
-| **Item Icon** | Click **Browse** to open the icon picker dialog, which shows icons at proportional inventory slot sizes |
-| **Model Parts** | Three numeric indices (Part 1, 2, 3) controlling the 3D model |
-| **Colors** | Cloth 1/2, Leather 1/2, Metal 1/2 — each with a numeric input, color swatch preview, and Browse button for the color picker |
+| **Item Icon** | **Browse** opens the icon picker, which renders icons at proportional inventory-slot sizes |
+| **Model Parts** | Three numeric indices (Part 1, 2, 3) for the 3D model |
+| **Colors** | Cloth 1/2, Leather 1/2, Metal 1/2 — numeric input, swatch preview, and **Browse** for the color picker |
+| **3D Preview** | Static 3D render of the current model with **Front / Back / Left / Right / Reset** view presets (shows "No 3D model" when no mesh is available) |
 
-Armor base types show additional armor part fields.
+The 3D preview supports simple weapons, layered items (single MDL plus Cloth1/2 PLT colors), composite weapons (three ResRefs joined), and armor (full `ArmorParts` set on the `pmh0` mannequin with all six PLT colors). Armor base types reveal extra armor-part fields.
 
-### Item Statistics
+### Item statistics
 
-Auto-generated summary of applied item properties, displayed as a readable description (e.g., "Ability Bonus: Strength +2"). This section updates automatically when properties change. Located above the Item Properties section for quick reference.
+Auto-generated summary of applied properties (for example, "Ability Bonus: Strength +2"). The section sits above Item Properties and updates as properties change.
 
-### Item Properties
+### Item properties
 
-The main enchantment editor, split into two panels:
+The enchantment editor uses two panels.
 
-**Available Properties (left):**
-- Hierarchical tree organized by category
+**Available Properties** (left):
+
+- Hierarchical tree by category
 - Search box with live filtering
 - Category filter dropdown
-- Right-click context menu to add properties
-- Checkboxes for multi-select bulk add
+- Right-click to add
+- Checkboxes for bulk add
 
-**Assigned Properties (right):**
-- List of currently applied properties
-- Multi-select with Ctrl+click
+**Assigned Properties** (right):
+
+- Currently applied properties
+- Multi-select with `Ctrl+click`
 - Shows property name, subtype, and cost value
 
 **Controls:**
+
 - **Add** — add the selected available property
 - **Add Checked** — add all checked properties at once
-- **Edit** — modify an existing property's configuration
+- **Edit** — modify an existing property
 - **Remove** — delete selected assigned properties
 - **Clear All** — remove all properties
 
-**Property Configuration:**
+**Property configuration:**
 
-When adding or editing a property, cascading dropdowns appear:
+Cascading dropdowns appear when you add or edit a property:
 
 ```
 Property → Subtype → Cost Value → Parameter
 ```
 
-Each dropdown auto-populates based on the selection above, driven by the game's 2DA data files. Click **Apply Changes** to confirm edits.
+Each dropdown auto-populates from the game's 2DA files based on the selection above. Click **Apply Changes** to confirm.
 
-Available properties are filtered by the selected base item type — only valid properties for the item type are shown.
+The Available Properties tree filters by the selected base item type — only valid properties show.
 
-### Local Variables
+### Local variables
 
-Collapsible section for editing item-level scripting variables:
+Collapsible table for item-level scripting variables:
 
 | Column | Description |
 |--------|-------------|
@@ -274,25 +285,25 @@ Collapsible section for editing item-level scripting variables:
 | **Type** | Int, Float, or String |
 | **Value** | Variable value |
 
-Use the **Add** and **Remove** buttons to manage variables.
+Use **Add** and **Remove** to manage entries.
 
-### Developer Comments
+### Developer comments
 
-Collapsible multi-line text field for internal notes. Not visible in-game. Persisted in the `.uti` file.
+Collapsible multi-line text field for internal notes. The text persists in the `.uti` file but does not show in-game.
 
 ---
 
-## Find and Replace
+## Find and replace
 
 [TOC](#table-of-contents)
 
-**Find** (`Ctrl+F`): Search across item fields (name, descriptions, comments, tags, metadata). Matching sections auto-expand with highlighted results. Navigate matches with `F3` (next) and `Shift+F3` (previous).
+**Find** (`Ctrl+F`) searches item fields — name, descriptions, comments, tags, metadata. Matching sections expand and the result is highlighted. Navigate with `F3` (next) and `Shift+F3` (previous).
 
-**Find and Replace** (`Ctrl+H`): Full text replacement in description fields. Supports regex patterns.
+**Find and Replace** (`Ctrl+H`) replaces text in description fields and supports regex patterns.
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
 [TOC](#table-of-contents)
 
@@ -316,30 +327,30 @@ Collapsible multi-line text field for internal notes. Not visible in-game. Persi
 
 [TOC](#table-of-contents)
 
-Access via **View > Settings**.
+Open through **View > Settings**.
 
-### Resource Paths
-
-| Setting | Description |
-|---------|-------------|
-| **Base Game Path** | Path to NWN:EE installation (for TLK resolution and base game data). Supports manual entry, Browse, or Auto-Detect. |
-| **User Data Directory** | Path to Documents/Neverwinter Nights (for custom 2DA files from module HAKs). Supports manual entry, Browse, or Auto-Detect. |
-
-The active module is shown but managed via Trebuchet.
-
-### UI Settings
+### Resource paths
 
 | Setting | Description |
 |---------|-------------|
-| **Theme** | Read-only display of current theme (managed in Trebuchet) |
-| **Font** | Read-only display of current font family and size (managed in Trebuchet) |
-| **Open after wizard** | When checked, newly created items open in the editor automatically |
+| **Base Game Path** | NWN:EE installation path (TLK resolution and base-game data). Manual entry, Browse, or Auto-Detect. |
+| **User Data Directory** | `Documents/Neverwinter Nights` path (custom 2DA files from module HAKs). Manual entry, Browse, or Auto-Detect. |
+
+Trebuchet manages the active module.
+
+### UI settings
+
+| Setting | Description |
+|---------|-------------|
+| **Theme** | Current theme (read-only; managed in Trebuchet) |
+| **Font** | Current font family and size (read-only; managed in Trebuchet) |
+| **Open after wizard** | When checked, newly created items open in the editor |
 
 Click **Manage in Trebuchet** to change theme and font settings.
 
 ---
 
-## File Locations
+## File locations
 
 [TOC](#table-of-contents)
 
@@ -355,32 +366,32 @@ Click **Manage in Trebuchet** to change theme and font settings.
 
 [TOC](#table-of-contents)
 
-### Items Show StrRef Numbers Instead of Names
+### Items show StrRef numbers instead of names
 
-If item names display as "StrRef: 12345" instead of readable text:
+When names render as `StrRef: 12345`:
 
-1. Open Settings and verify Base Game Path points to your NWN:EE installation
-2. Check that `dialog.tlk` exists in the game's `data/` folder
-3. If using a custom TLK, ensure the module is configured in Trebuchet
+1. Open Settings and point **Base Game Path** at the NWN:EE installation.
+2. Confirm `dialog.tlk` exists in the game's `data/` folder.
+3. For a custom TLK, configure the module in Trebuchet.
 
-### Properties Not Showing for Item Type
+### Properties missing for an item type
 
-Available properties are filtered by base item type. If expected properties are missing:
+The Available Properties tree filters by base item type. When expected properties are missing:
 
-1. Verify the correct base item type is selected
-2. Check if HAK files are configured (for CEP-extended properties)
-3. Some properties are only valid for specific item categories
+1. Confirm the correct base item type is selected.
+2. Configure HAK files for CEP-extended properties.
+3. Some properties only apply to specific item categories.
 
-### UI Display Issues
+### UI display issues
 
-Start with `--safemode` to reset to light theme and system fonts.
+Launch with `--safemode` to reset to the light theme and system fonts.
 
-### Export Logs for Support
+### Export logs for support
 
-**Help > Export Logs for Support** creates a ZIP file of session logs for troubleshooting.
+**Help > Export Logs for Support** zips the session logs.
 
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-24*
