@@ -29,7 +29,7 @@ flowchart TB
     Scripts --> Events[14 Event Scripts]
 ```
 
-### Identity Fields
+### Identity fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -41,7 +41,7 @@ flowchart TB
 | PaletteID | byte | Toolset palette ID |
 | Conversation | string | Associated .dlg file |
 
-### Combat / Physical Fields
+### Combat and physical fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -56,11 +56,11 @@ flowchart TB
 | Plot | bool | false | Plot object (indestructible) |
 | AnimationState | byte | 0 | 0=closed, 1=opened1, 2=opened2 |
 
-### Lock and Trap Fields
+### Lock and trap fields
 
 Same as UTP — see [Radoub-Formats-UTP](Radoub-Formats-UTP).
 
-### Door-Specific Fields
+### Door-specific fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -68,13 +68,13 @@ Same as UTP — see [Radoub-Formats-UTP](Radoub-Formats-UTP).
 | LinkedToFlags | byte | 0 | 0=none, 1=door, 2=waypoint |
 | LoadScreenID | ushort | 0 | Index into loadscreens.2da (0=destination default) |
 
-### Script Fields
+### Script fields
 
 14 event scripts, all CResRef (string):
 
 OnClick, OnClosed, OnDamaged, OnDeath, OnDisarm, OnFailToOpen, OnHeartbeat, OnLock, OnMeleeAttacked, OnOpen, OnSpellCastAt, OnTrapTriggered, OnUnlock, OnUserDefined
 
-**Door vs Placeable scripts**: Doors have OnClick (area transition) and OnFailToOpen. Placeables have OnUsed and OnInvDisturbed.
+**Door vs Placeable scripts** — Doors have OnClick (area transition) and OnFailToOpen. Placeables have OnUsed and OnInvDisturbed.
 
 ---
 
@@ -90,13 +90,13 @@ UtdWriter.Write(utd, "door_met005.utd");
 byte[] bytes = UtdWriter.Write(utd);
 ```
 
-### Search Provider
+### Search provider
 
-UtdSearchProvider searches: Name, Description, Tag, ResRef, Comment, Conversation, LinkedTo, all 14 scripts, and VarTable. Registered in SearchProviderFactory.
+UtdSearchProvider searches Name, Description, Tag, ResRef, Comment, Conversation, LinkedTo, all 14 scripts, and VarTable. Registered in SearchProviderFactory.
 
 ---
 
-## 2DA References
+## 2DA references
 
 | 2DA File | Field | Purpose |
 |----------|-------|---------|
@@ -107,7 +107,7 @@ UtdSearchProvider searches: Name, Description, Tag, ResRef, Comment, Conversatio
 
 ---
 
-## BioWare Spec
+## BioWare spec
 
 See [Bioware-Legacy-DoorPlaceableGFF](Bioware-Legacy-DoorPlaceableGFF) Section 3 (Door Struct).
 
@@ -115,4 +115,4 @@ See [Bioware-Legacy-DoorPlaceableGFF](Bioware-Legacy-DoorPlaceableGFF) Section 3
 
 [Home](Home) | [Index](Index) | [Radoub-Formats](Radoub-Formats)
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24* <!-- verified no Utd/ parser changes since 2026-04-22 -->
