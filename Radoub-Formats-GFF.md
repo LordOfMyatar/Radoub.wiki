@@ -12,7 +12,7 @@ GFF (Generic File Format) is a hierarchical tree structure used by virtually all
 
 ---
 
-## Binary Layout
+## Binary layout
 
 ### Header (56 bytes)
 
@@ -33,7 +33,7 @@ GFF (Generic File Format) is a hierarchical tree structure used by virtually all
 | 48 | 4 | uint32 | ListIndicesOffset |
 | 52 | 4 | uint32 | ListIndicesCount |
 
-### Data Sections
+### Data sections
 
 ```mermaid
 flowchart TB
@@ -90,7 +90,7 @@ Each field is 12 bytes:
 
 ---
 
-## Field Types
+## Field types
 
 | Value | Name | Size | Storage |
 |-------|------|------|---------|
@@ -115,7 +115,7 @@ Each field is 12 bytes:
 
 ---
 
-## Complex Type Formats
+## Complex type formats
 
 ### CExoString (Type 10)
 
@@ -240,9 +240,9 @@ GffWriter.Write(gff, "output.dlg");
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Label Format Auto-Detection
+### Label format auto-detection
 
 Radoub.Formats auto-detects label format based on section size:
 - 16-byte fixed (Aurora standard)
@@ -251,9 +251,9 @@ Radoub.Formats auto-detects label format based on section size:
 
 ### Encoding
 
-- **CExoString**: UTF-8 with Windows-1252 fallback
-- **CResRef**: ASCII only
-- **Labels**: ASCII only
+- **CExoString** — UTF-8 with Windows-1252 fallback
+- **CResRef** — ASCII only
+- **Labels** — ASCII only
 
 ### Validation
 
@@ -265,4 +265,4 @@ The reader validates:
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
