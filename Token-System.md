@@ -1,6 +1,6 @@
-# NWN Token System Guide
+# NWN token system guide
 
-This guide covers using NWN dialog and journal tokens in Radoub tools, including standard tokens, highlight tokens, and custom color tokens.
+Use NWN dialog and journal tokens in Radoub tools — standard, highlight, and custom color tokens.
 
 **Applies to:** Parley, Manifest, Quartermaster, Relique
 
@@ -16,17 +16,17 @@ This guide covers using NWN dialog and journal tokens in Radoub tools, including
 
 ## Overview
 
-Neverwinter Nights dialog text supports three types of tokens:
+Neverwinter Nights dialog text supports three token types:
 
 | Type | Example | Purpose |
 |------|---------|---------|
 | Standard | `<FirstName>` | Player character info (name, gender, class) |
 | Highlight | `<StartAction>[waves]</Start>` | Visual emphasis (actions, checks) |
-| Custom Color | `<CUSTOM1001>red text<CUSTOM1000>` | Colored text via SetCustomToken |
+| Custom Color | `<CUSTOM1001>red text<CUSTOM1000>` | Colored text via `SetCustomToken` |
 
-## Token Types
+## Token types
 
-### Standard Tokens
+### Standard tokens
 
 Built into the Aurora Engine. No module setup required.
 
@@ -69,7 +69,7 @@ Built into the Aurora Engine. No module setup required.
 - `<GameYear>` - Current year
 - `<QuarterDay>` / `<quarterday>` - Time period
 
-### Highlight Tokens
+### Highlight tokens
 
 Visual emphasis for dialog text. Rendered in color in-game.
 
@@ -84,9 +84,9 @@ Visual emphasis for dialog text. Rendered in color in-game.
 <StartAction>[The merchant leans closer]</Start> "I have what you seek."
 ```
 
-### Custom Color Tokens
+### Custom color tokens
 
-Use `SetCustomToken()` in your module's OnModuleLoad script, then reference with `<CUSTOM####>`.
+Use `SetCustomToken()` in your module's OnModuleLoad script, then reference it with `<CUSTOM####>`.
 
 **Example in dialog:**
 ```
@@ -99,41 +99,43 @@ Where:
 
 ## Using the Token Selector
 
-**Keyboard Shortcut:** `Ctrl+T`
-
-Or: Edit menu > Insert Token
+Press `Ctrl+T` or use **Edit > Insert Token**.
 
 The Token Selector has four tabs:
 
-### Standard Tab
-- Lists all built-in NWN tokens
-- Shows example preview of selected token
+### Standard tab
+
+- Lists every built-in NWN token
+- Shows an example preview of the selected token
 - Double-click or click OK to insert
 
-### Highlight Tab
-- Choose type: Action, Check, or Highlight
-- Enter text content (without brackets - they're added automatically)
-- Preview shows formatted output
+### Highlight tab
 
-### Custom Colors Tab
-- Lists colors from your `token-colors.json` configuration
-- Shows color preview
-- Inserts open + close tokens with placeholder text
+- Pick a type: Action, Check, or Highlight
+- Enter the text content (brackets are added automatically)
+- Preview shows the formatted output
 
-### Custom Tokens Tab
+### Custom Colors tab
+
+- Lists colors from `token-colors.json`
+- Shows a color preview
+- Inserts open and close tokens around placeholder text
+
+### Custom Tokens tab
+
 - Lists user-defined non-color tokens from `custom-tokens.json`
 - Supports standalone tokens (single tag insert) and paired tokens (open/close wrapping)
-- See [Custom Token Configuration](#custom-token-configuration) below
+- See [Custom token configuration](#custom-token-configuration)
 
-**Auto-Spacing:** When inserting a token, Radoub tools automatically add a space before the token if the cursor follows a non-whitespace character. No space is added after.
+**Auto-spacing:** Radoub tools add a space before a token when the cursor follows a non-whitespace character. No space is added after.
 
-## Custom Color Configuration
+## Custom color configuration
 
-Custom colors are configured in `~/Radoub/token-colors.json`.
+Custom colors live in `~/Radoub/token-colors.json`.
 
-On first use of the Token Selector, Radoub creates a default configuration. Edit this file to match your module's `SetCustomToken()` values.
+On first use of the Token Selector, Radoub creates a default configuration. Edit the file to match your module's `SetCustomToken()` values.
 
-**Default Configuration:**
+**Default configuration:**
 
 The file uses JSON Unicode escaping (`\u003C` for `<`, `\u003E` for `>`):
 
@@ -168,25 +170,26 @@ The file uses JSON Unicode escaping (`\u003C` for `<`, `\u003E` for `>`):
 **Note:** When editing manually, you can use either `<CUSTOM1001>` or `\u003CCUSTOM1001\u003E` - both are valid JSON.
 
 **Customizing:**
-- `closeToken`: The token that ends colored text
-- `colors`: Array of color definitions
-  - `name`: Display name in Token Selector
-  - `token`: The `<CUSTOM####>` to insert
-  - `hexColor`: Preview color in Radoub (approximate the NWN color)
 
-## Custom Token Configuration
+- `closeToken` — token that ends colored text
+- `colors` — array of color definitions
+  - `name` — display name in the Token Selector
+  - `token` — the `<CUSTOM####>` to insert
+  - `hexColor` — preview color in Radoub (approximate the NWN color)
 
-Custom (non-color) tokens are configured in `~/Radoub/custom-tokens.json`. These are separate from color tokens and appear in the **Custom Tokens** tab of the Token Selector.
+## Custom token configuration
 
-An empty file is created on first use. Add your module's custom tokens to this file.
+Non-color custom tokens live in `~/Radoub/custom-tokens.json`. They appear in the **Custom Tokens** tab of the Token Selector.
 
-### Token Types
+Radoub creates an empty file on first use. Add your module's custom tokens to it.
 
-**Standalone**: Inserts a single tag (e.g., a custom variable reference).
+### Token types
 
-**Paired**: Wraps selected text with open/close tags.
+**Standalone** — inserts a single tag (e.g., a custom variable reference).
 
-### Example Configuration
+**Paired** — wraps selected text with open and close tags.
+
+### Example configuration
 
 ```json
 {
@@ -210,23 +213,23 @@ An empty file is created on first use. Add your module's custom tokens to this f
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `name` | Yes | Display name in Token Selector (must be unique) |
+| `name` | Yes | Display name in the Token Selector (must be unique) |
 | `type` | Yes | `"standalone"` or `"paired"` |
 | `tag` | Standalone only | The `<CUSTOM####>` tag to insert |
 | `openTag` | Paired only | Opening tag |
 | `closeTag` | Paired only | Closing tag |
 
-All tags must match the `<CUSTOM####>` format. Invalid or duplicate entries are skipped with a warning in the log.
+Tags must match the `<CUSTOM####>` format. Invalid or duplicate entries are skipped with a warning in the log.
 
 ---
 
-## Module Setup (NWScript)
+## Module setup (NWScript)
 
-To use custom colors in your module, add `SetCustomToken()` calls to your OnModuleLoad script.
+To use custom colors, add `SetCustomToken()` calls to your module's OnModuleLoad script.
 
-**NWN Color Format:** `<c###>` where each `#` is an ASCII character (32-255) representing RGB values.
+**NWN color format:** `<c###>` where each `#` is an ASCII character (32–255) representing an RGB component.
 
-**Example OnModuleLoad Script:**
+**Example OnModuleLoad script:**
 
 ```c
 // Color token setup - add to your OnModuleLoad script
@@ -268,35 +271,34 @@ void main()
 }
 ```
 
-**Note:** The actual color values use ASCII characters. `þ` is ASCII 254, `\x80` is ASCII 128 (hex), ` ` (space) is ASCII 32. Adjust these values to match your desired colors.
+The color values use ASCII characters. `þ` is ASCII 254, `\x80` is ASCII 128 (hex), and a space is ASCII 32. Adjust them to match your desired colors.
 
-## Important Notes for Existing Modules
+## Important notes for existing modules
 
-**If your module already uses color tokens:**
+If your module already uses color tokens, your `SetCustomToken()` numbers may differ from Radoub's defaults. You have two options.
 
-Your existing `SetCustomToken()` numbers may differ from Radoub's defaults. You have two options:
-
-**Option 1: Update token-colors.json (Recommended)**
+**Option 1: Update `token-colors.json` (recommended)**
 
 Edit `~/Radoub/token-colors.json` to match your module's existing token numbers.
 
-Example: If your module uses CUSTOM500 for red:
+If your module uses `CUSTOM500` for red:
+
 ```json
 { "name": "Red", "token": "<CUSTOM500>", "hexColor": "#FF0000" }
 ```
 
-**Option 2: Update Module Scripts**
+**Option 2: Update module scripts**
 
-Change your module's `SetCustomToken()` calls to match Radoub's default numbering (1000-1019).
+Change your module's `SetCustomToken()` calls to match Radoub's default numbering (1000–1019).
 
-**Important:** If you choose this option, you must also update all existing dialog files that reference the old token numbers. The token text (e.g., `<CUSTOM500>`) is stored literally in dialog files, so any conversations using old token numbers will need to be edited to use the new numbers.
+If you go this route, you must also update existing dialog files that reference the old numbers. The token text (e.g., `<CUSTOM500>`) is stored literally in dialog files.
 
-**Why This Matters:**
+**Why this matters:**
 
-- Tokens inserted by Radoub tools use the numbers from `token-colors.json`
-- If these don't match your module's `SetCustomToken()` calls, the game displays "invalid token" instead of colored text
-- The dialog file stores the literal token text (`<CUSTOM1001>`), not the resolved color
+- Tokens inserted by Radoub tools use the numbers in `token-colors.json`.
+- When those don't match the module's `SetCustomToken()` calls, the game shows "invalid token" instead of colored text.
+- The dialog file stores the literal token text (`<CUSTOM1001>`), not the resolved color.
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-24*
