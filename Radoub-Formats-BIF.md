@@ -12,7 +12,7 @@ BIF (Binary Interleaved File) archives store the actual resource data indexed by
 
 ---
 
-## Binary Layout
+## Binary layout
 
 ### Header (20 bytes)
 
@@ -26,7 +26,7 @@ BIF (Binary Interleaved File) archives store the actual resource data indexed by
 
 Fixed table follows variable table.
 
-### Variable Resource Entry (16 bytes)
+### Variable resource entry (16 bytes)
 
 | Offset | Size | Type | Description |
 |--------|------|------|-------------|
@@ -35,7 +35,7 @@ Fixed table follows variable table.
 | 8 | 4 | uint32 | FileSize |
 | 12 | 4 | uint32 | ResourceType |
 
-### Fixed Resource Entry (20 bytes)
+### Fixed resource entry (20 bytes)
 
 | Offset | Size | Type | Description |
 |--------|------|------|-------------|
@@ -49,7 +49,7 @@ Total size = PartCount * PartSize
 
 ---
 
-## Resource Extraction Flow
+## Resource extraction flow
 
 ```mermaid
 flowchart TB
@@ -64,7 +64,7 @@ flowchart TB
 
 ## Usage in Radoub.Formats
 
-### Basic Reading
+### Basic reading
 
 ```csharp
 using Radoub.Formats.Bif;
@@ -86,7 +86,7 @@ if (resource != null)
 }
 ```
 
-### Combined KEY/BIF Usage
+### Combined KEY/BIF usage
 
 ```csharp
 using Radoub.Formats.Key;
@@ -103,7 +103,7 @@ if (entry != null)
 }
 ```
 
-### Memory Management
+### Memory management
 
 ```csharp
 // Don't keep buffer if only reading metadata
@@ -117,30 +117,30 @@ var bif = BifReader.Read("data.bif", keepBuffer: true);
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Id Field
+### Id field
 
 The variable resource Id contains:
-- Top 12 bits: BIF index (must match KEY)
-- Bottom 20 bits: Index within this BIF's variable table
+- Top 12 bits — BIF index (must match KEY)
+- Bottom 20 bits — Index within this BIF's variable table
 
 ```csharp
 int variableTableIndex = (int)(id & 0xFFFFF);
 ```
 
-### Large Files
+### Large files
 
 BIF files can be hundreds of MB. The `keepBuffer` parameter controls whether the entire file is kept in memory:
-- `true` (default): Keep buffer for fast extraction
-- `false`: Release after parsing metadata
+- `true` (default) — Keep buffer for fast extraction
+- `false` — Release after parsing metadata
 
 For very large BIFs, consider using `GameResourceResolver` which handles caching automatically.
 
-### Fixed Resources
+### Fixed resources
 
 Fixed resources are primarily used for tileset data. Most tools only need variable resources.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
