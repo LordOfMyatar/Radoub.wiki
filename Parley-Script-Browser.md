@@ -6,143 +6,141 @@ Find and assign scripts to dialog nodes.
 
 ## Opening
 
-1. Select a node in the tree
-2. Go to **Properties Panel → Scripts Tab**
-3. Click **Browse** next to script field
+1. Select a node in the tree.
+2. Open **Properties Panel → Scripts Tab**.
+3. Click **Browse** next to a script field.
 
 ---
 
-## Script Sources
+## Script sources
 
-The browser searches these locations:
+The browser searches three locations:
 
 | Source | Icon | Description |
 |--------|------|-------------|
-| Module | (none) | `.nss` files in dialog directory |
-| HAK | [HAK] | Scripts from HAK/ERF archives |
-| Built-in | [BIF] | Base game scripts from BIF archives |
+| Module | (none) | `.nss` files in the dialog directory |
+| HAK | `[HAK]` | Scripts from HAK or ERF archives |
+| Built-in | `[BIF]` | Base-game scripts from BIF archives |
 
-### Module Scripts
+### Module scripts
 
-- Searches dialog file's directory by default
+- Searches the dialog file's directory by default
 - Also checks `RadoubSettings.CurrentModulePath` (set by Trebuchet for cross-tool integration)
-- Handles `.mod` file unpacking (checks temp directories)
-- Finds all `.nss` files recursively
-- Can override location with browse button
+- Handles unpacked `.mod` files (checks temp directories)
+- Finds `.nss` files recursively
+- The browse button overrides the location
 
-### HAK Scripts
+### HAK scripts
 
-- Toggle with "Show HAK" checkbox
-- Scans for HAK files in: dialog directory, override path, NWN user hak folder
-- Source shown as "HAK: filename.hak"
-- Full source preview available (extracts `.nss` from archives)
+- Toggle through the **Show HAK** checkbox
+- Scans the dialog directory, override path, and NWN user HAK folder
+- Source shown as `HAK: filename.hak`
+- Full source preview available (extracts `.nss` from the archive)
 - HAK metadata is cached for fast repeated access
 
-### Built-in Scripts
+### Built-in scripts
 
-- Toggle with "Show built-in" checkbox
-- Requires game path configured in Settings
-- Source shown as "BIF: filename"
-- Full source preview available (NWN:EE includes `.nss` source files)
-
----
-
-## Search Location
-
-Default: Dialog file's directory (where `.dlg` and `.nss` files co-locate).
-
-### Location Override
-
-1. Click **browse...** to select alternate folder
-2. Path shown (sanitized with `~` for privacy)
-3. **reset** returns to dialog directory
-4. Override is per-session only
+- Toggle through the **Show built-in** checkbox
+- Requires the game path in Settings
+- Source shown as `BIF: filename`
+- Full source preview available (NWN:EE ships `.nss` source files)
 
 ---
 
-## Script List
+## Search location
 
-Shows scripts found in search location:
+Default: the dialog file's directory (where `.dlg` and `.nss` files co-locate).
+
+### Location override
+
+1. Click **browse...** to select another folder.
+2. The path displays sanitized with `~` for privacy.
+3. **reset** returns to the dialog directory.
+4. The override is per-session only.
+
+---
+
+## Script list
+
+Lists scripts found in the search location:
 
 | Icon | Meaning |
 |------|---------|
 | (none) | Module script (`.nss` available) |
-| [HAK] | HAK script (from ERF/HAK archive) |
-| [BIF] | Built-in game script (from BIF) |
+| `[HAK]` | HAK script (from ERF or HAK archive) |
+| `[BIF]` | Built-in script (from BIF) |
 
-Scripts are sorted by priority: module first, then HAK, then built-in (alphabetically within each). This matches NWN's resource resolution order — module scripts override HAK scripts, which override built-in scripts.
+Scripts sort by NWN resource priority: module first, then HAK, then built-in (alphabetical within each tier). Module scripts override HAK; HAK overrides built-in.
 
 ---
 
-## Script Preview
+## Script preview
 
-Right panel shows script source:
+The right panel shows the script source:
 
 - Syntax highlighting
 - Parameter declarations visible
 - Read-only view
 
-**HAK scripts:** Source extracted directly from archive.
+**HAK scripts** — source extracted directly from the archive.
 
-**Built-in scripts:** Source extracted from game BIF files (NWN:EE includes `.nss` source).
-
----
-
-## Assigning Scripts
-
-1. Select script in list
-2. Click **Select** or double-click
-3. Script name appears in node's script field
-
-You can also type script names directly - they don't have to be in the browser list.
+**Built-in scripts** — source extracted from BIF files (NWN:EE ships `.nss` source).
 
 ---
 
-## Script Parameters
+## Assigning scripts
 
-After selecting a script, configure parameters:
+1. Select a script in the list.
+2. Click **Select** or double-click.
+3. The script name fills the node's script field.
 
-### Adding Parameters
+You can also type a script name directly — it does not have to appear in the browser list.
 
-1. Click **+** button in parameters section
-2. Enter key and value
-3. Parameters auto-trim whitespace
+---
 
-### Parameter Suggestions
+## Script parameters
+
+After selecting a script, configure parameters.
+
+### Adding parameters
+
+1. Click `+` in the parameters section.
+2. Enter the key and value.
+3. Parley auto-trims whitespace.
+
+### Parameter suggestions
 
 Click **Suggest** to see:
-- Parameters declared in script
+
+- Parameters declared in the script
 - Previously used parameters (cached)
 
-### Parameter Caching
+### Parameter caching
 
 Parley caches parameter information:
-- Scans scripts for parameter declarations
-- Remembers parameters you've used
-- Configure in [Settings](Settings#parameters)
+
+- Scans scripts for declarations
+- Remembers used values
+- Configure through [Settings](Parley-Settings#parameters)
 
 ---
 
-## External Editor
+## External editor
 
-Click **Edit Script** to open in your configured editor.
+**Edit Script** opens the script in your configured editor.
 
-- Only available for module scripts (not HAK or built-in)
-- Configure editor path in **Settings → Resource Paths → External Editor**
+- Available only for module scripts (not HAK or built-in)
+- Configure the editor path in **Settings → Resource Paths → External Editor**
 
 ---
 
-## Implementation Notes
+## See also
 
-The Script Browser uses a shared `ScriptBrowserWindow` from Radoub.UI (used by Parley, Fence, and other tools). Each tool provides a context via `IScriptBrowserContext` that controls search locations and resource availability.
-
-## See Also
-
-- [Properties Panel](Parley-Properties-Panel) - Scripts tab details
-- [Settings](Parley-Settings) - Resource paths and parameter settings
+- [Properties Panel](Parley-Properties-Panel) — Scripts tab details
+- [Settings](Parley-Settings) — resource paths and parameter settings
 
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
