@@ -1,10 +1,10 @@
-# Properties Panel
+# Properties panel
 
-Edit node details: text, scripts, sounds, and metadata.
+Edit node details — text, scripts, sounds, and metadata.
 
 ---
 
-## Node Tab
+## Node tab
 
 Basic node properties:
 
@@ -12,59 +12,58 @@ Basic node properties:
 
 | Field | Description |
 |-------|-------------|
-| Comment | Internal notes (not shown in-game) |
+| Comment | Internal notes (not visible in-game) |
 | Quest/Journal | Link to journal entries |
 | Sound | Voiceover audio file |
 
-**Sound field**: Click browse (`...`) to open [Sound Browser](Parley-Sound-Browser).
+For the **Sound** field, click browse (`...`) to open the [Sound Browser](Parley-Sound-Browser).
 
 ---
 
-## Scripts Tab
+## Scripts tab
 
 Manage conditional and action scripts.
 
 <img src="images/Tab_Scripts.png" alt="Scripts Tab" width="60%">
 
-### Conditional Scripts (Appears When)
+### Conditional scripts (Appears When)
 
-Controls when a dialog option appears:
+Controls whether a dialog option appears:
 
 | Field | Description |
 |-------|-------------|
-| Script Name | NWScript that returns TRUE/FALSE |
+| Script Name | NWScript that returns `TRUE`/`FALSE` |
 | Parameters | Script parameters (auto-trimmed) |
 
 **Buttons:**
-- **Browse**: Open [Script Browser](Parley-Script-Browser)
-- **Suggest**: Show cached parameter suggestions
-- **Edit**: Open in external editor
 
-### Action Scripts
+- **Browse** — open the [Script Browser](Parley-Script-Browser)
+- **Suggest** — show cached parameter suggestions
+- **Edit** — open in the external editor
 
-Executes when node is selected:
+### Action scripts
 
-Same fields and buttons as conditional scripts.
+Run when the node is selected. Same fields and buttons as conditional scripts.
 
-### Script Parameters
+### Script parameters
 
-- Auto-trim removes leading/trailing whitespace
-- Parameter browser shows available parameters from script
-- Cached suggestions based on script analysis
-- See [Settings](Parley-Settings) for parameter configuration
+- Auto-trim strips leading and trailing whitespace
+- The parameter browser shows declared parameters from the script
+- Cached suggestions come from script analysis
+- See [Settings](Parley-Settings) for cache configuration
 
 ---
 
-## Node Text Panel
+## Node text panel
 
 Quick access to frequently edited properties:
 
 | Field | Description |
 |-------|-------------|
-| Text | Dialog text shown in-game |
+| Text | In-game dialog text |
 | Speaker Tag | NPC speaker identifier |
 
-### Speaker Visuals
+### Speaker visuals
 
 Customize per-speaker colors and shapes:
 
@@ -74,47 +73,47 @@ Customize per-speaker colors and shapes:
 | Owner (default NPC) | Orange square | No |
 | Named NPCs | Hash-assigned | Yes |
 
-Click speaker icon to customize. See [Color-Coded NPCs](Parley-Color-Coded-NPCs).
+Click the speaker icon to customize. See [Color-Coded NPCs](Parley-Color-Coded-NPCs).
 
-### NPC Info Display
+### NPC info display
 
-For NPC dialog nodes, Parley displays additional creature information below the speaker field:
+For NPC dialog nodes, Parley shows creature info below the speaker field:
 
 | Info | Description |
 |------|-------------|
-| **Portrait** | Portrait ResRef from creature blueprint |
-| **Soundset** | Soundset name and gender from creature blueprint |
+| **Portrait** | Portrait ResRef from the creature blueprint |
+| **Soundset** | Soundset name and gender from the creature blueprint |
 
-This information is resolved by looking up the speaker tag in cached UTC files from your module.
+The data resolves through cached UTC files from the module.
 
-### Soundset Preview
+### Soundset preview
 
 When an NPC has a valid soundset, a preview panel appears:
 
-1. Select a sound type from the dropdown (Hello, Goodbye, Attack, Death, etc.)
-2. Click the play button to hear the sound
-3. Sounds are loaded from SSF files via the game data service
+1. Pick a sound type from the dropdown (Hello, Goodbye, Attack, Death, etc.).
+2. Click play.
+3. Sounds load from SSF files through the game data service.
 
 ---
 
-## Scrap Panel
+## Scrap panel
 
 Holds deleted nodes for recovery:
 
-- Persists between sessions (unlike Aurora Toolset)
-- **Restore**: Recover individual nodes
-- **Clear**: Empty scrap contents
+- Persists between sessions (unlike the Aurora Toolset)
+- **Restore** — recover individual nodes
+- **Clear** — empty the scrap
 
 ---
 
-## See Also
+## See also
 
-- [Sound Browser](Parley-Sound-Browser) - Find audio files
-- [Script Browser](Parley-Script-Browser) - Find scripts
-- [Editing Dialogs](Parley-Editing-Dialogs) - Tree navigation
+- [Sound Browser](Parley-Sound-Browser) — find audio files
+- [Script Browser](Parley-Script-Browser) — find scripts
+- [Editing Dialogs](Parley-Editing-Dialogs) — tree navigation
 
 ---
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
