@@ -31,7 +31,7 @@ flowchart TB
     Restrictions --> WontBuy[WillNotBuy]
 ```
 
-### Identity Fields
+### Identity fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -41,7 +41,7 @@ flowchart TB
 | Comment | string | Designer comment |
 | PaletteID | byte | Toolset palette ID |
 
-### Pricing Fields
+### Pricing fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -51,19 +51,19 @@ flowchart TB
 | MaxBuyPrice | int | -1 | Max price store pays (-1 = no limit) |
 | IdentifyPrice | int | 100 | Cost to identify (-1 = unavailable) |
 
-**Pricing Example**:
-- Item base value: 100 gold
-- MarkUp = 150: Player pays 150 gold to buy
-- MarkDown = 50: Player receives 50 gold when selling
+**Pricing example**:
+- Item base value — 100 gold
+- MarkUp = 150 — Player pays 150 gold to buy
+- MarkDown = 50 — Player receives 50 gold when selling
 
-### Black Market Fields
+### Black market fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
 | BlackMarket | bool | false | Store buys stolen items |
 | BM_MarkDown | int | 25 | Buy price % for stolen items |
 
-### Script Fields
+### Script fields
 
 | Property | Description |
 |----------|-------------|
@@ -72,7 +72,7 @@ flowchart TB
 
 ---
 
-## Store Panels
+## Store panels
 
 Stores have 5 inventory panels:
 
@@ -102,7 +102,7 @@ Stores have 5 inventory panels:
 
 ---
 
-## Buy Restrictions
+## Buy restrictions
 
 ### WillOnlyBuy
 
@@ -112,13 +112,13 @@ List of base item types (baseitems.2da indices) the store will **exclusively** b
 
 List of base item types the store will **refuse** to buy.
 
-**Example**: A weapons-only store might have:
+**Example** — A weapons-only store might have:
 - `WillOnlyBuy = [1, 2, 3, 4, ...]` (weapon base item indices)
 - Or `WillNotBuy = [16, 17, 18, ...]` (armor, clothing indices)
 
 ---
 
-## GFF Field Mapping
+## GFF field mapping
 
 UTM files use these GFF fields:
 
@@ -247,7 +247,7 @@ byte[] buffer = UtmWriter.Write(utm);
 File.WriteAllBytes("my_store.utm", buffer);
 ```
 
-### Using GameDataService for 2DA Lookups
+### Using GameDataService for 2DA lookups
 
 ```csharp
 using Radoub.Formats.Services;
@@ -267,7 +267,7 @@ foreach (int baseItemId in utm.WillNotBuy)
 
 ---
 
-## Round-Trip Support
+## Round-trip support
 
 UTM reader/writer supports round-trip editing:
 
@@ -293,26 +293,26 @@ File.WriteAllBytes("output.utm", buffer);
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Panel Struct IDs
+### Panel struct IDs
 
 Store panels use the GFF struct ID to identify the panel type. Panel 0 (Armor) has struct type 0, Panel 4 (Weapons) has struct type 4.
 
-### Infinite Stock
+### Infinite stock
 
 When `Infinite = true`, the item never depletes regardless of player purchases. Useful for "standard" inventory items. Limited stock items (`Infinite = false`) are removed when purchased.
 
-### Pricing Percentages
+### Pricing percentages
 
 - MarkUp/MarkDown are percentages of the item's calculated value
 - 100 = base price, higher = more expensive
 - Store appraisal affects actual prices shown to player
 
-### Black Market
+### Black market
 
 When `BlackMarket = true`, the store accepts items with the "Stolen" flag set. `BM_MarkDown` typically offers lower prices than `MarkDown` for regular items.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24* <!-- verified no Utm/ parser changes since 2026-04-22 -->
