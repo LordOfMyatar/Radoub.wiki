@@ -1130,4 +1130,5 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-04-19*
+*Page freshness: 2026-05-24* <!-- verified no changes to documented subsystems since 2026-04-19 -->
+

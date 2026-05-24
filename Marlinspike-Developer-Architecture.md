@@ -388,6 +388,86 @@ Fallback provider that recursively walks any GFF struct tree. Matches string-typ
 
 ---
 
+## Rename Subsystem (PR #2169, Issue #1926)
+
+Filename/ResRef rename mode extends search with module-wide resource renames. Surfaced via "Include filename/ResRef" checkbox in `MarlinspikePanel`. When on, search returns filename matches (via `FilenameSearchProvider`) alongside content matches; clicking Replace dispatches to `ResRefRenameOrchestrator` instead of `BatchReplaceService.ExecuteReplaceAsync`.
+
+### Component Map
+
+```
+Radoub.Formats/Search/Rename/
+  ResRefScopeTier.cs           — enum: TypedGffField | DlgScriptParam | NssQuotedString | NssBareSubstring
+  ResRefValidationResult.cs    — record (IsValid, NormalizedName, Error, Warning, AutoSuffixApplied)
+  ResRefValidator.cs           — pure logic: trim, lowercase, 16-char, char-class, leading-digit, auto-suffix _2.._99 + truncation
+  ResRefReference.cs           — model: one discovered reference (FilePath, Location, OldValue, NewValue, ScopeTier, IsSelected)
+  ResRefRenamePlan.cs          — model: one rename op (OldName, NewName, ResourceType, Validation, SourceFilePath, TargetFilePath, References[], IsSelected)
+  ResRefReferenceScanner.cs    — pure GFF traversal: registry-driven top-level walk + per-type nested handlers (GIT, UTC/BIC, UTP, UTM, DLG, IFO)
+
+Radoub.UI/Services/Search/
+  FilenameSearchProvider.cs    — module-scoped (NOT IFileSearchProvider); scans dir for filename matches
+  NssReferenceScanner.cs       — Tier 3 plain-text .nss scan; quoted = high confidence, bare substring = low confidence (de-duped against quoted)
+  ResRefRenameOrchestrator.cs  — 5-phase execute: preflight (mtime+size) → backup → references-first → rename → verify → rollback
+  GffReferenceLocationApplier.cs — parses Location string ("Creature List > Item N > TemplateResRef", "Entry N > Sound", "Entry N > ActionParams[P] (key)", UTM panel dynamic-name lookup) and writes the new value
+  Models/ResRefRenameResult.cs — execute outcome (Success, RenamedFiles, ReferencesUpdated, BackupManifest, RollbackAttempted)
+
+Trebuchet/
+  Services/RenameDispatchHelpers.cs — pure helpers: HasFilenameMatches, BuildRenamePlansFromPreview, BuildExistingResRefIndex, ApplyReplacement, PopulateReferencesAsync (with allowedFilePaths for surgical mode)
+  Views/AutoSuffixCollisionDialog.axaml(.cs) — Continue / PickAnother / Cancel
+  Controls/MarlinspikePanel.axaml.cs — DispatchResRefRenameAsync wires the orchestrator; OnReplaceSelectedClick reads ResultsTree.SelectedItem.Tag (per the codebase's tree pattern, NOT DataContext)
+  ViewModels/MarlinspikePanelViewModel.cs — SearchFilenameResRef + IncludeNss (18th file-type) flags; CanSearch widened to allow filename-only search
+```
+
+### IsReplaceable Bypass
+
+ResRef fields have `IsReplaceable = false` by design (preventing accidental rewrites). The rename path bypasses this via a parameter, NOT registry mutation:
+
+- `BatchReplaceService.PreviewReplace(..., bool allowResRefReplace = false)` — when true, the filter widens to `match.Field.IsReplaceable || match.Field.FieldType == SearchFieldType.ResRef`
+- `BatchReplacePreview.AllowResRefReplace` — carried to `ExecuteReplaceAsync`
+- `ReplaceOperation.AllowResRefReplace` — propagated to per-operation `SearchProviderBase.ReplaceStringField`, which honors the same widening
+
+The static `FieldDefinition` instances are never mutated. Default false preserves existing behavior for non-rename callers.
+
+### Surgical Scope (Path 1)
+
+Per-row tree selection scopes the rename. `RenameDispatchHelpers.PopulateReferencesAsync` takes an optional `allowedFilePaths` set; only those paths are scanned for references. Unselected files are untouched. Lets users split one NPC into two while preserving original references.
+
+```
+DispatchResRefRenameAsync(preview, selectionFilter)
+  → BuildRenamePlansFromPreview  (filename matches → plans)
+  → auto-suffix dialog per plan (if Validation.AutoSuffixApplied)
+  → PopulateReferencesAsync(plans, moduleDir, includeNss, criteria, allowedFilePaths)
+  → CaptureSnapshots(paths)  (mtime+size for preflight)
+  → ResRefRenameOrchestrator.ExecuteAsync(plans, moduleName, snapshots)
+```
+
+### 5-Phase Execute Model
+
+```
+Phase 1: Preflight    — re-read mtime+size; abort if drift detected since snapshot
+Phase 2: Backup       — BackupService.BackupFilesAsync(all touched files)
+Phase 3a: GFF refs    — per file: read GFF, apply each ref via GffReferenceLocationApplier, atomic write (temp + rename)
+Phase 3b: NSS refs    — per .nss file: text replace in reverse offset order, atomic write
+Phase 3c: Rename      — File.Move each source → target (last so refs don't break mid-execute)
+Phase 4: Verify       — confirm targets exist, no orphans; throw on failure
+Phase 5: Change log   — return ResRefRenameResult with manifest
+
+Rollback (on any Phase 3+ exception):
+  - Reverse completed renames (File.Move back)
+  - BackupService.RestoreAsync(manifest) → restores content via SHA256-verified backups
+```
+
+### Known Gaps (filed as followups)
+
+- #2178 — ITP references not yet scanned; ITP needs a branch in `ResRefReferenceScanner`
+- #2179 — Multi-select via row checkboxes + conflict popup (current tree is single-select)
+- #2180 — Optional case-preservation (currently always lowercases per Aurora convention)
+- #2181 — Reverse rename orphan bug when filenames are substring of each other
+- #2182 — Validator error wording clarity
+- #2183 — `.nss` "no editor" — wire default external editor
+- #2184 — Auto-suffix dialog sizing/resize
+
+---
+
 ## Usage Guidelines
 
 ### Adding a New Search Provider
@@ -434,4 +514,4 @@ When the user presses F3/Enter, the `SearchBar.NavigateToMatch` event fires. Eac
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-23* <!-- updated by PR #2169 (filename/ResRef rename subsystem) -->

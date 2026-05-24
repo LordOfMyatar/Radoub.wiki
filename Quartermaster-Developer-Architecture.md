@@ -43,14 +43,7 @@ Quartermaster/
 ├── Quartermaster/
 │   ├── App.axaml(.cs)
 │   ├── Program.cs
-│   ├── Controls/
-│   │   ├── MeshSkipHeuristic.cs           # Texture-based tiny trimesh skip logic (#2057)
-│   │   ├── ModelPreviewGLControl.cs      # OpenGL 3D model preview (render loop, mesh/texture)
-│   │   ├── ModelViewController.cs       # Camera state, transforms, skinning (pure math)
-│   │   ├── OpenGLShaderManager.cs       # Shader compile/link/uniforms (GL lifecycle)
-│   │   ├── SmoothGroupNormals.cs        # Smoothgroup-aware per-corner normal computation (#2026)
-│   │   └── VertexWelder.cs              # (position, normal, UV) deduplication (#2026)
-│   ├── Views/
+│   ├── Views/                            # (renderer + texture pipeline moved to Radoub.UI in #2156)
 │   │   ├── MainWindow.axaml(.cs)         # Main window (9 partial files)
 │   │   ├── MainWindow.CreatureBrowser.cs
 │   │   ├── MainWindow.FileOps.cs
@@ -149,7 +142,7 @@ Quartermaster/
 │       ├── ItemIconService.cs              # Item icon resolution
 │       ├── LevelHistoryService.cs          # Level progression tracking
 │       ├── LevelUpApplicationService.cs    # LUW apply logic (UI-independent)
-│       ├── ModelService.cs                 # 3D model loading (hardened MDL parser)
+│       ├── ModelService.cs                 # Creature appearance + armor lookup; delegates part composition to Radoub.UI.MdlPartComposer (#2159)
 │       ├── PaletteColorService.cs          # PLT color palette data
 │       ├── QuartermasterScriptBrowserContext.cs
 │       ├── ScriptTemplateService.cs        # Aurora Toolset script template INI import/export
@@ -157,8 +150,9 @@ Quartermaster/
 │       ├── SkillDisplayHelper.cs           # Static: INamedItem/ISortableSkill, FilterByName<T>, SortForDisplay<T>, SortSelectedFeats
 │       ├── SkillService.cs                 # Skill calculations
 │       ├── SpellService.cs                 # Spell lookup, auto-assign, caster detection
-│       ├── TextureService.cs               # PLT/TGA/DDS texture handling
 │       └── ValidationLevel.cs             # Enum: None (CE) / Strict (LG) rule enforcement + ComboBox mapper
+│
+│       (TextureService.cs moved to Radoub.UI/Services/ in #2156)
 └── Quartermaster.Tests/
     ├── TestCollections.cs
     ├── AbilityPointBuyServiceTests.cs
@@ -182,8 +176,6 @@ Quartermaster/
     ├── LevelUpSkillDisplayTests.cs
     ├── WizardDisplayItemTests.cs
     ├── MetamagicTests.cs
-    ├── ModelServiceBoneTransformTests.cs
-    ├── ModelServiceSeamOverlapTests.cs
     ├── NcwHardeningTests.cs
     ├── PaletteColorServiceTests.cs
     ├── PrestigePrerequisiteTests.cs
@@ -377,8 +369,8 @@ flowchart TB
 | `AppearanceService` | `GetAppearanceName()`, `GetAllPortraits()`, `GetAllFactions()`, `GetPackagesForClass()`, `ResolveAppearanceSources()` (BIF/HAK/Override, prefix matching for part-based skeletons) |
 | `SpellService` | `GetSpellName()`, `GetSpellInfo()`, `IsCasterClass()`, `IsArcaneCaster()`, `IsDivineCaster()` |
 | `ItemIconService` | `GetItemIconPath()`, `ResolveIcon()` |
-| `ModelService` | `GetModelPath()`, `FindModelResource()` (hardened: depth/recursion limits, cycle detection) |
-| `TextureService` | `GetTexturePath()`, `LoadTexture()` (PLT → TGA → DDS fallback, BioWare DDS conversion). Palette and rendered-texture caches are `LruCache<K,V>` (capacities 128 / 64) to bound session memory (#2034). |
+| `ModelService` | `LoadCreatureModel()`, `LoadModel()`, `GetArmorColors()`, `LoadEquippedArmor()`, `BuildModelPrefix()`. Creature-specific only — part-mesh composition delegated to `Radoub.UI.Services.MdlPartComposer` (#2159, PR3a). `LoadPartBasedCreatureModel` is a thin adapter that resolves armor overrides + human fallback (`pmh0`/`pfh0`) at name-construction time, then calls `_composer.Compose(basePrefix, parts)`. |
+| `TextureService` | **Moved to `Radoub.UI.Services` in #2156.** `GetTexturePath()`, `LoadTexture()` (PLT → TGA → DDS fallback, BioWare DDS conversion). Palette and rendered-texture caches are `LruCache<K,V>` (capacities 128 / 64) to bound session memory (#2034). QM still constructs its own per-MainWindow instance. |
 | `PaletteColorService` | `GetColorByIndex()`, `GetPaletteColors()` (cached) |
 | `ScriptTemplateService` | `LoadTemplate()`, `SaveTemplate()` — Aurora Toolset INI format import/export |
 | `CharacterSheetService` | `ExportAsText()`, `ExportAsMarkdown()` |
@@ -424,6 +416,10 @@ public class SettingsService : INotifyPropertyChanged
 | `RecentFilesMenuHelper` | Cross-tool recent files menu |
 | `WindowPositionHelper` | Window state persistence |
 | `FileBrowserPanelBase` Copy-to-Module | `CreatureBrowserPanel` inherits Copy-to-Module from the shared base (#2065) — right-click BIF/HAK creature opens dialog for TemplateResRef/Tag/FirstName edit; override `ApplyUtcCopyCustomizations` mutates UTC bytes. LastName preserved. |
+| `FileBrowserPanelBase` Name/Tag sort + search | Sprint 4 of epic #2186 (#2201, PR #2213). `MainWindow.axaml.cs` holds an `ISharedPaletteCacheService` pointing at `~/Radoub/Cache/CreaturePalette/` (per-resource subdirectory, isolated from `ItemPalette` + `StorePalette`). `InitializePanels` wires the cache + `_gameDataService` onto the panel. After a successful `SaveFile()`, `BrowserSaveNotifier.NotifyAsync(creatureBrowserPanel, _currentFilePath)` fires fire-and-forget so the saved row's `Tag` / `DisplayLabel` refresh in place without a full reindex. `CreatureBrowserPanel.IndexMetadataAsync` uses a GFF-direct read helper that handles both UTC and BIC file types (`UtcReader.Read` / `BicReader.Read` would reject the wrong header) — BIC vault rows hydrate alongside UTC blueprints. Module + vault rows always GFF-read; ServerVault rows skip the cache (disambiguated `entry.Name = "{resref} ({playerName})"` would not match a ResRef-keyed cache). |
+| `Radoub.UI.Controls.ItemDetailsPanel` | InventoryPanel right-hand details column (#1996, PR #2151) — extracted from QM and adopted by Fence; bound via `DataContext = ItemViewModel`. `UpdateItemDetails(ItemViewModel?)` resolves cache-loaded items via `ItemResolver` and eagerly loads placeholder icon from `avares://Radoub.UI/{IconPath}` when `IconBitmap` is null (the shared panel binds `IconBitmap` directly with no path-based fallback). |
+| `Radoub.UI.Controls.ModelPreviewGLControl` + helpers | OpenGL renderer + `OpenGLShaderManager`, `MeshSkipHeuristic`, `SmoothGroupNormals`, `VertexWelder`, `ModelViewController`, `TextureService` — all promoted from QM in PR #2156 (#1908 prep). `AppearancePanel` is now a thin Quartermaster-specific wrapper around the shared renderer; `SetTextureService` / `SetModelService` plumbing unchanged. Memory hardening from #2034 preserved verbatim across the move. |
+| `Radoub.UI.Services.MdlPartComposer` + `MdlPartBoneMap` + `MdlPartNaming` | Generic skeleton+parts → composite `MdlModel` composer extracted from QM `LoadPartBasedCreatureModel` in PR #2160 (PR3a of #1908). Two entry points: `Compose(skeletonResRef, parts, adjustSeams)` for armor / creature body (mesh re-parenting under skeleton bones, body-part bitmap-field override, head/neck/chest seam-overlap nudge for #1557, composite bounds aggregation), and `ComposeFlat(partResRefs)` for skeleton-less composite weapons. `MdlPartBoneMap.GetBoneNameForPart(partType)` maps the 19 NWN body part types (`head`, `chest`, `shol`, `bicepl`, etc.) to skeleton bone names (`head_g`, `torso_g`, `lshoulder_g`, `lbicep_g`, etc.). `MdlPartNaming.BuildBodyPartName(prefix, partType, n)` is the pure-string `{prefix}_{partType}{n:D3}` helper. Tests live in `Radoub.UI.Tests/Services/`. |
 
 ---
 
@@ -513,14 +509,23 @@ Both input classes encapsulate all wizard step data, enabling offline testing wi
 
 [Table of Contents](#table-of-contents)
 
-OpenGL-based creature appearance rendering split across six classes:
+OpenGL-based creature appearance rendering split across six classes. **All renderer classes moved to `Radoub.UI` in PR #2156**, and the part-mesh composition logic (formerly `ModelService.LoadPartBasedCreatureModel`'s ~250 lines of bone walks, mesh re-parenting, seam-overlap, and bounds aggregation) moved to `Radoub.UI.Services.MdlPartComposer` in **PR #2160** (PR3a of #1908). Quartermaster's role is now: provide creature-specific resolution (appearance.2da → race/gender/phenotype prefix, equipped-armor lookup, human-fallback prefix), build a `(partType, resRef)` list, and delegate composition to the shared composer. `ModelService.cs` shrunk from 870 to 389 lines (-481 net) across the move.
 
-- **ModelPreviewGLControl** — Avalonia `OpenGlControlBase` subclass: render loop, mesh buffer assembly, texture upload, animation tick
-- **ModelViewController** — Pure math: camera state (rotation / zoom / pan target), world transforms, skinning transforms, pose override (#2124). No GL dependency, fully testable.
-- **OpenGLShaderManager** — GL lifecycle: shader compilation, linking, uniform setters. Owns shader program handle.
-- **SmoothGroupNormals** — Per-corner normal computation from face plane normals and SurfaceId smoothgroup bitmasks (#2026). Pure static helper, no dependencies.
-- **VertexWelder** — Deduplicates face-corner vertex streams by `(position, normal, UV)` triple (#2026). Pure static helper.
-- **MdlAnimationEvaluator** (Radoub.Formats) — Samples a named animation's per-node position/orientation/scale keyframes at a given time, returning a `Dictionary<string, NodePose>` for the render pipeline (#2124).
+| Class | Location | Role |
+|-------|----------|------|
+| **ModelPreviewGLControl** | `Radoub.UI.Controls` | Avalonia `OpenGlControlBase` subclass: render loop, mesh buffer assembly, texture upload, animation tick |
+| **ModelViewController** | `Radoub.UI.Services` | Pure math: camera state (rotation / zoom / pan target), world transforms, skinning transforms, pose override (#2124). No GL dependency, fully testable. |
+| **OpenGLShaderManager** | `Radoub.UI.Controls` | GL lifecycle: shader compilation, linking, uniform setters. Owns shader program handle. |
+| **SmoothGroupNormals** | `Radoub.UI.Controls` | Per-corner normal computation from face plane normals and SurfaceId smoothgroup bitmasks (#2026). Pure static helper, no dependencies. |
+| **VertexWelder** | `Radoub.UI.Controls` | Deduplicates face-corner vertex streams by `(position, normal, UV)` triple (#2026). Pure static helper. |
+| **MeshSkipHeuristic** | `Radoub.UI.Controls` | Texture-based skip rule for tiny bone-visualisation trimeshes (#2057). Pure static helper. |
+| **TextureService** | `Radoub.UI.Services` | PLT/TGA/DDS texture loading, palette layered texture rendering. LRU caches preserved (palette 128, rendered 64). |
+| **MdlAnimationEvaluator** | `Radoub.Formats` | Samples a named animation's per-node position/orientation/scale keyframes at a given time, returning a `Dictionary<string, NodePose>` for the render pipeline (#2124). |
+| **MdlPartComposer** | `Radoub.UI.Services` | Generic skeleton+parts → composite `MdlModel`. `Compose()` for armor / creature body (with bone re-parenting + #1557 seam-overlap nudge); `ComposeFlat()` for skeleton-less composite weapons (#1908 PR3a, #2160). Used by QM `ModelService` and by Relique's PR3b 3D item preview wiring. |
+| **MdlPartBoneMap** | `Radoub.UI.Services` | Static partType → `bone_g` lookup table (19 entries; `head` → `head_g`, `chest` → `torso_g`, `shol` → `lshoulder_g`, etc.). |
+| **MdlPartNaming** | `Radoub.UI.Services` | Static `BuildBodyPartName(prefix, partType, n)` → `{prefix}_{partType}{n:D3}`. |
+
+QM's `AppearancePanel` is now a thin wrapper that constructs per-window `TextureService` and `ModelService` instances and forwards them to the shared renderer via `SetTextureService` / `SetModelService` (existing API, unchanged). `ModelService` itself constructs an `MdlPartComposer` in its ctor and delegates all part-mesh assembly to it.
 
 ### Rendering Pipeline
 
@@ -990,8 +995,6 @@ dotnet test Quartermaster/Quartermaster.Tests
 | LevelUpApplicationServiceTests | LUW apply logic, CON retroactivity, round-trip validation |
 | NcwHardeningTests | Invalid feats, voice set req, point-buy variance |
 | PaletteColorServiceTests | Color utilities (~24 tests) |
-| ModelServiceBoneTransformTests | SRT transforms, seam overlap detection |
-| ModelServiceSeamOverlapTests | Vertex overlap at joints |
 | ScriptBrowserContextTests | Path resolution, module dirs |
 | ScriptTemplateServiceTests | INI parsing, save, round-trip (~13 tests) |
 | RoundTripValidationTests | Character creation and level-up round-trips |
@@ -1071,4 +1074,5 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-04-29*
+*Page freshness: 2026-05-24* <!-- updated by PR #2160 + PR #2213 -->
+

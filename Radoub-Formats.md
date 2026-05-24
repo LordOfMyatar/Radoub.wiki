@@ -394,8 +394,11 @@ int utmPanel = service.GetStorePanelForBaseItem(baseItemIndex);
 | `ModelType` | `int` | 0=Simple, 1=Layered, 2=Composite, 3=Armor (Relique) |
 | `Stacking` | `int` | Max stack size (1=single, >1=stackable) |
 | `ChargesStarting` | `int` | Initial charges (0=none, >0=charge-based) |
+| `WeaponWield` | `int` | `baseitems.2da` WeaponWield column. -1 = `****` (default melee handling) |
 
-**Computed properties**: `IsStackable`, `HasCharges`, `HasColorFields`, `HasArmorParts`, `HasModelParts`, `HasMultipleModelParts`
+**Computed properties**: `IsStackable`, `HasCharges`, `HasColorFields`, `HasArmorParts`, `HasModelParts`, `HasMultipleModelParts`, `IsHeldWeapon`
+
+**`IsHeldWeapon`** (PR #2157 #1908): true when `WeaponWield ∈ {-1, 4, 5, 6, 8, 10, 11}` — covers default-melee, polearm, bow, crossbow, two-bladed, sling, and thrown weapons. Used by Relique's `ItemPreviewController` to decide whether to apply the 90° X trophy rotation when previewing the item (held weapons are authored along +Y forward, since in-game they get their orientation from the rhand/lhand bone).
 
 **Fallback**: Hardcoded list of ~60 common base items if 2DA unavailable.
 
@@ -623,4 +626,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-04-26*
+*Page freshness: 2026-05-03* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) -->

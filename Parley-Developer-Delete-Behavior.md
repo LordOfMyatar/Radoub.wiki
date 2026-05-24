@@ -75,4 +75,5 @@ See [Parley-Developer-Scrap-System](Parley-Developer-Scrap-System) for details.
 
 ---
 
-*Page freshness: 2026-04-19*
+*Page freshness: 2026-05-24* <!-- verified no changes to Delete services since 2026-04-19 -->
+

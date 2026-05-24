@@ -355,4 +355,5 @@ if (parentNode.Type == clipboardNode.Type)
 
 ---
 
-*Page freshness: 2026-04-19*
+*Page freshness: 2026-05-24* <!-- verified no changes to CopyPaste services since 2026-04-19 -->
+

@@ -23,10 +23,16 @@ Fence/
 ├── Fence/
 │   ├── App.axaml(.cs)
 │   ├── Program.cs
+│   ├── Controls/
+│   │   └── StoreItemExtrasPanel.axaml(.cs) (Fence-only companion to shared ItemDetailsPanel)
+│   ├── Converters/
+│   │   ├── InfiniteToSymbolConverter.cs
+│   │   ├── InfiniteDisplayConverter.cs (bool → "Yes ∞" / "No")
+│   │   └── StorePanelNameConverter.cs (panel id → display name via StorePanels.GetPanelName)
 │   ├── Views/
 │   │   ├── MainWindow.axaml(.cs) (core + store property change tracking)
 │   │   ├── MainWindow.FileOps.cs (partial - file operations)
-│   │   ├── MainWindow.ItemDetails.cs (partial - item detail panel)
+│   │   ├── MainWindow.ItemDetails.cs (partial - selection routing + details column visibility)
 │   │   ├── MainWindow.ItemPalette.cs (partial - item palette)
 │   │   ├── MainWindow.LanguageMenu.cs (partial - TLK language selection)
 │   │   ├── MainWindow.Scripts.cs (partial - script browser)
@@ -279,6 +285,21 @@ Palette items use the shared `ItemViewModel` from Radoub.UI (same as Quartermast
 | `IconBitmap` | Bitmap? | Lazy-loaded item icon |
 | `EquipableSlotFlags` | int | Bitmask for slot filter |
 
+### Item Details Panel (#1996)
+
+Fence's right-hand details column is composed of two stacked controls:
+
+| Control | DataContext | Purpose |
+|---------|-------------|---------|
+| `Radoub.UI.Controls.ItemDetailsPanel` | `ItemViewModel` | Shared cross-tool detail view (icon, name, type, ResRef, tag, value, source, properties) |
+| `MerchantEditor.Controls.StoreItemExtrasPanel` | `StoreItemViewModel` (or null) | Fence-only fields (sell price, buy price, infinite, store panel) — IsVisible binds to non-null DataContext |
+
+`MainWindow.ItemDetails.cs` retains the selection routing (reciprocal-clear between `StoreInventoryGrid` and `ItemPaletteGrid`) and the details-column visibility toggle. Field rendering is fully data-driven through bindings — no imperative `*.Text = ...` updates remain.
+
+When a store item is selected, `ShowStoreItemDetails` builds an `ItemViewModel` from `StoreItemViewModel` (resolving `PropertiesDisplay` via `ItemResolutionService.ResolveItem`) and assigns both DataContexts. Selecting a palette item assigns `ItemDetailsView.DataContext = item; StoreItemExtrasView.DataContext = null;` so the merchant-only block hides itself.
+
+**Tech debt**: `StoreItemExtrasPanel` is currently read-only. Two-way binding for `SellPrice`/`BuyPrice` requires a `StoreItemExtrasViewModel` that decouples display values from the markup-driven pipeline (#2153).
+
 ### SelectableBaseItemTypeViewModel
 
 Checkbox item for buy restrictions:
@@ -412,6 +433,8 @@ sequenceDiagram
 
 **Cache**: Shared at `~/Radoub/Cache/ItemPalette/` across QM and Fence. Version 3 includes `PropertiesDisplay` and `SourceLocation`.
 
+**Read-through pattern (#2144)**: `MainWindow.ItemPalette` does not keep a local `_cachedPaletteData` mirror — every consumption site calls `GetFilteredPaletteData()`, which delegates to `SharedPaletteCacheService.GetAggregatedCache(_activeHakPaths)` and applies the `ExcludedBaseItemTypes` filter (creature weapons 69–73, special marker 255). Single source of truth; safe under upstream `InvalidateAggregatedCache()` calls. QM follows the same pattern minus the filter.
+
 **Filtering**: `ItemFilterPanel` provides text search (name/tag/resref), type filter, slot filter, property search, and source checkboxes. `ShowCustom` defaults to true in Fence to include module items.
 
 ---
@@ -436,7 +459,8 @@ sequenceDiagram
 | `ItemViewModel` | Shared palette item ViewModel (replaces custom PaletteItemViewModel) |
 | `ItemViewModelFactory` | Resolves display names, properties, equipable slots |
 | `ItemFilterPanel` | Shared filter control (text, type, slot, property search) |
-| `StoreBrowserPanel` | File browser with Module/HAK/BIF checkboxes, archive loading, Copy-to-Module (inherits dialog + flow from shared `FileBrowserPanelBase` in #2065; overrides `ApplyCopyCustomizationsAsync` to mutate UTM ResRef/Tag/LocName) |
+| `StoreBrowserPanel` | File browser with Module/HAK/BIF checkboxes, archive loading, Copy-to-Module (inherits dialog + flow from shared `FileBrowserPanelBase` in #2065; overrides `ApplyCopyCustomizationsAsync` to mutate UTM ResRef/Tag/LocName). Sprint 3 of #2186 added Name/Tag sort + search via `IndexMetadataAsync` override, `RefreshEntryFromDiskAsync` save-flow seam (implements `IBrowserRowRefresher`), and `BuildPaletteItemFromUtm` helper. Eager HAK/BIF cache populator writes UTM Tag/LocName to `SharedPaletteCacheService` on first scan. |
+| `SharedPaletteCacheService` (UTM) | MainWindow instantiates a second `SharedPaletteCacheService` pointing at `~/Radoub/Cache/StorePalette/` so the UTM palette cache is isolated from the existing UTI ItemPalette cache. Cache populated by `StoreBrowserPanel.ScanHakForStores` + `LoadBifStoresAsync` on first scan; consumed by `IndexMetadataAsync` for instant Tag/DisplayLabel hydration on subsequent panel loads. |
 | `SharedPaletteCacheService` | Cross-tool item palette cache |
 | `ItemIconService` | Item icon loading from game data |
 | `StatusBarControl` | Shared status bar with ModuleIndicator (#1987) |
@@ -633,4 +657,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-04-26*
+*Page freshness: 2026-05-24*

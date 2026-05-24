@@ -48,7 +48,9 @@ Relique/
 │   │   ├── ItemPropertyService.cs
 │   │   ├── PropertyCategoryService.cs
 │   │   ├── ItemNamingService.cs
-│   │   └── ItemStatisticsService.cs
+│   │   ├── ItemStatisticsService.cs
+│   │   ├── IItemPreviewRenderer.cs (#1908)
+│   │   └── ItemPreviewController.cs (#1908)
 │   ├── ViewModels/
 │   │   ├── ItemViewModel.cs
 │   │   └── VariableViewModel.cs
@@ -57,7 +59,8 @@ Relique/
 │   │   ├── MainWindow.axaml.cs (core: fields, constructor, ItemIconService)
 │   │   ├── MainWindow.Lifecycle.cs (window open/close, game data + HAK init, item browser)
 │   │   ├── MainWindow.FileOps.cs (open/save/close, recent files, browser sync)
-│   │   ├── MainWindow.EditorPopulation.cs (editor binding, variables, icon preview)
+│   │   ├── MainWindow.EditorPopulation.cs (editor binding, variables, icon preview, AC display)
+│   │   ├── MainWindow.ItemPreview.cs (#1908: 3D preview pipeline + adapter + DispatcherTimer)
 │   │   ├── MainWindow.ItemProperties.cs (property editing UI)
 │   │   ├── MainWindow.MenuHandlers.cs (menus, keyboard, browser toggle, dialogs)
 │   │   ├── BaseItemTypePickerWindow.axaml(.cs) (searchable base type selection)
@@ -106,6 +109,8 @@ flowchart TD
         IPS[ItemPropertyService]
         INS[ItemNamingService]
         ISS[ItemStatisticsService]
+        IPC[ItemPreviewController<br/>#1908]
+        IPR[IItemPreviewRenderer<br/>#1908]
     end
     subgraph SharedLibs["Shared Libraries"]
         RF[Radoub.Formats]
@@ -118,6 +123,10 @@ flowchart TD
         IIS[ItemIconService]
         PCS[PaletteColorService]
         CPW[ColorPickerWindow]
+        IMR[ItemModelResolver<br/>#1908]
+        MPC[MdlPartComposer<br/>#2160]
+        MPGL[ModelPreviewGLControl<br/>#2156]
+        TXS[TextureService<br/>#2156]
     end
 
     MW --> IVM
@@ -126,6 +135,7 @@ flowchart TD
     MW --> SETW
     MW --> IBP
     MW --> IIS
+    MW --> IPC
     IIPW --> IIS
     IIPW --> BIT
     BITP --> BIT
@@ -143,6 +153,12 @@ flowchart TD
     MW --> CPW
     MW --> FSL[FileSessionLockService]
     SET --> RU
+    IPC --> IMR
+    IPC --> MPC
+    IPC --> IPR
+    IPR -.implemented by.-> MW
+    MW --> MPGL
+    MW --> TXS
 ```
 
 ---
@@ -240,7 +256,7 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 
 | View | Purpose |
 |------|---------|
-| MainWindow | Primary editor: menu bar, status bar, ItemBrowserPanel sidebar (F4), editing sections (Basic, Descriptions, Flags, Appearance, Statistics, Properties, Variables, Comments). Token insertion (Ctrl+T / right-click) on NameTextBox, DescriptionTextBox, DescIdentifiedTextBox via `SpellCheckTextBox.ContextMenuExtras` (#1817). Icon preview with "Browse..." button opens ItemIconPickerWindow. |
+| MainWindow | Primary editor: menu bar, status bar, ItemBrowserPanel sidebar (F4), editing sections (Basic, Descriptions, Flags, Appearance, Statistics, Properties, Variables, Comments). Token insertion (Ctrl+T / right-click) on NameTextBox, DescriptionTextBox, DescIdentifiedTextBox via `SpellCheckTextBox.ContextMenuExtras` (#1817). Icon preview with "Browse..." button opens ItemIconPickerWindow. Appearance expander (#1908) hosts a 2-column grid: left for fields, right for the live `ModelPreviewGLControl` + view-preset buttons + read-only Armor Class display. |
 | BaseItemTypePickerWindow | Searchable modal picker for base item types. Search by name, label, or index. Shows ModelType and description preview. |
 | ItemIconPickerWindow | Modal icon picker for item model variations (#1911). Shows all icons for a base type at correct inventory slot proportions (`InvSlotWidth × InvSlotHeight` from baseitems.2da). Uses `ItemIconService` for icon loading. Returns selected `ModelPart1` via `ShowDialog<byte?>`. |
 | SettingsWindow | Non-modal settings (#2009). Game paths (editable with Browse/Auto-Detect), theme/font (read-only with "Manage in Trebuchet" button), Relique options (OpenInEditorAfterCreate). Follows Fence/QM pattern. |
@@ -250,10 +266,13 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 
 | Control | Source | Purpose |
 |---------|--------|---------|
-| ItemBrowserPanel | Radoub.UI | Embedded sidebar for browsing .uti files from module directory with HAK support. Extends `FileBrowserPanelBase`. Copy-to-Module inherited from base (#2065) — right-click HAK item → dialog prompts for TemplateResRef/Tag/LocalizedName; override `ApplyUtiCopyCustomizations` mutates UTI bytes. BIF support tracked in #2106. |
+| ItemBrowserPanel | Radoub.UI | Embedded sidebar for browsing .uti files from module directory with HAK and base game (BIF) support (#2106). Three filter checkboxes: Module / Show HAK / Base Game. Extends `FileBrowserPanelBase`. Copy-to-Module inherited from base (#2065) — right-click any HAK or BIF item → dialog prompts for TemplateResRef/Tag/LocalizedName; `ApplyUtiCopyCustomizations` mutates UTI bytes. Click an HAK/BIF row to load it as a read-only preview (yellow `🔒 Read-Only` banner via `ThemeWarning`, all property mutators disabled, available-property tree disabled). MainWindow wires `GameDataService` into the panel after `InitializeGameDataAsync` completes. **Name/Tag sort + search** (#2198/#2199): ResRef/Name/Tag columns; module rows index lazily, HAK+BIF pull from `SharedPaletteCacheService`. Implements `IBrowserRowRefresher` — `SaveCurrentFileAsync` calls `BrowserSaveNotifier.NotifyAsync(ItemBrowserPanel, _currentFilePath)` so saved rows update Tag/Name without full reindex. |
 | ItemIconService | Radoub.UI | Loads item icons from game files (TGA/PLT/DDS) with caching. Uses `baseitems.2da` MinRange/MaxRange for valid model scan. |
 | PaletteColorService | Radoub.UI | Loads NWN palette TGA files (cloth, leather, metal) for color swatch previews. Shared with Quartermaster (skin, hair, tattoo). |
-| ColorPickerWindow | Radoub.UI | 176-swatch modal color picker. Shows palette gradients, double-click confirms. Used for all 6 item color fields. |
+| ColorPickerWindow | Radoub.UI | 176-swatch modal color picker. Shows palette gradients, double-click confirms. Used for all 6 item color fields. Optional `dialogTitle` parameter (#1908) since palette names no longer uniquely identify slots after the layer-2 palette correctness fix — Cloth1Color and Cloth2Color both pass `pal_cloth01`, but the dialog title distinguishes them. |
+| ModelPreviewGLControl | Radoub.UI (#2156) | OpenGL renderer reused by Quartermaster and Relique. Composite weapons / armor go through `MdlPartComposer` (#2160) before being handed to the renderer's `Model` setter. |
+| MdlPartComposer | Radoub.UI/Services (#2160) | `Compose(skeletonResRef, parts)` for armor / creature body, `ComposeFlat(partResRefs)` for composite weapons. |
+| ItemModelResolver | Radoub.UI/Services (#1908) | Pure logic: maps `UtiFile` → `(MdlResRefs, HasArmorParts, HasColorFields, HasModel)` per `BaseItemTypeService.ModelType` (0/1/2/3). |
 | TokenContextMenu / TokenInsertionHelper | Radoub.UI | NWN token insertion via right-click submenu (Name/Gender/Character tokens, quick slots, "All Tokens...") and Ctrl+T shortcut (#1817) |
 
 ---
@@ -354,6 +373,99 @@ dotnet test Relique/Relique.Tests
 
 ---
 
+## 3D Item Preview (#1908)
+
+Live OpenGL preview of the currently-edited item, rendered inside the Appearance expander. Reuses the shared `ModelPreviewGLControl` (promoted in #2156), `MdlPartComposer` (extracted in #2160), and `ItemModelResolver` (Radoub.UI). Static rendering — no animations.
+
+### Components
+
+| Class | Location | Role |
+|-------|----------|------|
+| **ItemPreviewController** | `Relique/Services/` | Wires `ItemViewModel.PropertyChanged` to ModelType-specific load + recolor. Owns the `_pendingUpdate` flag; the production code-behind pumps `FlushDebounce()` on a 100ms `DispatcherTimer` so rapid color/part bursts coalesce. UI-thread-agnostic, fully unit-tested via `IItemPreviewRenderer` fake. |
+| **IItemPreviewRenderer** | `Relique/Services/` | Seam between controller and live OpenGL preview. `SetModel(MdlModel)`, `Clear()`, `SetArmorColors(metal1, metal2, cloth1, cloth2, leather1, leather2)`. Production implementation lives in `MainWindow.ItemPreview.cs` as a private `RendererAdapter` wrapping `ModelPreviewGLControl`. |
+| **MainWindow.ItemPreview.cs** | `Relique/Views/` | Per-window pipeline owner: constructs `TextureService`, `MdlPartComposer`, `ItemModelResolver`, `ItemPreviewController`, `RendererAdapter`. Pumps the 100ms `DispatcherTimer`. Disposes everything in `OnWindowClosing`. Hosts F/B/L/R/Reset view-preset button handlers. |
+| **ItemModelResolver** | `Radoub.UI/Services/` (#1908) | Pure logic: maps `UtiFile` → `(MdlResRefs, HasArmorParts, HasColorFields, HasModel)` per `BaseItemTypeService.ModelType`. Each candidate ResRef checked against `IGameDataService` for existence. |
+| **MdlPartComposer** | `Radoub.UI/Services/` (#2160) | Generic skeleton+parts → composite `MdlModel`. Two entry points: `Compose("pmh0", parts)` for armor, `ComposeFlat([resRefs])` for composite weapons. |
+
+### ModelType Dispatch
+
+| ModelType | Path | Rotation |
+|---|---|---|
+| 0 Simple — held weapon (`IsHeldWeapon=true`) | `ComposeFlat([single])` | 90° X (trophy) |
+| 0 Simple — non-weapon (helmet, amulet, key, etc.) | `ComposeFlat([single])` | identity |
+| 1 Layered (cloak, robe) | `ComposeFlat([single])` + Cloth1/2 PLT colors | identity |
+| 2 Composite (twobladed, quarterstaff, dire mace, magic rod) | `ComposeFlat([b, m, t])` from ModelPart1/2/3 | 90° X (always held) |
+| 3 Armor | `Compose("pmh0", parts)` from ArmorParts dict + all 6 PLT colors | identity |
+| Other / out-of-range | `HasModel=false` → renderer.Clear() shows placeholder | n/a |
+
+`IsHeldWeapon` (added to `BaseItemTypeInfo` in #1908) returns true for `WeaponWield ∈ {-1 (****), 4, 5, 6, 8, 10, 11}` (default-melee/pole/bow/crossbow/two-bladed/sling/thrown). The trophy rotation is `Quaternion.CreateFromAxisAngle(Vector3.UnitX, π/2)` — converts the MDL's authored +Y forward axis into +Z up since in-game weapons get their orientation from the rhand/lhand bone.
+
+### Watched ViewModel Properties
+
+`ItemPreviewController.OnViewModelPropertyChanged` triggers a reload when `e.PropertyName` matches one of:
+
+| Property | Reason |
+|---|---|
+| `BaseItem` | ModelType / ItemClass changes; resolver decision differs |
+| `ModelPart1/2/3` | Single-MDL or composite ResRef changes |
+| `Cloth1/2Color`, `Leather1/2Color`, `Metal1/2Color` | PLT color slot changes |
+| `ArmorPart_*` (prefix-match for all 19 body part keys) | Armor composition changes |
+
+Other property changes (Tag, Name, Description, etc.) don't trigger preview reloads.
+
+### Lifecycle
+
+```
+MainWindow.OnWindowOpened
+└── InitializeGameDataAsync (background)
+    └── InitializeItemPreview() (UI thread)
+        ├── new TextureService(_gameDataService)
+        ├── new MdlPartComposer(_gameDataService, LoadMdlForPreview)
+        ├── new ItemModelResolver(baseItemSvc, _gameDataService)
+        ├── new RendererAdapter(ItemPreviewGL, ItemPreviewPlaceholder, ItemPreviewControls)
+        ├── ItemPreviewGL.SetTextureService(_previewTextureService)
+        ├── new ItemPreviewController(...)
+        └── DispatcherTimer (100ms) → controller.FlushDebounce()
+
+MainWindow.PopulateEditor (item open)
+└── BindItemPreview(_itemViewModel)
+    └── controller.BindViewModel(vm)
+        └── vm.PropertyChanged += handler
+
+MainWindow.PopulateEditor (item close)
+└── BindItemPreview(null) → controller.Unbind()
+
+MainWindow.OnWindowClosing
+└── DisposeItemPreview()
+    ├── timer.Stop()
+    ├── controller.Unbind()
+    └── _previewTextureService.ClearCache()
+```
+
+### Tests
+
+- `Relique.Tests/Services/ItemPreviewControllerTests.cs` — 17 tests via `FakePreviewRenderer`: per-ModelType dispatch (Simple/Layered/Composite/Armor), debounce coalescing, Unbind detaches handler, rotation applied/skipped per `IsHeldWeapon`, ArmorPart_Torso reload trigger, BaseItem out-of-range placeholder, irrelevant property change ignored
+- `Radoub.UI.Tests/Services/ItemModelResolverTests.cs` — 13 tests: per-ModelType resolution, partial-availability (some armor parts missing), missing MDL files, out-of-range BaseItem, null UTI, empty ArmorParts dict
+
+### Layer-2 Color Slot Mapping
+
+Per Aurora item format spec § 2.1.2.4, **all "2" color slots index the same palette TGA as their matching "1" slot** — there is no `pal_*02.tga` in NWN. Both `PltLayers.GetPaletteResRef` (Radoub.Formats) and `PaletteColorService.Palettes` (Radoub.UI) reflect this:
+
+| Slot | Palette file |
+|---|---|
+| Cloth1Color, Cloth2Color | `pal_cloth01.tga` |
+| Leather1Color, Leather2Color | `pal_leath01.tga` |
+| Metal1Color, Metal2Color | `pal_armor01.tga` |
+| Tattoo1, Tattoo2 | `pal_tattoo01.tga` |
+
+The "1"/"2" suffix on color *fields* refers to which PLT layer pixel the color applies to — not to a separate palette file.
+
+### Armor Class Display
+
+Read-only field next to the Armor Parts header. Per the Aurora item format spec (Section 4.4.1), armor AC is `parts_chest.2da[ArmorPart_Torso].ACBONUS`. `MainWindow.UpdateArmorClassDisplay()` runs on initial population and whenever `ArmorPart_Torso` changes. Returns "—" when game data unavailable or ACBONUS is `****`.
+
+---
+
 ## Settings & Persistence
 
 **Tool settings**: `~/Radoub/Relique/ReliqueSettings.json` (fixed in #2023; migrates from `~/Radoub/ItemEditor/` automatically)
@@ -366,4 +478,4 @@ dotnet test Relique/Relique.Tests
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-05-24* <!-- updated by PR #2157, #2165, #2208 -->

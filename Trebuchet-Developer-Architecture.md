@@ -413,9 +413,11 @@ The workspace tabs each host an embedded UserControl (not a separate window):
 | **ModuleEditorPanel** | Controls/ | ModuleEditorViewModel | IFO metadata editor (8 sub-tabs) |
 | **FactionEditorPanel** | Controls/ | FactionEditorViewModel | Faction relationship matrix |
 | **LaunchTestPanel** | Controls/ | MainWindowViewModel | Game launch, DefaultBic, build status |
-| **MarlinspikePanel** | Controls/ | MarlinspikePanelViewModel | Module-wide search & replace (#1933) |
+| **MarlinspikePanel** | Controls/ | MarlinspikePanelViewModel | Module-wide search & replace (#1933, rename mode #1926) |
 
 All panels auto-load data when a module is opened. MarlinspikePanel defers service creation to first search — `EnsureServices()` creates `ItemResolutionService` (from shared Radoub.UI) with `GameDataService` for UTM item name resolution, then creates `ModuleSearchService` with a resolver lambda. Services are nulled on module change and recreated on next search. Dialog operations (script browser, TLK browser, file pickers) route through the parent window via `TopLevel.GetTopLevel(this)`.
+
+**Rename dispatch (PR #2169)**: When "Include filename/ResRef" is on, Replace dispatches to `ResRefRenameOrchestrator` instead of `BatchReplaceService.ExecuteReplaceAsync`. Per-row tree selection (read via `SelectedItem.Tag`, not `DataContext` — see [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture#rename-subsystem-pr-2169-issue-1926)) scopes which files get rewritten. Auto-suffix collision dialog (`Views/AutoSuffixCollisionDialog`) handles `_2`..`_99` filename collisions. Dispatch logic lives in `Services/RenameDispatchHelpers` (pure static helpers).
 
 Save in the toolbar coordinates across panels: IFO save + faction save + module pack.
 
@@ -593,4 +595,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-04-26*
+*Page freshness: 2026-05-23* <!-- updated by PR #2169 (Marlinspike rename dispatch) -->
