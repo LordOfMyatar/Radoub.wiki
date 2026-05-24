@@ -9,13 +9,13 @@ TLK files are Talk Tables containing localized game strings.
 TLK (Talk Table) files store all localizable text in Aurora Engine games. Each string is referenced by a StrRef (string reference) number. The game maintains a base TLK for game strings and supports custom TLKs for module-specific text.
 
 **Common Files**:
-- `dialog.tlk` - Base game strings
-- `dialogf.tlk` - Female variants (some languages)
-- Custom TLK - Module-specific strings (StrRef >= 16777216)
+- `dialog.tlk` — Base game strings
+- `dialogf.tlk` — Female variants (some languages)
+- Custom TLK — Module-specific strings (StrRef >= 16777216)
 
 ---
 
-## Binary Layout
+## Binary layout
 
 ### Header (20 bytes)
 
@@ -27,7 +27,7 @@ TLK (Talk Table) files store all localizable text in Aurora Engine games. Each s
 | 12 | 4 | uint32 | StringCount |
 | 16 | 4 | uint32 | StringDataOffset |
 
-### String Entry (40 bytes)
+### String entry (40 bytes)
 
 | Offset | Size | Type | Description |
 |--------|------|------|-------------|
@@ -40,13 +40,13 @@ TLK (Talk Table) files store all localizable text in Aurora Engine games. Each s
 | 36 | 4 | float | SoundLength (seconds) |
 
 **Flags**:
-- Bit 0 (0x1): Has text
-- Bit 1 (0x2): Has sound
-- Bit 2 (0x4): Has sound length
+- Bit 0 (0x1) — Has text
+- Bit 1 (0x2) — Has sound
+- Bit 2 (0x4) — Has sound length
 
 ---
 
-## String Resolution Flow
+## String resolution flow
 
 ```mermaid
 flowchart TB
@@ -65,7 +65,7 @@ flowchart TB
 
 ## Usage in Radoub.Formats
 
-### Basic Reading
+### Basic reading
 
 ```csharp
 using Radoub.Formats.Tlk;
@@ -96,7 +96,7 @@ if (entry != null)
 }
 ```
 
-### Custom TLK Handling
+### Custom TLK handling
 
 Custom TLK strings use StrRefs starting at 16777216 (0x1000000):
 
@@ -140,20 +140,20 @@ string? text = resolver.GetTlkString(strRef);
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Character Encoding
+### Character encoding
 
-- **Legacy files**: Windows-1252 encoding
-- **Modern files**: UTF-8
+- **Legacy files** — Windows-1252 encoding
+- **Modern files** — UTF-8
 
 Radoub.Formats attempts Windows-1252 first (as it's more common in NWN files), falling back to UTF-8.
 
-### Sound ResRef Cleanup
+### Sound ResRef cleanup
 
 Per neverwinter.nim, sound ResRefs may contain legacy editor artifacts (0xC0 bytes) which are stripped during reading.
 
-### Entry Flags
+### Entry flags
 
 Always check `HasText` before accessing the text content:
 
@@ -165,7 +165,7 @@ if (entry?.HasText == true)
 }
 ```
 
-### Sound Length
+### Sound length
 
 Sound length may be negative in malformed files. Radoub.Formats normalizes this to 0:
 
@@ -176,4 +176,4 @@ if (entry.SoundLength < 0)
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
