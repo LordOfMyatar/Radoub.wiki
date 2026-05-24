@@ -2,25 +2,26 @@
 
 *Stocking your shops for adventure.*
 
-A merchant/store editor for Neverwinter Nights `.utm` files.
+Edits Neverwinter Nights store blueprint files (`.utm`), which define merchants and their inventory.
 
 ---
 
 ## Overview
 
-Fence edits store blueprint files (`.utm`), which define merchants and their inventory in the game.
+Fence edits `.utm` store files for NWN modules.
 
-**Key Features:**
-- Open and edit UTM files directly or from module folders
-- Browse stores from module, HAK files, and base game BIF archives
-- Configure store properties (pricing, restrictions, gold limits)
-- Manage store inventory with searchable item palette
-- Item detail panel with resolved properties and pricing
-- Buy restriction configuration via checkboxes
-- Edit items in Relique directly from store inventory
+**Key features:**
+- Edit UTM files from disk or module folders
+- Browse stores from module, HAK, and base-game BIF archives
+- Copy stores from HAK/BIF into module with optional ResRef/Tag/Name rename
+- Set pricing, restrictions, and gold limits
+- Manage inventory through a searchable item palette
+- View resolved item properties and pricing in the detail panel
+- Toggle buy restrictions via checkboxes
+- Open items in Relique from the store inventory
 - Find and replace across store fields (`Ctrl+F` / `Ctrl+H`)
-- Local variables editing
-- Theme support (dark/light modes, accessibility themes)
+- Edit local variables
+- Apply themes (dark, light, accessibility)
 
 ---
 
@@ -30,18 +31,18 @@ Fence edits store blueprint files (`.utm`), which define merchants and their inv
 
 Fence is included in the Radoub package. Download from the [Releases](https://github.com/LordOfMyatar/Radoub/releases) page.
 
-### First Launch
+### First launch
 
-1. Run Fence from the Radoub folder, or launch via Trebuchet
-2. Open a UTM file via **File > Open** or use the custom store browser
+1. Run Fence from the Radoub folder or launch through Trebuchet.
+2. Open a UTM file via **File > Open** or pick one from the store browser.
 
-**Note:** First launch may be slow (10-30 seconds) while Fence builds the item resource cache from your NWN installation. Subsequent launches use the cached data.
+The first launch takes 10–30 seconds while Fence builds the item resource cache from your NWN installation. Later launches reuse the cache.
 
 ---
 
-## Command-Line Arguments
+## Command-line arguments
 
-Fence supports command-line arguments for automation and cross-tool integration.
+Fence accepts command-line arguments for automation and cross-tool integration.
 
 ### Usage
 
@@ -70,85 +71,77 @@ Fence --safemode
 
 ---
 
-## User Interface
+## User interface
 
-### Main Window
+### Main window
 
-The interface has a three-panel layout:
+The window uses a three-panel layout:
 
 | Panel | Purpose |
 |-------|---------|
-| **Store Browser** (left, collapsible) | List all .utm files from module/HAKs for quick navigation |
+| **Store Browser** (left, collapsible) | Lists `.utm` files from the module and HAKs |
 | **Store Properties** (center) | Store settings, inventory grid, buy restrictions |
-| **Item Palette** (right) | Browse available items to add to store |
-| **Item Details** (right, toggleable) | Selected item properties and pricing |
+| **Item Palette** (right) | Items available to add to the store |
+| **Item Details** (right, toggleable) | Properties and pricing for the selected item |
 
-### Store Browser Panel
+### Store Browser panel
 
 Toggle via **View > Store Browser** (`F4`).
 
-Features:
-- Search box to filter stores by name
-- **Show HAK** checkbox to include stores from module HAK files (module-aware scanning)
-- **Base Game** checkbox to browse UTM resources from BIF archives (lazy-loaded)
-- Single-click loads file (auto-saves current if unsaved)
-- HAK and BIF stores open as read-only with full inventory browsing
-- Current file highlighted in list
+- Search box filters by store name
+- **Show HAK** includes stores from module HAK files
+- **Base Game** loads UTM resources from BIF archives on demand
+- Single-click loads a file (saves current first if unsaved)
+- HAK and BIF stores open read-only
+- The current file is highlighted
 - Panel width persists across sessions
+- Right-click a HAK or BIF entry to **Copy to Module** (opens a rename dialog for ResRef, Tag, and Name before writing the new `.utm`)
 
-### Status Bar
+### Status bar
 
-Located at the top of the window, shows:
-- Loading status and progress
-- Current file path
-- Item counts
+The status bar at the top of the window shows loading progress, the current file path, and item counts.
 
 ---
 
-## Working with Stores
+## Working with stores
 
-### Opening Files
+### Opening files
 
-**File > Open** (`Ctrl+O`):
-- Opens the custom store browser
-- Shows UTM files from current module directory
-- Use Browse button to navigate to other folders
+**File > Open** (`Ctrl+O`) opens the store browser, which lists UTM files from the current module directory. Use **Browse** to pick another folder.
 
-### Creating New Stores
+### Creating new stores
 
-**File > New** (`Ctrl+N`):
-- Creates a new empty store with default settings
-- Prompts to save unsaved changes first
+**File > New** (`Ctrl+N`) creates an empty store with default settings. Fence prompts to save unsaved changes first.
 
-### Store Properties
+### Store properties
 
 | Field | Description |
 |-------|-------------|
-| **Name** | Display name shown in-game |
-| **Tag** | Unique identifier (max 32 characters, used in scripts) |
-| **Mark Up** | Percentage added to base price when selling (100 = base price) |
-| **Mark Down** | Percentage store pays when buying (100 = full price) |
-| **Identify Price** | Cost to identify items (-1 = service unavailable) |
-| **Max Buy Price** | Maximum price store pays for items (-1 = unlimited) |
-| **Store Gold** | Gold reserves (-1 = infinite) |
+| **Name** | In-game display name |
+| **Tag** | Unique script identifier (max 32 characters) |
+| **Mark Up** | Percent added to base price when selling (100 = base price) |
+| **Mark Down** | Percent the store pays when buying (100 = full price) |
+| **Identify Price** | Cost to identify items (`-1` disables the service) |
+| **Max Buy Price** | Highest price the store will pay (`-1` = unlimited) |
+| **Store Gold** | Gold reserves (`-1` = infinite) |
 
-### Scripts & Comment
+### Scripts and comment
 
-Collapsible section for event scripts:
+A collapsible section holds event scripts:
 
 | Field | Description |
 |-------|-------------|
-| **OnOpenStore** | Script runs when player opens store |
-| **OnStoreClosed** | Script runs when player closes store |
-| **Comment** | Developer notes (not shown in-game) |
+| **OnOpenStore** | Runs when the player opens the store |
+| **OnStoreClosed** | Runs when the player closes the store |
+| **Comment** | Developer notes (not visible in-game) |
 
-Use the **Browse** button to select scripts via the Script Browser.
+Click **Browse** to pick a script through the Script Browser.
 
 ---
 
-## Store Inventory
+## Store inventory
 
-The inventory grid shows items currently in the store:
+The inventory grid lists items in the store:
 
 | Column | Description |
 |--------|-------------|
@@ -156,11 +149,11 @@ The inventory grid shows items currently in the store:
 | **Tag** | Item tag |
 | **Name** | Resolved display name |
 | **Panel** | Store category (Armor, Misc, Potions, Rings, Weapons) |
-| **Sell $** | Price store charges (based on markup) |
-| **Buy $** | Price store pays (based on markdown) |
-| **Infinite** | Click to toggle - shows unlimited stock |
+| **Sell $** | Price the store charges (markup applied) |
+| **Buy $** | Price the store pays (markdown applied) |
+| **Infinite** | Toggle unlimited stock |
 
-### Price Calculation
+### Price calculation
 
 ```
 Sell Price = Base Value × (1 + MarkUp / 100)
@@ -169,16 +162,13 @@ Buy Price = Base Value × (1 - MarkDown / 100)
 
 ### Editing ResRefs
 
-Double-click the ResRef column to edit:
-- Maximum 16 characters (Aurora Engine limit)
-- Recommended characters: a-z, 0-9, underscore
-- Warning shown for duplicate ResRefs
+Double-click the ResRef column to edit. Aurora limits ResRefs to 16 characters; use `a–z`, `0–9`, and underscore. Fence warns on duplicates.
 
 ---
 
-## Item Palette
+## Item palette
 
-Browse available items to add to your store.
+The item palette lists items you can add to the store.
 
 ### Filtering
 
@@ -186,86 +176,79 @@ Browse available items to add to your store.
 |---------|---------|
 | **Search box** | Filter by name, ResRef, or type |
 | **Type dropdown** | Filter by base item type |
-| **Standard** | Show base game items |
-| **Custom** | Show module/HAK items |
+| **Standard** | Show base-game items |
+| **Custom** | Show module and HAK items |
 
-### Adding Items
+### Adding items
 
-- **Double-click** an item in the palette to add it to the store
-- **Double-click** an item in store inventory to remove it
+- Double-click a palette item to add it.
+- Double-click an inventory item to remove it.
 
-Module items (loose `.uti` files in the module directory) are always visible in the palette regardless of the Standard/Custom filter.
+Loose `.uti` files in the module directory always appear in the palette regardless of the Standard/Custom filter.
 
-### Refreshing the Item Palette
+### Refreshing the palette
 
-**View > Refresh Item Palette** reloads the palette from disk. Use this after adding or modifying `.uti` files in the module directory while Fence is open.
+**View > Refresh Item Palette** reloads from disk. Use it after adding or modifying `.uti` files while Fence is open.
 
-### Context Menus
+### Context menus
 
-**Store Inventory** (right-click):
+**Store inventory** (right-click):
 - Toggle infinite stock
-- Edit in Relique (opens item in the Relique item editor)
+- Edit in Relique
 - Copy ResRef / Copy Name
 - Remove from store
 - Select All / Select None
 
-**Item Palette** (right-click):
+**Item palette** (right-click):
 - Add to Store
-- Edit in Relique (opens item in the Relique item editor)
+- Edit in Relique
 - Copy ResRef / Copy Name
 
-### Item Details Panel
+### Item Details panel
 
-Toggle via **View > Item Details** (`F5`).
-
-Shows properties of the selected item:
+Toggle via **View > Item Details** (`F5`). The panel shows properties of the selected item:
 
 | Field | Description |
 |-------|-------------|
-| **Name** | Item display name |
+| **Name** | Display name |
 | **Type** | Base item type |
 | **ResRef** | Resource reference (with copy button) |
 | **Tag** | Item tag (with copy button) |
 | **Value** | Base gold value |
-| **Sell Price** | Calculated from markup |
-| **Buy Price** | Calculated from markdown |
+| **Sell Price** | Markup applied |
+| **Buy Price** | Markdown applied |
 | **Infinite** | Toggle unlimited stock |
-| **Store Panel** | Category assignment (Armor, Misc, Potions, Rings, Weapons) |
-| **Properties** | Item properties (enchantments, abilities) resolved from the UTI file |
+| **Store Panel** | Category (Armor, Misc, Potions, Rings, Weapons) |
+| **Properties** | Enchantments and abilities resolved from the UTI |
 
-Palette items show cached properties. Store inventory items resolve properties via the item resolution service with fallback for missing files.
-
-Panel width persists across sessions.
+Palette items show cached properties. Inventory items resolve through the item resolution service, with a fallback when source files are missing. Panel width persists across sessions.
 
 ---
 
-## Buy Restrictions
+## Buy restrictions
 
-Control what items the store will purchase from players.
+Control which items the store buys from players.
 
-### Buy Stolen Goods
+### Buy stolen goods
 
-When enabled, the store accepts stolen items (flagged in-game). Uses the Black Market markdown percentage.
+When enabled, the store accepts stolen items and applies the Black Market markdown.
 
 ### Will Only Buy / Will Not Buy
 
-Expand the Buy Restrictions panel to see checkboxes for all base item types:
+Expand the Buy Restrictions panel for checkboxes covering every base item type:
 
-- Check items in **Will Only Buy** to restrict purchases to those types only
-- Check items in **Will Not Buy** to refuse those item types
+- **Will Only Buy** restricts purchases to the checked types.
+- **Will Not Buy** refuses the checked types.
 
-Note: You can use one list or the other, not both.
+Use one list or the other — not both.
 
 ---
 
-## Local Variables
+## Local variables
 
-Stores can have local variables for scripting purposes.
+Stores can hold local variables for scripts.
 
-Expand the **Local Variables** panel to:
-- View existing variables (name, type, value)
-- Add new variables (int, float, or string)
-- Edit or delete variables
+Expand the **Local Variables** panel to view, add (int, float, or string), edit, or delete variables.
 
 ---
 
@@ -275,32 +258,32 @@ Access via **Edit > Settings** or the gear icon.
 
 ### Display
 
-Theme and font settings are managed centrally in Trebuchet (Settings > Display > Apply to All Tools). Changes take effect on the next tool launch.
+Trebuchet manages theme and font settings centrally (Settings > Display > Apply to All Tools). Changes take effect on the next tool launch.
 
-### Game Paths
+### Game paths
 
 | Setting | Description |
 |---------|-------------|
-| **NWN Install Path** | Path to NWN:EE installation (for TLK resolution) |
+| **NWN Install Path** | NWN:EE installation path (used for TLK resolution) |
 
 ### Cache
 
 | Setting | Description |
 |---------|-------------|
-| **Cache Status** | Shows KEY index cache status |
-| **Clear and Reload** | Rebuilds item cache (use if items appear incorrectly) |
+| **Cache Status** | KEY index cache state |
+| **Clear and Reload** | Rebuilds the item cache (use when items render incorrectly) |
 
 ---
 
-## Find and Replace
+## Find and replace
 
-**Find** (`Ctrl+F`): Search across store fields (name, tag, scripts, comments, variables, inventory ResRefs). Matching sections auto-expand and the editor scrolls to the result. Navigate matches with `F3` (next) and `Shift+F3` (previous).
+**Find** (`Ctrl+F`) searches store fields — name, tag, scripts, comments, variables, and inventory ResRefs. Matching sections expand and the editor scrolls to the hit. Navigate with `F3` (next) and `Shift+F3` (previous).
 
-**Find and Replace** (`Ctrl+H`): Replace text in store fields. Press `Escape` to dismiss.
+**Find and Replace** (`Ctrl+H`) replaces text in store fields. Press `Escape` to close.
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -317,7 +300,7 @@ Theme and font settings are managed centrally in Trebuchet (Settings > Display >
 
 ---
 
-## File Locations
+## File locations
 
 | File | Location |
 |------|----------|
@@ -331,30 +314,30 @@ Theme and font settings are managed centrally in Trebuchet (Settings > Display >
 
 ## Troubleshooting
 
-### Store Not Appearing In-Game
+### Store does not appear in-game
 
-1. Verify UTM file is in module folder
-2. Check store tag matches script references
-3. Ensure file saves without errors
+1. Confirm the UTM file lives in the module folder.
+2. Match the store tag to script references.
+3. Save without errors.
 
-### Items Show StrRef Numbers Instead of Names
+### Items show StrRef numbers instead of names
 
-If item names display as "StrRef: 12345" instead of readable text:
+When names render as `StrRef: 12345`:
 
-1. Check game path in Settings points to your NWN:EE installation
-2. Verify `dialog.tlk` exists in the game's `data/` folder
-3. Clear and reload cache in Settings > Cache
+1. Point the game path in Settings at your NWN:EE installation.
+2. Confirm `dialog.tlk` exists in the game's `data/` folder.
+3. Run **Settings > Cache > Clear and Reload**.
 
-### UI Display Issues
+### UI display issues
 
-Start with `--safemode` to reset to light theme and system fonts.
+Launch with `--safemode` to reset to the light theme and system fonts.
 
-### Export Logs for Support
+### Export logs for support
 
-**Help > Export Logs for Support** creates a ZIP file of session logs for troubleshooting.
+**Help > Export Logs for Support** zips the session logs.
 
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-24*
