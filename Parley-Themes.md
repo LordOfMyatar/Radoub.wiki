@@ -4,36 +4,36 @@ Visual themes for Parley.
 
 ---
 
-## Changing Themes
+## Changing themes
 
-1. Open **Settings → UI Settings**
-2. Select theme from dropdown
-3. Applied immediately (no restart)
+1. Open **Settings → UI Settings**.
+2. Pick a theme from the dropdown.
+3. The change applies immediately — no restart.
 
 ---
 
-## Available Themes
+## Available themes
 
-### Standard Themes
+### Standard themes
 
 | Theme | Base | Description |
 |-------|------|-------------|
-| Light | Light | Clean, professional light theme (default) |
-| Dark | Dark | Professional dark theme, easy on the eyes |
+| Light | Light | Default clean light theme |
+| Dark | Dark | Professional dark theme |
 | Fluent Light | Light | Microsoft Fluent Design style |
 | VSCode Dark | Dark | Visual Studio Code dark theme |
 
-### Colorblind Accessibility Themes
+### Colorblind accessibility themes
 
-> **Note**: Colorblind themes currently use Light backgrounds only. Dark variants are planned for a future release.
+Colorblind themes currently use light backgrounds only. Dark variants are planned.
 
-| Theme | Color Vision | Description |
+| Theme | Color vision | Description |
 |-------|--------------|-------------|
 | Deuteranopia | Red-green (common) | Optimized for deuteranopia |
 | Protanopia | Red | Optimized for protanopia |
 | Tritanopia | Blue-yellow | Optimized for tritanopia |
 
-### Easter Egg
+### Easter egg
 
 | Theme | Description |
 |-------|-------------|
@@ -41,43 +41,44 @@ Visual themes for Parley.
 
 ---
 
-## Theme Components
+## Theme components
 
 Themes control:
 
 - Background colors
 - Text colors
-- Node colors (Entry/Reply)
+- Node colors (Entry and Reply)
 - Speaker colors
 - Border and accent colors
 - Scrollbar styling
 
 ---
 
-## Speaker Colors in Themes
+## Speaker colors in themes
 
 Each theme defines:
+
 - PC color (blue variants)
-- Owner/NPC color (orange/warm variants)
+- Owner/NPC color (orange and warm variants)
 - Link node styling
 
-Custom speaker colors (per-tag) adapt to theme brightness.
+Custom per-tag speaker colors adapt to theme brightness.
 
 ---
 
-## Flowchart Theme Support
+## Flowchart theme support
 
-[Flowchart View](Parley-Flowchart-View) inherits theme colors and automatically updates when themes are changed.
-
----
-
-## See Also
-
-- [Settings](Parley-Settings) - UI Settings tab
-- [Color-Coded NPCs](Parley-Color-Coded-NPCs) - Speaker customization
+The [Flowchart View](Parley-Flowchart-View) inherits theme colors and updates when the theme changes.
 
 ---
 
-*Page freshness: 2026-04-18*
+## See also
+
+- [Settings](Parley-Settings) — UI Settings tab
+- [Color-Coded NPCs](Parley-Color-Coded-NPCs) — speaker customization
+
+---
+
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
