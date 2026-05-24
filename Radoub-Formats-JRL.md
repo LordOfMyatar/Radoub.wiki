@@ -46,7 +46,7 @@ flowchart TB
 
 ---
 
-## GFF Field Mapping
+## GFF field mapping
 
 JRL files use these GFF fields:
 
@@ -148,7 +148,7 @@ JrlWriter.Write(jrl, "output.jrl");
 
 ---
 
-## Localized Strings
+## Localized strings
 
 JRL uses `JrlLocString` for localized text:
 
@@ -185,7 +185,7 @@ if (locString.IsEmpty)
 
 ---
 
-## Round-Trip Support
+## Round-trip support
 
 JRL reader/writer supports round-trip editing:
 
@@ -204,27 +204,27 @@ JrlWriter.Write(jrl, "output.jrl");
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Struct Types
+### Struct types
 
 JRL uses specific struct type values:
-- Category struct: Type 0
-- Entry struct: Type 1
+- Category struct — Type 0
+- Entry struct — Type 1
 
 These are preserved during round-trip.
 
-### Entry ID Uniqueness
+### Entry ID uniqueness
 
 Entry IDs should be unique within a category. The game uses these IDs for scripting:
 ```nwscript
 AddJournalQuestEntry("q_main", 100, oPC); // Set to entry 100
 ```
 
-### End Flag
+### End flag
 
 When `End = true`, setting this journal entry marks the quest as complete in the player's journal.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
