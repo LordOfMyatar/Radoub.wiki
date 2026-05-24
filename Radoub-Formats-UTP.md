@@ -29,7 +29,7 @@ flowchart TB
     Scripts --> Events[14 Event Scripts]
 ```
 
-### Identity Fields
+### Identity fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -41,7 +41,7 @@ flowchart TB
 | PaletteID | byte | Toolset palette ID |
 | Conversation | string | Associated .dlg file |
 
-### Combat / Physical Fields
+### Combat and physical fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -55,7 +55,7 @@ flowchart TB
 | Plot | bool | false | Plot object (indestructible) |
 | Faction | uint | 0 | Faction ID from repute.fac |
 
-### Lock Fields
+### Lock fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -67,7 +67,7 @@ flowchart TB
 | KeyName | string | "" | Required key tag |
 | KeyRequired | bool | false | Key needed to unlock |
 
-### Trap Fields
+### Trap fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -79,7 +79,7 @@ flowchart TB
 | DisarmDC | byte | 0 | DC to disarm |
 | TrapOneShot | bool | true | Fires once then gone |
 
-### Placeable-Specific Fields
+### Placeable-specific fields
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
@@ -98,7 +98,7 @@ PlaceableItem entries (only if HasInventory):
 | Repos_PosX | ushort | Inventory grid X position |
 | Repos_PosY | ushort | Inventory grid Y position |
 
-### Script Fields
+### Script fields
 
 14 event scripts, all CResRef (string):
 
@@ -120,13 +120,13 @@ byte[] bytes = UtpWriter.Write(utp);
 UtpWriter.Write(utp, stream);
 ```
 
-### Search Provider
+### Search provider
 
-UtpSearchProvider searches: Name, Description, Tag, ResRef, Comment, Conversation, all 14 scripts, and VarTable. Registered in SearchProviderFactory.
+UtpSearchProvider searches Name, Description, Tag, ResRef, Comment, Conversation, all 14 scripts, and VarTable. Registered in SearchProviderFactory.
 
 ---
 
-## 2DA References
+## 2DA references
 
 | 2DA File | Field | Purpose |
 |----------|-------|---------|
@@ -137,7 +137,7 @@ UtpSearchProvider searches: Name, Description, Tag, ResRef, Comment, Conversatio
 
 ---
 
-## BioWare Spec
+## BioWare spec
 
 See [Bioware-Legacy-DoorPlaceableGFF](Bioware-Legacy-DoorPlaceableGFF) Section 4 (Placeable Struct).
 
@@ -145,4 +145,4 @@ See [Bioware-Legacy-DoorPlaceableGFF](Bioware-Legacy-DoorPlaceableGFF) Section 4
 
 [Home](Home) | [Index](Index) | [Radoub-Formats](Radoub-Formats)
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24* <!-- verified no Utp/ parser changes since 2026-04-22 -->
