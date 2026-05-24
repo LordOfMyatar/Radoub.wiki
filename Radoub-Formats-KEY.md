@@ -12,7 +12,7 @@ KEY files act as a master index for game resources. They map resource names (Res
 
 ---
 
-## Binary Layout
+## Binary layout
 
 ### Header (64 bytes)
 
@@ -28,7 +28,7 @@ KEY files act as a master index for game resources. They map resource names (Res
 | 28 | 4 | uint32 | BuildDay (day of year) |
 | 32 | 32 | byte[32] | Reserved |
 
-### BIF File Table
+### BIF file table
 
 Each entry is 12 bytes:
 
@@ -41,7 +41,7 @@ Each entry is 12 bytes:
 
 Filenames are stored in a string table immediately following BIF entries.
 
-### Key (Resource) Table
+### Key (resource) table
 
 Each entry is 22 bytes:
 
@@ -52,8 +52,8 @@ Each entry is 22 bytes:
 | 18 | 4 | uint32 | ResId |
 
 **ResId encoding**:
-- Top 12 bits: BIF index
-- Bottom 20 bits: Variable table index within BIF
+- Top 12 bits — BIF index
+- Bottom 20 bits — Variable table index within BIF
 
 ```
 ResId = (BifIndex << 20) | VariableTableIndex
@@ -61,7 +61,7 @@ ResId = (BifIndex << 20) | VariableTableIndex
 
 ---
 
-## Resource Resolution Flow
+## Resource resolution flow
 
 ```mermaid
 flowchart TB
@@ -113,7 +113,7 @@ foreach (var res in key.GetResourcesByType(ResourceTypes.Dlg))
 
 ---
 
-## BIF Path Resolution
+## BIF path resolution
 
 BIF filenames in KEY files use backslash paths relative to the game installation:
 
@@ -126,23 +126,23 @@ Radoub.Formats normalizes these to the platform separator and resolves relative 
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Case Sensitivity
+### Case sensitivity
 
 - ResRefs are case-insensitive (compared using `OrdinalIgnoreCase`)
 - BIF paths are normalized to platform separators
 
-### Resource Counts
+### Resource counts
 
 Typical NWN installations:
 - `nwn_base.key`: ~60,000+ resources
 - Expansion keys add additional resources
 
-### Thread Safety
+### Thread safety
 
 `KeyReader.Read()` is thread-safe. `KeyFile` can be read concurrently but is not safe for concurrent modification.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
