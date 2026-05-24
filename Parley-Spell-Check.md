@@ -1,39 +1,41 @@
-# Parley Spell Check
+# Parley spell check
 
-Parley includes built-in spell checking for dialog text and comments.
+Parley spell-checks dialog text and comments.
 
-For full spell check documentation including dictionary details, see [Spell Check](Spell-Check).
+See [Spell Check](Spell-Check) for dictionary details and the full feature.
 
 ---
 
-## Parley-Specific Settings
+## Parley-specific settings
 
 **Checked fields:**
+
 - Dialog Text (main content)
 - Comments (author notes)
 
 **Not checked:**
-- Script names, tags, speakers (intentionally excluded as these contain code identifiers)
 
-### Settings Location
+- Script names, tags, speakers (skipped because they hold code identifiers)
 
-Enable or disable spell check in **Settings > UI Settings**:
+### Settings location
+
+Toggle spell check in **Settings > UI Settings**:
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| Enable spell checking | On | Toggle spell check on/off |
+| Enable spell checking | On | Toggles spell check |
 
 ---
 
-## See Also
+## See also
 
-- [Spell Check](Spell-Check) - Full dictionary and usage documentation
-- [Editing Dialogs](Parley-Editing-Dialogs) - Working with dialog text
-- [Settings](Parley-Settings) - Configuration options
-- [Properties Panel](Parley-Properties-Panel) - Text and comment fields
+- [Spell Check](Spell-Check) — dictionary and usage
+- [Editing Dialogs](Parley-Editing-Dialogs) — working with dialog text
+- [Settings](Parley-Settings) — configuration options
+- [Properties Panel](Parley-Properties-Panel) — text and comment fields
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
