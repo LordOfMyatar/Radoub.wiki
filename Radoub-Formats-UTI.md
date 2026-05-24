@@ -26,7 +26,7 @@ flowchart TB
     Props --> P2[Property 2: Damage Bonus]
 ```
 
-### Core Fields
+### Core fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -49,20 +49,20 @@ flowchart TB
 | Plot | bool | Cannot be sold |
 | Stolen | bool | Item was stolen |
 
-### Model Fields
+### Model fields
 
 Model fields depend on the `ModelType` column in baseitems.2da:
 
 **Simple (ModelType 0) / Layered (ModelType 1)**:
-- `ModelPart1` - Part number
+- `ModelPart1` — Part number
 
 **Composite (ModelType 2)**:
-- `ModelPart1`, `ModelPart2`, `ModelPart3` - Part numbers
+- `ModelPart1`, `ModelPart2`, `ModelPart3` — Part numbers
 
 **Armor (ModelType 3)**:
 - `ArmorParts` dictionary with keys: Belt, LBicep, RBicep, LFArm, RFArm, LFoot, RFoot, LHand, RHand, LShin, RShin, LShoul, RShoul, LThigh, RThigh, Neck, Pelvis, Robe, Torso
 
-### Color Fields
+### Color fields
 
 Present for Layered (ModelType 1) and Armor (ModelType 3):
 
@@ -77,7 +77,7 @@ Present for Layered (ModelType 1) and Armor (ModelType 3):
 
 ---
 
-## Item Properties
+## Item properties
 
 Item properties (enchantments, abilities) are stored in the `Properties` list:
 
@@ -93,7 +93,7 @@ Item properties (enchantments, abilities) are stored in the `Properties` list:
 
 ---
 
-## GFF Field Mapping
+## GFF field mapping
 
 UTI files use these GFF fields:
 
@@ -191,7 +191,7 @@ byte[] buffer = UtiWriter.Write(uti);
 File.WriteAllBytes("my_sword.uti", buffer);
 ```
 
-### Using GameDataService for 2DA Lookups
+### Using GameDataService for 2DA lookups
 
 ```csharp
 using Radoub.Formats.Services;
@@ -215,7 +215,7 @@ if (strRef != 0xFFFFFFFF)
 
 ---
 
-## Round-Trip Support
+## Round-trip support
 
 UTI reader/writer supports round-trip editing:
 
@@ -235,9 +235,9 @@ File.WriteAllBytes("output.uti", buffer);
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### BaseItem Determines Model Type
+### BaseItem determines model type
 
 The `BaseItem` field indexes into baseitems.2da. The `ModelType` column determines which model/color fields are used:
 
@@ -248,7 +248,7 @@ The `BaseItem` field indexes into baseitems.2da. The `ModelType` column determin
 | 2 | Composite | ModelPart1, ModelPart2, ModelPart3 |
 | 3 | Armor | ArmorParts, Colors |
 
-### Property Resolution
+### Property resolution
 
 Item property values require multiple 2DA lookups:
 1. `PropertyName` → itempropdef.2da (get subtype and cost table names)
@@ -256,10 +256,10 @@ Item property values require multiple 2DA lookups:
 3. `CostTable` → iprp_costtable.2da (get cost table name)
 4. `CostValue` → cost table 2DA
 
-### 16-Character Filename Limit
+### 16-character filename limit
 
 TemplateResRef must be max 16 characters (Aurora Engine limitation). Longer names will work in Radoub but fail to load in-game.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24* <!-- verified no Uti/ parser changes since 2026-04-22 -->
