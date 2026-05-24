@@ -9,15 +9,15 @@ ERF files are self-contained resource archives used for modules, HAK packs, and 
 ERF (Encapsulated Resource File) is a simpler archive format than KEY/BIF. Unlike BIF files which require a KEY index, ERF files contain their own resource directory. Different file types use the same format with different signatures.
 
 **Variants**:
-- `.erf` - Generic ERF
-- `.hak` - HAK pack (custom content)
-- `.mod` - Module file
-- `.sav` - Save game
-- `.nwm` - NWN module
+- `.erf` — Generic ERF
+- `.hak` — HAK pack (custom content)
+- `.mod` — Module file
+- `.sav` — Save game
+- `.nwm` — NWN module
 
 ---
 
-## Binary Layout
+## Binary layout
 
 ### Header (160 bytes)
 
@@ -36,7 +36,7 @@ ERF (Encapsulated Resource File) is a simpler archive format than KEY/BIF. Unlik
 | 40 | 4 | uint32 | DescriptionStrRef |
 | 44 | 116 | byte[116] | Reserved |
 
-### Localized String Entry
+### Localized string entry
 
 | Offset | Size | Type | Description |
 |--------|------|------|-------------|
@@ -44,7 +44,7 @@ ERF (Encapsulated Resource File) is a simpler archive format than KEY/BIF. Unlik
 | 4 | 4 | uint32 | StringSize |
 | 8 | Size | char[] | UTF-8 string |
 
-### Key Entry (24 bytes)
+### Key entry (24 bytes)
 
 | Offset | Size | Type | Description |
 |--------|------|------|-------------|
@@ -53,7 +53,7 @@ ERF (Encapsulated Resource File) is a simpler archive format than KEY/BIF. Unlik
 | 20 | 2 | uint16 | ResourceType |
 | 22 | 2 | byte[2] | Unused |
 
-### Resource Entry (8 bytes)
+### Resource entry (8 bytes)
 
 | Offset | Size | Type | Description |
 |--------|------|------|-------------|
@@ -64,7 +64,7 @@ Key entries and resource entries are parallel arrays - entry N in the key list c
 
 ---
 
-## Archive Structure
+## Archive structure
 
 ```mermaid
 flowchart TB
@@ -114,7 +114,7 @@ foreach (var res in erf.GetResourcesByType(ResourceTypes.Dlg))
 }
 ```
 
-### Extracting Resources
+### Extracting resources
 
 ```csharp
 // Extract from buffer (after reading full file)
@@ -138,7 +138,7 @@ if (entry != null)
 
 ---
 
-## File Type Identification
+## File type identification
 
 ```csharp
 var erf = ErfReader.Read(path);
@@ -165,13 +165,13 @@ switch (erf.FileType.Trim())
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### Invalid Resource Types
+### Invalid resource types
 
 Per neverwinter.nim, resource type 0xFFFF indicates an invalid/deleted entry and is skipped during reading.
 
-### Localized Strings
+### Localized strings
 
 Module descriptions can be localized:
 ```csharp
@@ -181,7 +181,7 @@ foreach (var loc in erf.LocalizedStrings)
 }
 ```
 
-### Memory Efficiency
+### Memory efficiency
 
 For large ERF files, use the path-based extraction overload to avoid loading the entire archive into memory:
 
@@ -195,4 +195,4 @@ byte[] data = ErfReader.ExtractResource("path/to/large.mod", entry);
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
