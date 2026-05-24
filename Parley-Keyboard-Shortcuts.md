@@ -1,10 +1,10 @@
-# Keyboard Shortcuts
+# Keyboard shortcuts
 
-Quick reference for all keyboard shortcuts.
+Quick reference for every keyboard shortcut.
 
 ---
 
-## File Operations
+## File operations
 
 | Shortcut | Action |
 |----------|--------|
@@ -12,7 +12,7 @@ Quick reference for all keyboard shortcuts.
 | `Ctrl+O` | Open file |
 | `Ctrl+S` | Save |
 
-> Save As is available via **File > Save As...** (no shortcut).
+Save As is available through **File > Save As...** (no shortcut).
 
 ---
 
@@ -31,7 +31,7 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-## Advanced Copy
+## Advanced copy
 
 | Shortcut | Action |
 |----------|--------|
@@ -41,7 +41,7 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-## Node Creation
+## Node creation
 
 | Shortcut | Action |
 |----------|--------|
@@ -64,7 +64,7 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-## Node Navigation
+## Node navigation
 
 | Shortcut | Action |
 |----------|--------|
@@ -102,12 +102,12 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-## See Also
+## See also
 
-- [Conversation Simulator](Parley-Conversation-Simulator) - Test dialogs with TTS
-- [Flowchart View](Parley-Flowchart-View) - Flowchart navigation and zoom
-- [Editing Dialogs](Parley-Editing-Dialogs) - Detailed editing guide
-- [Settings](Parley-Settings) - Keyboard shortcut configuration (planned)
+- [Conversation Simulator](Parley-Conversation-Simulator) — test dialogs with TTS
+- [Flowchart View](Parley-Flowchart-View) — flowchart navigation and zoom
+- [Editing Dialogs](Parley-Editing-Dialogs) — detailed editing guide
+- [Settings](Parley-Settings) — shortcut configuration (planned)
 
 ---
 
@@ -115,4 +115,4 @@ Quick reference for all keyboard shortcuts.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
