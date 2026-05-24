@@ -39,7 +39,7 @@ BIC inherits all UTC fields:
 
 See [UTC Format](Radoub-Formats-UTC) for full field documentation.
 
-### Player-Specific Fields
+### Player-specific fields
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -51,7 +51,7 @@ See [UTC Format](Radoub-Formats-UTC) for full field documentation.
 
 ---
 
-## QuickBar System
+## QuickBar system
 
 Player characters have 36 quickbar slots organized into 3 bars:
 - Slots 0-11: Normal QuickBar
@@ -76,7 +76,7 @@ Player characters have 36 quickbar slots organized into 3 bars:
 | CommandSubType | int | Associate command subtype |
 | CommandLabel | string | Associate command label |
 
-### QuickBar Object Types
+### QuickBar object types
 
 | Constant | Value | Description |
 |----------|-------|-------------|
@@ -101,7 +101,7 @@ Player characters have 36 quickbar slots organized into 3 bars:
 
 ---
 
-## Reputation System
+## Reputation system
 
 `ReputationList` contains the player's standing with each faction, in the same order as the module's `repute.fac` FactionList.
 
@@ -109,7 +109,7 @@ Values range from 0 (hostile) to 100 (friendly). Default is typically 50 (neutra
 
 ---
 
-## GFF Field Mapping
+## GFF field mapping
 
 BIC files extend UTC with these additional fields:
 
@@ -234,7 +234,7 @@ byte[] buffer = BicWriter.Write(bic);
 File.WriteAllBytes("NewCharacter.bic", buffer);
 ```
 
-### Modifying Existing Character
+### Modifying existing character
 
 ```csharp
 using Radoub.Formats.Bic;
@@ -268,7 +268,7 @@ File.WriteAllBytes("MyCharacter.bic", buffer);
 
 ---
 
-## Round-Trip Support
+## Round-trip support
 
 BIC reader/writer supports round-trip editing:
 
@@ -287,9 +287,9 @@ File.WriteAllBytes("output.bic", buffer);
 
 ---
 
-## Implementation Notes
+## Implementation notes
 
-### BIC vs UTC Differences
+### BIC vs UTC differences
 
 | Aspect | UTC | BIC |
 |--------|-----|-----|
@@ -300,19 +300,19 @@ File.WriteAllBytes("output.bic", buffer);
 | Reputation | Not present | Present |
 | Experience/Gold | Not present | Present |
 
-### QuickBar Initialization
+### QuickBar initialization
 
 New BIC files should initialize all 36 quickbar slots, even if empty. The game expects the full array.
 
-### Vault Locations
+### Vault locations
 
-- **localvault**: Single-player characters (`~/Documents/Neverwinter Nights/localvault/`)
-- **servervault**: Multiplayer characters (server-side storage)
+- **localvault** — Single-player characters (`~/Documents/Neverwinter Nights/localvault/`)
+- **servervault** — Multiplayer characters (server-side storage)
 
-### Backup Before Editing
+### Backup before editing
 
 BIC files represent significant player investment. Always backup before programmatic editing.
 
 ---
 
-*Page freshness: 2026-04-22*
+*Page freshness: 2026-05-24*
