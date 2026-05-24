@@ -1,4 +1,4 @@
-# Getting Started
+# Getting started
 
 Download, install, and configure Parley.
 
@@ -8,21 +8,22 @@ Download, install, and configure Parley.
 
 ### Download
 
-Parley is included in the Radoub package. Download from [GitHub Releases](https://github.com/LordOfMyatar/Radoub/releases).
+Parley ships with the Radoub package. Download from [GitHub Releases](https://github.com/LordOfMyatar/Radoub/releases).
 
-Run Parley from the Radoub folder, or launch via Trebuchet.
+Run Parley from the Radoub folder or launch through Trebuchet.
 
-### Windows SmartScreen Warning
+### Windows SmartScreen warning
 
-On first launch, Windows may show a blue "Windows protected your PC" warning. This is expected for unsigned alpha software.
+On first launch, Windows may show a blue "Windows protected your PC" warning. The warning is expected for unsigned alpha software.
 
-**To proceed:**
-1. Click **"More info"**
-2. Click **"Run anyway"**
+To proceed:
 
-This warning appears because Parley is not code-signed. Code signing is planned for future releases.
+1. Click **More info**.
+2. Click **Run anyway**.
 
-### From Source
+The warning appears because Parley is not code-signed. Code signing is planned.
+
+### From source
 
 ```bash
 git clone https://github.com/LordOfMyatar/Radoub.git
@@ -31,80 +32,81 @@ dotnet build Parley.sln -c Release
 dotnet run --project Parley/Parley.csproj
 ```
 
-Requires [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
+Requires the [.NET 9.0 SDK](https://dotnet.microsoft.com/download/dotnet/9.0).
 
 ---
 
-## First Launch
+## First launch
 
-1. Open **Settings** from the menu bar
-2. Configure resource paths (see below)
-3. Customize UI (optional)
+1. Open **Settings** from the menu bar.
+2. Configure resource paths (below).
+3. Customize the UI (optional).
 
 ---
 
 ## Configuration
 
-### Resource Paths
+### Resource paths
 
-Configure paths in **Settings → Resource Paths**:
+Set paths in **Settings → Resource Paths**:
 
 <img src="images/SettingsUI_Resources.png" alt="Settings - Resource Paths" width="60%">
 
-| Setting | Purpose | Default Location |
+| Setting | Purpose | Default location |
 |---------|---------|------------------|
-| Module Directory | Script/sound browsing | `~/Documents/Neverwinter Nights/modules` |
-| Base Game Installation | Base game resources | Auto-detected |
+| Module Directory | Script and sound browsing | `~/Documents/Neverwinter Nights/modules` |
+| Base Game Installation | Base-game resources | Auto-detected |
 | External Editor | Script editing | None |
 
 **Platform-specific module paths:**
+
 - Windows: `~\Documents\Neverwinter Nights\modules`
 - Linux: `~/.local/share/Neverwinter Nights/modules`
 - macOS: `~/Library/Application Support/Neverwinter Nights/modules`
 
-### TLK Language
+### TLK language
 
-For dialogs using Talk Table (StrRef) strings:
+For dialogs that use Talk Table (StrRef) strings:
 
 <img src="images/SettingsUI_TlkLanguage.png" alt="Settings - TLK Language" width="60%">
 
-1. **Settings → Resource Paths → TLK Language Settings**
-2. Select language (English, German, French, Spanish, Italian, Polish)
-3. Optionally enable female text variant
-4. Change takes effect on dialog reload
+1. Open **Settings → Resource Paths → TLK Language Settings**.
+2. Pick a language (English, German, French, Spanish, Italian, Polish).
+3. Optionally enable the female text variant.
+4. Reload the dialog to apply.
 
-### UI Customization
+### UI customization
 
 In **Settings → UI Settings**:
 
 <img src="images/SettingsUI_UISettings.png" alt="Settings - UI" width="60%">
 
-- **Theme**: Standard, Dark, or accessibility themes
-- **Font Size**: Adjust for readability
-- **Font Family**: Override theme default
-- **Scrollbar Behavior**: Always visible or auto-hide
-- **NPC Coloring**: Color-code speakers in multi-NPC dialogs
+- **Theme** — Standard, Dark, or accessibility themes
+- **Font Size** — adjust for readability
+- **Font Family** — override the theme default
+- **Scrollbar Behavior** — always visible or auto-hide
+- **NPC Coloring** — color-code speakers in multi-NPC dialogs
 
-### Auto-Save
+### Auto-save
 
 In **Settings → Auto-Save**:
 
 <img src="images/SettingsUI_AutoSave.png" alt="Settings - Auto-Save" width="60%">
 
-- Enable/disable automatic saving
-- Set interval (minutes)
-- Status bar shows last save time
+- Toggle automatic saving
+- Set the interval in minutes
+- The status bar shows the last save time
 
 ---
 
-## Next Steps
+## Next steps
 
-- [Editing Dialogs](Parley-Editing-Dialogs) - Create and edit conversations
-- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) - Quick reference
-- [Settings](Parley-Settings) - All configuration options
+- [Editing Dialogs](Parley-Editing-Dialogs) — create and edit conversations
+- [Keyboard Shortcuts](Parley-Keyboard-Shortcuts) — quick reference
+- [Settings](Parley-Settings) — all configuration options
 
 ---
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
