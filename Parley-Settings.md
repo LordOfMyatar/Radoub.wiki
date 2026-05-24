@@ -1,12 +1,12 @@
 # Settings
 
-All Parley configuration options.
+Parley configuration options.
 
-Open: **Settings → Preferences** or `Ctrl+,`
+Open through **Settings → Preferences** or `Ctrl+,`.
 
 ---
 
-## Resource Paths
+## Resource paths
 
 Configure game and module directories.
 
@@ -14,81 +14,79 @@ Configure game and module directories.
 
 | Setting | Purpose |
 |---------|---------|
-| Module Directory | Script/sound browser default location |
-| Base Game Installation | Base game resources, TLK file |
+| Module Directory | Default location for the script and sound browsers |
+| Base Game Installation | Base-game resources and TLK file |
 | External Editor | Program for editing scripts |
 
-### TLK Language
+### TLK language
 
 <img src="images/SettingsUI_TlkLanguage.png" alt="Settings - TLK Language" width="60%">
 
 | Setting | Purpose |
 |---------|---------|
 | Language | Display language for StrRef strings |
-| Female variant | Use gendered text variant |
+| Female variant | Use the gendered text variant |
 
-Supported: English, German, French, Spanish, Italian, Polish.
+Supported languages: English, German, French, Spanish, Italian, Polish.
 
 ---
 
-## UI Settings
+## UI settings
 
-Customize appearance.
+Customize the appearance.
 
 <img src="images/SettingsUI_UISettings.png" alt="Settings - UI" width="60%">
 
 | Setting | Options |
 |---------|---------|
 | Theme | Standard, Dark, accessibility variants |
-| Font Size | Adjust text size |
-| Font Family | Override theme default |
+| Font Size | Text size |
+| Font Family | Overrides the theme default |
 | Scrollbar Behavior | Always visible / Auto-hide |
-| NPC Speaker Coloring | Enable/disable color coding |
-| Spell Check | Enable/disable spell checking |
+| NPC Speaker Coloring | Toggles color coding |
+| Spell Check | Toggles spell checking |
 
-### Spell Check
+### Spell check
 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | Enable spell checking | On | Underlines misspelled words in Text and Comments fields |
 
-Right-click misspelled words for suggestions, ignore, or add to dictionary.
+Right-click a misspelled word for suggestions, ignore, or add-to-dictionary.
 
-**Note**: Currently English (US) only. Additional languages planned for future release.
-
-See [Spell Check](Parley-Spell-Check) for full documentation.
+Currently English (US) only. More languages are planned. See [Spell Check](Parley-Spell-Check) for the full feature.
 
 ### Themes
 
-Theme and font settings can also be managed centrally in Trebuchet (Settings > Display > Apply to All Tools).
+Trebuchet can manage theme and font settings centrally (**Settings > Display > Apply to All Tools**).
 
-See [Themes](Parley-Themes) for available themes.
+See [Themes](Parley-Themes) for the available themes.
 
 ---
 
-## Auto-Save
+## Auto-save
 
 <img src="images/SettingsUI_AutoSave.png" alt="Settings - Auto-Save" width="60%">
 
 | Setting | Description |
 |---------|-------------|
-| Enable | Toggle automatic saving |
+| Enable | Toggles automatic saving |
 | Interval | Minutes between saves |
 
-Status bar shows last save time.
+The status bar shows the last save time.
 
 ---
 
 ## Parameters
 
-Script parameter system configuration.
+Script-parameter system configuration.
 
 <img src="images/SettingsUI_Parameters.png" alt="Settings - Parameters" width="60%">
 
 | Setting | Description |
 |---------|-------------|
 | Cache location | Where parameter data is stored |
-| Auto-scan | Scan scripts for parameters automatically |
+| Auto-scan | Scans scripts for parameters automatically |
 
 ---
 
@@ -103,26 +101,27 @@ Debug and troubleshooting options.
 | Log Level | TRACE, DEBUG, INFO, WARN, ERROR |
 | Log Location | Where logs are written |
 
-**Log Levels:**
-- **ERROR**: Only errors
-- **WARN**: Warnings and errors
-- **INFO**: Normal operation (default)
-- **DEBUG**: Detailed operation info
-- **TRACE**: Maximum detail (verbose)
+**Log levels:**
 
-See [Troubleshooting](Troubleshooting) for using logs.
+- **ERROR** — errors only
+- **WARN** — warnings and errors
+- **INFO** — normal operation (default)
+- **DEBUG** — detailed operation info
+- **TRACE** — maximum detail (verbose)
 
----
-
-## See Also
-
-- [Getting Started](Parley-Getting-Started) - Initial configuration
-- [Spell Check](Parley-Spell-Check) - Dictionary and custom words
-- [Themes](Parley-Themes) - Available themes
-- [Troubleshooting](Troubleshooting) - Log analysis
+See [Troubleshooting](Troubleshooting) for log analysis.
 
 ---
 
-*Page freshness: 2026-04-12*
+## See also
+
+- [Getting Started](Parley-Getting-Started) — initial configuration
+- [Spell Check](Parley-Spell-Check) — dictionary and custom words
+- [Themes](Parley-Themes) — available themes
+- [Troubleshooting](Troubleshooting) — log analysis
+
+---
+
+*Page freshness: 2026-05-24*
 
 [Home](Home) | [Index](Index)
