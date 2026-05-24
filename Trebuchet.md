@@ -2,7 +2,7 @@
 
 *Your siege weapon for module development.*
 
-The central hub for the Radoub toolset - launch tools, manage modules, edit factions, and test your work, all from one workspace.
+Central hub for the Radoub toolset — launch tools, manage modules, edit factions, and test, all from one workspace.
 
 ---
 
@@ -31,16 +31,17 @@ The central hub for the Radoub toolset - launch tools, manage modules, edit fact
 
 [TOC](#table-of-contents)
 
-Trebuchet is the launcher and module management hub for all Radoub tools.
+Trebuchet launches the Radoub tools and manages modules.
 
-Key capabilities:
+**Key features:**
 - Launch Parley, Manifest, Quartermaster, Relique, and Fence from the sidebar
-- Quick access to recently opened files for each tool
-- Integrated module editor (IFO), faction editor, and build/test workflow
-- Module-wide search and replace via the Marlinspike tab
-- Import resources from ERF/HAK/MOD/SAV archives
-- Unpack and build module files with automatic backups
-- Launch NWN:EE directly for testing
+- Reopen recent files per tool
+- Edit the module IFO, factions, and build/test workflow
+- Run module-wide search and replace through the Marlinspike tab
+- Rename ResRefs across the module — Marlinspike rewrites references and renames matching files
+- Import resources from ERF, HAK, MOD, and SAV archives
+- Unpack and build modules with automatic backups
+- Launch NWN:EE for testing
 - Configure shared game paths, TLK, theme, and logging settings
 
 ---
@@ -53,14 +54,14 @@ Key capabilities:
 
 Trebuchet is included in the Radoub package. Download from the [Releases](https://github.com/LordOfMyatar/Radoub/releases) page.
 
-### First Launch
+### First launch
 
-1. Run `Trebuchet.exe` (Windows) or `Trebuchet` (Linux/macOS) from the Radoub folder
-2. Configure your NWN installation path in Settings
+1. Run `Trebuchet.exe` (Windows) or `Trebuchet` (Linux/macOS) from the Radoub folder.
+2. Set your NWN installation path in Settings.
 
 ---
 
-## Command-Line Arguments
+## Command-line arguments
 
 [TOC](#table-of-contents)
 
@@ -80,134 +81,136 @@ Trebuchet [options]
 
 ---
 
-## Tool Launcher (Sidebar)
+## Tool launcher (sidebar)
 
 [TOC](#table-of-contents)
 
-The left sidebar lists each Radoub tool with its name, description, and maturity badge (color-coded: blue=Beta, orange=Alpha). A green dot indicates the tool is available on your system.
+The left sidebar lists each Radoub tool with its name, description, and maturity badge (blue = Beta, orange = Alpha). A green dot means the tool is available on your system.
 
 | Tool | Purpose | Status |
 |------|---------|--------|
-| **Parley** | Dialog Editor | Beta |
-| **Manifest** | Journal Editor | Beta |
-| **Quartermaster** | Creature Editor | Alpha |
-| **Relique** | Item Editor | Alpha |
-| **Fence** | Merchant Editor | Alpha |
+| **Parley** | Dialog editor | Beta |
+| **Manifest** | Journal editor | Beta |
+| **Quartermaster** | Creature editor | Alpha |
+| **Relique** | Item editor | Alpha |
+| **Fence** | Merchant editor | Alpha |
 
-Click a tool name to launch it.
+Click a tool name to launch.
 
-### Recent Modules
+### Recent modules
 
-Below the tool list, the **Recent Modules** section shows previously opened modules for quick access. Click a module name to reopen it, or click **Clear** to reset the list.
+The **Recent Modules** section below the tool list shows previously opened modules. Click a module name to reopen it, or click **Clear** to reset the list.
 
 ---
 
-## Workspace Tabs
+## Workspace tabs
 
 [TOC](#table-of-contents)
 
-When a module is loaded, the workspace area displays four tabs. Switch tabs by clicking or with keyboard shortcuts (Ctrl+1 through Ctrl+4).
+Four tabs appear in the workspace when a module is loaded. Switch tabs with the mouse or `Ctrl+1` through `Ctrl+4`.
 
-### Module Tab
+### Module tab
 
-The default tab. Edits the module's IFO file with sub-tabs for each section:
+The default tab. Edits the module's IFO with sub-tabs for each section.
 
-#### Metadata Tab
+#### Metadata sub-tab
 
 ![Module Metadata tab](images/Trebuchet_Module_Metadata.png)
 
 | Field | Description |
 |-------|-------------|
-| **Module Name** | Display name shown in game |
-| **Description** | Module description text |
+| **Module Name** | In-game display name |
+| **Description** | Module description |
 | **Tag** | Module tag for scripting |
-| **Custom TLK** | Custom talk table file name |
+| **Custom TLK** | Custom talk-table filename |
 
-Modules using custom content packs will show a Custom TLK filename (e.g., `cep3.1.2`):
+Modules using custom content packs show a Custom TLK filename (e.g., `cep3.1.2`):
 
 ![Metadata with Custom TLK](images/Trebuchet_Module_Metadata_CustomTLK.png)
 
-#### Version Tab
+#### Version sub-tab
 
 ![Module Version tab](images/Trebuchet_Module_Version.png)
 
 | Field | Description |
 |-------|-------------|
-| **Min Game Version** | Minimum NWN version required |
+| **Min Game Version** | Minimum NWN version |
 | **Expansion Pack** | Required expansion (OC, SoU, HotU, etc.) |
-| **XP Scale** | Experience point multiplier |
-| **Start Movie** | Movie to play on module start |
+| **XP Scale** | Experience-point multiplier |
+| **Start Movie** | Movie played on module start |
 
-#### HAK Files Tab
+#### HAK Files sub-tab
 
 ![HAK Files tab with CEP3 haks](images/Trebuchet_Module_HAKFiles_Populated.png)
 
-- Ordered list of HAK files used by the module
-- Add, remove, and reorder HAK entries
-- HAK files load in listed order (later files override earlier)
+- Ordered list of HAK files
+- Add, remove, and reorder entries
+- HAKs load in listed order; later files override earlier ones
 
-#### Time Tab
+#### Time sub-tab
 
 ![Module Time tab](images/Trebuchet_Module_Time.png)
 
 | Field | Description |
 |-------|-------------|
-| **Dawn Hour** | Hour when dawn begins |
-| **Dusk Hour** | Hour when dusk begins |
-| **Minutes per Hour** | Game time speed |
+| **Dawn Hour** | When dawn begins |
+| **Dusk Hour** | When dusk begins |
+| **Minutes per Hour** | Game-time speed |
 | **Start Date/Time** | Initial calendar date and time |
 
-#### Entry Point Tab
+#### Entry Point sub-tab
 
 ![Module Entry Point tab](images/Trebuchet_Module_EntryPoint.png)
 
 | Field | Description |
 |-------|-------------|
-| **Starting Area** | Area where players spawn (set valid areas in Aurora Toolset) |
+| **Starting Area** | Player spawn area (set valid areas in the Aurora Toolset) |
 | **X/Y/Z Coordinates** | Exact spawn position |
 
-#### Scripts Tab
+#### Scripts sub-tab
 
 ![Module Scripts tab](images/Trebuchet_Module_Scripts.png)
 
-All 16 module event scripts:
+All 17 classic module event scripts:
+
 - OnAcquireItem, OnActivateItem, OnClientEnter, OnClientLeave
 - OnCutsceneAbort, OnHeartbeat, OnModuleLoad, OnModuleStart
 - OnPlayerChat, OnPlayerDeath, OnPlayerDying, OnPlayerEquip
 - OnPlayerLevelUp, OnPlayerRespawn, OnPlayerRest, OnUnaquireItem, OnUserDefined
 
-#### NWN:EE Scripts Tab (1.80+)
+#### NWN:EE Scripts sub-tab (1.80+)
 
 ![NWN:EE Scripts tab](images/Trebuchet_Module_NWNEEScripts.png)
 
-Extended event scripts for Enhanced Edition:
+Extended Enhanced Edition event scripts:
+
 - OnPlayerTarget, OnPlayerGuiEvent, OnPlayerTileAction, OnNuiEvent
 
-#### Variables Tab
+#### Variables sub-tab
 
 ![Variables tab with data](images/Trebuchet_Module_Variables_WithData.png)
 
-- View and edit module-level local variables
-- Add new variables (int, float, string, location)
+- Edit module-level local variables
+- Add variables (int, float, string, location)
 - Edit or delete existing variables
 
-### Factions Tab
+### Factions tab
 
 ![Factions tab with reputation matrix](images/Trebuchet_Factions_Matrix.png)
 
-Visual matrix editor for managing faction relationships in the module's `repute.fac` file. Loads automatically when a module is opened.
+Matrix editor for the module's `repute.fac` faction relationships. Loads when a module opens.
 
 #### Layout
 
 | Panel | Purpose |
 |-------|---------|
-| **Faction List** (left) | All factions with Add/Remove buttons |
+| **Faction List** (left) | All factions with Add/Remove |
 | **Properties** (bottom-left) | Name, parent faction, global effect flag |
-| **Reputation Matrix** (right) | Color-coded grid showing faction-to-faction reputation values |
+| **Reputation Matrix** (right) | Color-coded grid of faction-to-faction reputation values |
 
-#### Default Factions
+#### Default factions
 
-NWN modules include 5 default factions (indices 0-4) that cannot be removed:
+NWN modules ship five default factions (indices 0–4). They cannot be removed:
 
 | Index | Faction |
 |-------|---------|
@@ -219,139 +222,146 @@ NWN modules include 5 default factions (indices 0-4) that cannot be removed:
 
 Default faction names are read-only.
 
-#### Reputation Matrix
+#### Reputation matrix
 
-The matrix displays reputation values (0-100) for each faction pair:
-- Click any cell to edit the reputation value
-- Cells are color-coded as a heatmap (red=hostile, green=friendly)
+The matrix shows reputation values (0–100) for each faction pair:
+
+- Click any cell to edit the value
+- Cells are color-coded as a heatmap (red = hostile, green = friendly)
 - Diagonal cells represent self-perception (always 0)
 
-#### Managing Factions
+#### Managing factions
 
-- **Add**: Click the Add button to create a new faction with a name and optional parent
-- **Remove**: Select a faction and click Remove (default factions cannot be removed)
-- **Parent Faction**: Set a parent faction via the dropdown in the properties panel
-- **Global Effect**: When enabled, reputation changes with this faction affect all factions in the group
+- **Add** — create a faction with a name and optional parent
+- **Remove** — delete the selected faction (default factions stay)
+- **Parent Faction** — set a parent through the Properties dropdown
+- **Global Effect** — reputation changes with this faction propagate across the group
 
-### Build and Test Tab
+### Build and Test tab
 
 ![Build and Test tab](images/Trebuchet_BuildAndTest.png)
 
 Controls for building modules and launching NWN:EE for testing.
 
-#### Game Launch
+#### Game launch
 
 | Button | Description |
 |--------|-------------|
 | **Launch NWN:EE** | Launches the game normally |
-| **Test Module** | Launches with `+TestNewModule` (auto-selects first character) |
+| **Test Module** | Launches with `+TestNewModule` (auto-selects the first character) |
 | **Load Module** | Launches with `+LoadNewModule` (shows character selection) |
 
 #### Default BIC
 
-Set a default character file (`.bic`) for testing. When configured, Test Module and Load Module use this character instead of prompting for character selection or useing the alphabetically first bic file found.
+Set a default character (`.bic`) for testing. When configured, **Test Module** and **Load Module** use this character instead of prompting or picking the alphabetically first `.bic` file.
 
-#### Build Options
+#### Build options
 
 | Option | Description |
 |--------|-------------|
-| **Compile scripts before saving** | Enable/disable script compilation during build |
+| **Compile scripts before saving** | Toggle script compilation during build |
 | **Compile all scripts** | Recompile every script in the module |
-| **Only compile changed scripts** | Only recompile scripts where `.nss` is newer than `.ncs` |
-| **Script Compiler** | Path to `nwn_script_comp` (leave blank to use bundled) |
-| **Code Editor** | Path to external code editor (VS Code, Notepad++, etc.) for opening script files |
+| **Only compile changed scripts** | Recompile only when `.nss` is newer than `.ncs` |
+| **Script Compiler** | Path to `nwn_script_comp` (blank = bundled) |
+| **Code Editor** | Path to an external editor (VS Code, Notepad++, etc.) for opening script files |
 
-#### Build Status
+#### Build status
 
-The tab shows inline build warnings and status:
-- Build progress during module packing
-- Failed scripts list with links to open the script in an editor
+The tab shows build progress and warnings inline:
 
-### Marlinspike Tab
+- Progress during module packing
+- Failed-script list with links to open each script in an editor
 
-Module-wide search and replace across all file types in your module. See the [Marlinspike](Marlinspike) page for full documentation.
+### Marlinspike tab
 
-Quick summary:
+Module-wide search and replace across every file type. See [Marlinspike](Marlinspike) for the full feature.
+
+Summary:
+
 - Enter search text with options (case sensitivity, regex, whole word)
-- Select which file types to search (17 types supported, with Select All / Deselect All)
-- Results grouped by file type, then file, then individual matches
-- Double-click a result to open the file in the appropriate Radoub tool
+- Select which file types to search (17 types, with Select All / Deselect All)
+- Results group by file type, then file, then match
+- Double-click a result to open the file in the matching Radoub tool
 - Replace All or Replace Selected with automatic backup and rollback
-- Field category filter (Content, Identity, Script, Metadata, Variable)
-- Optional StrRef-resolved text search (requires TLK loaded)
+- Field-category filter (Content, Identity, Script, Metadata, Variable)
+- Optional StrRef-resolved text search (TLK must be loaded)
+- ResRef replace can rename matching files alongside the reference rewrite
 
 ---
 
-## ERF Import
+## ERF import
 
 [TOC](#table-of-contents)
 
-Click **Import ERF...** in the toolbar to selectively extract resources from ERF, HAK, MOD, or SAV archive files into your module's working directory.
+**Import ERF...** in the toolbar selectively extracts resources from ERF, HAK, MOD, or SAV archives into the module's working directory.
 
-### Import Wizard
+### Import wizard
 
-1. Browse to the archive file
-2. Resources are listed with their ResRef, type, and size
-3. Use the search box and type filter to find specific resources
-4. Check the resources you want to import (Select All / Deselect All available)
-5. Resources that already exist in the module are marked with a warning icon (⚠ Exists)
-6. Toggle **Overwrite Existing** to allow replacing existing files
-7. Click **Import** to extract selected resources
+1. Browse to the archive file.
+2. Resources list with ResRef, type, and size.
+3. Use the search box and type filter to find specific resources.
+4. Check the resources to import (Select All / Deselect All).
+5. Resources already in the module show a `⚠ Exists` warning.
+6. Toggle **Overwrite Existing** to allow replacement.
+7. Click **Import** to extract.
 
-The status bar shows how many resources were imported and how many were overwritten.
+The status bar reports how many resources were imported and overwritten.
 
 ---
 
-## Module Management
+## Module management
 
 [TOC](#table-of-contents)
 
-### Opening Modules
+### Opening modules
 
-Click **Open** in the toolbar to browse for a module:
-- Shows `.mod` files from your NWN modules folder
-- Search/filter modules by name
-- Browse to alternate folders if needed
+**Open** in the toolbar browses for a module:
+
+- Lists `.mod` files from the NWN modules folder
+- Filters by name
+- Browses alternate folders
 
 ### Unpacking
 
-When viewing a packed `.mod` file, click **Unpack** to extract all resources:
-- Creates a `<modulename>/` folder alongside the `.mod` file
-- Extracts all files (scripts, areas, dialogs, etc.)
-- Module Editor switches to editable mode
+When viewing a packed `.mod`, **Unpack** extracts every resource:
+
+- Creates a `<modulename>/` folder beside the `.mod`
+- Extracts scripts, areas, dialogs, and the rest
+- Switches the editor to editable mode
 
 ### Building (Save Module)
 
-When an unpacked working directory exists, click **Save Module** in the toolbar to repack:
+When an unpacked working directory exists, **Save Module** repacks:
+
 - Saves IFO and faction changes before packing
-- Compiles stale NWScript files (see [Script Compilation](#script-compilation))
-- Creates/updates the `.mod` file
-- Automatically creates timestamped backup of existing `.mod`
-- Shows progress in status bar
+- Compiles stale NWScript files (see [Script compilation](#script-compilation))
+- Creates or updates the `.mod`
+- Writes a timestamped backup of the existing `.mod`
+- Shows progress in the status bar
 
-### Unsaved Changes
+### Unsaved changes
 
-Trebuchet detects when your working directory has changes newer than the packed `.mod` file:
+Trebuchet detects when the working directory is newer than the packed `.mod`:
 
-- Compares file timestamps in working directory against `.mod` modification time
-- Detects stale scripts (`.nss` source newer than compiled `.ncs`)
-- Warning indicator (⚠) appears in the toolbar when the module is stale
+- Compares working-directory timestamps against the `.mod` modification time
+- Flags stale scripts (`.nss` newer than `.ncs`)
+- Shows `⚠` in the toolbar when the module is stale
 
-When launching the game with a stale module, inline buttons prompt you to build first or test anyway.
+Launching the game on a stale module shows inline buttons to build first or test anyway.
 
-### Script Compilation
+### Script compilation
 
-Trebuchet bundles `nwn_script_comp` from [neverwinter.nim](https://github.com/niv/neverwinter.nim) for compiling NWScript (`.nss`) files.
+Trebuchet bundles `nwn_script_comp` from [neverwinter.nim](https://github.com/niv/neverwinter.nim) for `.nss` compilation.
 
-During a build, Trebuchet detects stale scripts where the `.nss` source is newer than the compiled `.ncs` and recompiles them automatically. Scripts without an entry point (`void main` or `int StartingConditional`) are treated as include libraries and skipped.
+During a build, Trebuchet recompiles stale scripts (`.nss` newer than `.ncs`). Scripts without an entry point (`void main` or `int StartingConditional`) are treated as include libraries and skipped.
 
-Compilation logs are written to `%TEMP%/Radoub/BuildLogs/` with timestamped filenames (e.g., `build_20260214_153000.log`). These logs list each failed script with its compiler error output.
+Compilation logs land in `%TEMP%/Radoub/BuildLogs/` with timestamped filenames (e.g., `build_20260214_153000.log`). Each log lists failed scripts with compiler error output.
 
-If the compiler is not found in the `tools/` subfolder next to `Trebuchet.exe`, compilation is silently disabled and scripts are packed as-is.
+When the compiler is missing from the `tools/` subfolder next to `Trebuchet.exe`, compilation is silently disabled and scripts are packed as-is.
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
 [TOC](#table-of-contents)
 
@@ -369,46 +379,46 @@ If the compiler is not found in the `tools/` subfolder next to `Trebuchet.exe`, 
 
 [TOC](#table-of-contents)
 
-Access via the Settings button in the toolbar.
+Open through the Settings button in the toolbar.
 
-### Game Paths
+### Game paths
 
 | Setting | Description |
 |---------|-------------|
-| **NWN Install Path** | Path to NWN:EE installation |
+| **NWN Install Path** | NWN:EE installation path |
 | **Modules Path** | Default modules folder |
 
-### TLK Configuration
+### TLK configuration
 
 | Setting | Description |
 |---------|-------------|
 | **Language** | TLK language (English, German, French, etc.) |
-| **Gender** | TLK gender variant (for languages with masculine/feminine forms) |
-| **Override Sub-Tools** | When checked, Trebuchet settings apply to Parley, Manifest, etc. When unchecked, each tool uses its own TLK settings. |
+| **Gender** | TLK gender variant for languages with masculine/feminine forms |
+| **Override Sub-Tools** | When checked, these settings apply to Parley, Manifest, and the others. Unchecked, each tool uses its own TLK settings. |
 
 ### Display
 
 | Setting | Description |
 |---------|-------------|
-| **Theme** | Visual theme selection |
+| **Theme** | Visual theme |
 | **Font Family** | UI font |
 | **Font Size** | UI font size |
-| **Apply to All Tools** | When checked, theme/font settings apply to all Radoub tools |
+| **Apply to All Tools** | Applies theme and font settings to every Radoub tool |
 
 ### Logging
 
-Trebuchet manages logging settings for all Radoub tools:
+Trebuchet manages logging for every Radoub tool:
 
 | Setting | Description |
 |---------|-------------|
-| **Log Level** | Minimum severity to log (ERROR, WARN, INFO, DEBUG, TRACE) |
+| **Log Level** | Minimum severity (ERROR, WARN, INFO, DEBUG, TRACE) |
 | **Retain Sessions** | Number of log session folders to keep before auto-pruning |
 
-All tools read these settings at startup. Changes take effect on next tool launch.
+All tools read these settings at startup. Changes take effect on the next tool launch.
 
 ---
 
-## File Locations
+## File locations
 
 [TOC](#table-of-contents)
 
@@ -426,24 +436,24 @@ All tools read these settings at startup. Changes take effect on next tool launc
 
 [TOC](#table-of-contents)
 
-### Module Editor Read-Only
+### Module editor read-only
 
 The editor is read-only for packed modules. Click **Unpack** to extract and enable editing.
 
-### Game Won't Launch
+### Game does not launch
 
-1. Verify NWN installation path in Settings
-2. Check that `nwmain.exe` (Windows) exists
-3. Ensure module file is valid
+1. Confirm the NWN installation path in Settings.
+2. Check that `nwmain.exe` (Windows) exists.
+3. Verify the module file is valid.
 
-### Build Fails
+### Build fails
 
-1. Check that working directory contains `module.ifo`
-2. Verify no files are locked by other applications
-3. Check logs in `~/Radoub/Trebuchet/Logs/`
+1. Confirm the working directory contains `module.ifo`.
+2. Close any application that might hold a file open.
+3. Inspect `~/Radoub/Trebuchet/Logs/`.
 
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-24*
