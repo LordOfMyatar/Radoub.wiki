@@ -1,6 +1,6 @@
 # Game Data Integration Guide
 
-How to bootstrap, configure, and use `IGameDataService` in Radoub tools.
+Bootstrap, configure, and use `IGameDataService` in Radoub tools.
 
 ---
 
@@ -20,19 +20,20 @@ How to bootstrap, configure, and use `IGameDataService` in Radoub tools.
 
 ## Overview
 
-`GameDataService` provides unified access to NWN game data (2DA tables, TLK strings, resources, soundsets, palettes). All Radoub tools use the same patterns for initialization and access.
+`GameDataService` provides unified access to NWN game data — 2DA tables, TLK strings, resources, soundsets, and palettes. Every Radoub tool follows the same initialization and access pattern.
 
-**Key characteristics**:
+**Key characteristics:**
+
 - Direct instantiation (not registered in DI containers)
 - Settings-driven configuration via `RadoubSettings.Instance`
-- Lazy initialization - created in background tasks, null until ready
-- `IDisposable` - must be disposed when the tool shuts down
+- Lazy initialization — created in background tasks, null until ready
+- `IDisposable` — dispose on tool shutdown
 
 ---
 
 ## Bootstrap
 
-### Standard Pattern (Settings-Driven)
+### Standard pattern (settings-driven)
 
 Most tools use the parameterless constructor, which reads from `RadoubSettings.Instance`:
 
@@ -40,9 +41,9 @@ Most tools use the parameterless constructor, which reads from `RadoubSettings.I
 _gameDataService = new GameDataService();
 ```
 
-### Async Background Initialization
+### Async background initialization
 
-Since construction involves file I/O (scanning KEY/BIF archives, loading TLK), initialize on a background thread:
+Construction does file I/O (scanning KEY/BIF archives, loading TLK), so initialize on a background thread:
 
 ```csharp
 private IGameDataService? _gameDataService;
@@ -66,7 +67,7 @@ private async Task InitializeGameDataServiceAsync()
 }
 ```
 
-### Explicit Configuration (Tests)
+### Explicit configuration (tests)
 
 For unit tests or tools that need custom paths:
 
@@ -84,9 +85,9 @@ using var service = new GameDataService(config);
 
 ---
 
-## Settings Integration
+## Settings integration
 
-### How RadoubSettings Maps to GameResourceConfig
+### How RadoubSettings maps to GameResourceConfig
 
 `GameDataService` internally calls `BuildConfig(RadoubSettings)` during construction:
 
@@ -99,13 +100,13 @@ RadoubSettings.CustomTlkPath        →  GameResourceConfig.CustomTlkPath
 RadoubSettings.GetTlkPath()         →  GameResourceConfig.TlkPath
 ```
 
-### Settings Persistence
+### Settings persistence
 
-`RadoubSettings` is a shared singleton persisted to `~/Radoub/RadoubSettings.json`. When Trebuchet's "Override Sub-Tools" is enabled, all tools share the same paths and TLK settings.
+`RadoubSettings` is a shared singleton persisted to `~/Radoub/RadoubSettings.json`. When Trebuchet's **Override Sub-Tools** is enabled, every tool shares the same paths and TLK settings.
 
-### After Settings Change
+### After a settings change
 
-When the user changes game paths in the Settings dialog:
+When the user changes game paths:
 
 ```csharp
 // Save settings, then reload the service
@@ -117,18 +118,18 @@ _gameDataService?.ReloadConfiguration();
 
 ---
 
-## IsConfigured Guard Pattern
+## IsConfigured guard pattern
 
-**Always check before use.** `IsConfigured` is false when game paths are missing or invalid.
+Always check `IsConfigured` before use. It is false when game paths are missing or invalid.
 
-### Property Guard
+### Property guard
 
 ```csharp
 private IGameDataService GameData => _gameDataService
     ?? throw new InvalidOperationException("GameDataService not initialized");
 ```
 
-### Method-Level Guard
+### Method-level guard
 
 ```csharp
 public List<BaseItemType> LoadBaseItems()
@@ -143,7 +144,7 @@ public List<BaseItemType> LoadBaseItems()
 }
 ```
 
-### UI State Binding
+### UI state binding
 
 ```csharp
 if (_gameDataService == null || !_gameDataService.IsConfigured)
@@ -153,7 +154,7 @@ if (_gameDataService == null || !_gameDataService.IsConfigured)
 }
 ```
 
-### Null-Conditional for Optional Features
+### Null-conditional for optional features
 
 ```csharp
 public bool GameResourcesAvailable => _gameDataService?.IsConfigured ?? false;
@@ -161,11 +162,11 @@ public bool GameResourcesAvailable => _gameDataService?.IsConfigured ?? false;
 
 ---
 
-## Module Context Switching
+## Module context switching
 
-When the user opens a different module, the custom TLK may change.
+The custom TLK may change when the user opens a different module.
 
-### Trebuchet Pattern
+### Trebuchet pattern
 
 Trebuchet sets the custom TLK path on `RadoubSettings.Instance` when loading a module:
 
@@ -188,9 +189,9 @@ private void SyncToRadoubSettings()
 
 Other tools pick up the change via `ReloadConfiguration()` or by creating a new `GameDataService` instance.
 
-### Module-Aware HAK Scanning
+### Module-aware HAK scanning
 
-When a tool opens a module, call `ConfigureModuleHaks()` to load only the HAK files referenced by that module's IFO HakList. This avoids the performance penalty of scanning all HAK files (80+ files, 15+ seconds):
+When a tool opens a module, call `ConfigureModuleHaks()` to load only the HAK files referenced by the module's IFO HakList. This avoids scanning every HAK file on disk (80+ files, 15+ seconds):
 
 ```csharp
 // After opening a module directory
@@ -199,7 +200,7 @@ _gameDataService.ConfigureModuleHaks(moduleDirectory);
 
 This reads `module.ifo` from the directory, extracts the HakList, resolves HAK file paths, and configures the resolver. All caches (2DA, SSF, palette) are cleared since resource resolution order changes.
 
-### Direct SetCustomTlk
+### Direct `SetCustomTlk`
 
 For tools that need immediate TLK switching without full reload:
 
@@ -212,7 +213,7 @@ service.SetCustomTlk(null);  // Clear custom TLK
 
 ## Caching
 
-### Internal Cache Behavior
+### Internal cache behavior
 
 `GameDataService` caches three data types internally:
 
@@ -222,9 +223,9 @@ service.SetCustomTlk(null);  // Clear custom TLK
 | SSF soundsets | Case-insensitive ResRef | Thread-safe, negative caching |
 | Palette categories | Resource type (ushort) | Cached per resource type |
 
-**Negative caching**: When a resource is not found, `null` is cached to avoid repeated lookups for the same missing resource. This is important for performance when many items reference non-existent 2DA files.
+**Negative caching:** when a resource is not found, `null` is cached to skip repeat lookups. This matters when many items reference non-existent 2DA files.
 
-### Thread Safety
+### Thread safety
 
 All cache access is `lock`-protected:
 
@@ -240,7 +241,7 @@ lock (_lock)
 }
 ```
 
-### When to Clear Cache
+### When to clear cache
 
 | Scenario | Method |
 |----------|--------|
@@ -249,9 +250,9 @@ lock (_lock)
 | Switching files/contexts | `ClearCache()` on wrapper services |
 | Test cleanup | `ClearCache()` |
 
-### Wrapper Service Caching
+### Wrapper service caching
 
-Tools often add their own cache layer on top of `GameDataService`:
+Tools often add a cache layer on top of `GameDataService`:
 
 ```csharp
 // Tool-level item resolution with its own cache
@@ -271,9 +272,9 @@ public UtiFile? GetItem(string resRef)
 
 ---
 
-## Common Usage Recipes
+## Common usage recipes
 
-### Resolve a Name from 2DA + TLK
+### Resolve a name from 2DA + TLK
 
 ```csharp
 // Pattern: 2DA cell contains a StrRef → resolve via TLK
@@ -290,7 +291,7 @@ string? label = service.Get2DAValue("baseitems", baseItemIndex, "label");
 return label ?? $"BaseItem_{baseItemIndex}";
 ```
 
-### Load a Resource by ResRef
+### Load a resource by ResRef
 
 ```csharp
 var utiData = service.FindResource("nw_wswdg001", ResourceTypes.Uti);
@@ -301,16 +302,16 @@ if (utiData != null)
 }
 ```
 
-### Load a Base Game Resource (Skip HAKs)
+### Load a base-game resource (skip HAKs)
 
-Use `FindBaseResource()` when you need the original base game version of a resource, bypassing HAK overrides. This checks Override and BIF only:
+Use `FindBaseResource()` for the original base-game version, bypassing HAK overrides. Checks Override and BIF only:
 
 ```csharp
 // Get the standard race skeleton, even if a CEP HAK replaces it
 var skelData = service.FindBaseResource("c_human", ResourceTypes.Mdl);
 ```
 
-### List All Resources of a Type
+### List all resources of a type
 
 ```csharp
 var scripts = service.ListResources(ResourceTypes.Ncs);
@@ -320,7 +321,7 @@ foreach (var info in scripts)
 }
 ```
 
-### Get Palette Categories for a Type
+### Get palette categories for a type
 
 ```csharp
 var categories = service.GetPaletteCategories(ResourceTypes.Utc);
@@ -330,7 +331,7 @@ foreach (var cat in categories)
 }
 ```
 
-### Resolve a Soundset
+### Resolve a soundset
 
 ```csharp
 string? resRef = service.GetSoundsetResRef(42);
@@ -343,11 +344,11 @@ if (resRef != null)
 
 ---
 
-## Error Handling
+## Error handling
 
-### Construction Failures
+### Construction failures
 
-Wrap construction in try/catch. The service can fail if KEY/BIF archives are corrupted or paths are inaccessible:
+Wrap construction in try/catch. The service fails if KEY/BIF archives are corrupted or paths are inaccessible:
 
 ```csharp
 try
@@ -361,7 +362,7 @@ catch (Exception ex)
 }
 ```
 
-### Missing Resources
+### Missing resources
 
 All resource lookups return `null` for missing data. Never assume a resource exists:
 
@@ -374,7 +375,7 @@ if (twoDA == null)
 }
 ```
 
-### Invalid StrRef Values
+### Invalid StrRef values
 
 `GetString(string?)` handles `"****"` and non-numeric values by returning `null`:
 
@@ -400,7 +401,7 @@ protected override void OnClosed(EventArgs e)
 
 ## Testing
 
-### Unit Tests with Explicit Config
+### Unit tests with explicit config
 
 ```csharp
 [Fact]
@@ -419,9 +420,9 @@ public void Get2DA_BaseItems_ReturnsData()
 }
 ```
 
-### Testing Without Game Data
+### Testing without game data
 
-If game data isn't available in the test environment, guard tests:
+When game data is unavailable in the test environment, guard tests:
 
 ```csharp
 [Fact]
@@ -437,9 +438,9 @@ public void GetString_InvalidRef_ReturnsNull()
 }
 ```
 
-### Mocking for Service Tests
+### Mocking for service tests
 
-Since `IGameDataService` is an interface, create mock implementations for testing services that depend on it:
+`IGameDataService` is an interface, so create mock implementations for services that depend on it:
 
 ```csharp
 public class MockGameDataService : IGameDataService
@@ -457,11 +458,11 @@ public class MockGameDataService : IGameDataService
 
 ---
 
-## See Also
+## See also
 
-- [IGameDataService-API-Reference](IGameDataService-API-Reference) - Complete method reference
-- [Radoub-Formats](Radoub-Formats) - Format library overview
-- [Radoub-UI-Developer](Radoub-UI-Developer) - Shared UI components using IGameDataService
+- [IGameDataService-API-Reference](IGameDataService-API-Reference) — complete method reference
+- [Radoub-Formats](Radoub-Formats) — format library overview
+- [Radoub-UI-Developer](Radoub-UI-Developer) — shared UI components using `IGameDataService`
 
 ---
 
@@ -469,4 +470,4 @@ public class MockGameDataService : IGameDataService
 
 ---
 
-*Page freshness: 2026-04-18*
+*Page freshness: 2026-05-24*
