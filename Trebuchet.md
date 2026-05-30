@@ -93,7 +93,7 @@ The left sidebar lists each Radoub tool with its name, description, and maturity
 | **Manifest** | Journal editor | Beta |
 | **Quartermaster** | Creature editor | Alpha |
 | **Relique** | Item editor | Alpha |
-| **Fence** | Merchant editor | Alpha |
+| **Fence** | Merchant editor | Beta |
 
 Click a tool name to launch.
 
