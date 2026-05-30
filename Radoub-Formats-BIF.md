@@ -141,6 +141,10 @@ For very large BIFs, consider using `GameResourceResolver` which handles caching
 
 Fixed resources are primarily used for tileset data. Most tools only need variable resources.
 
+### Hardening (PR #2266, issue #2244)
+
+- `BifFixedResource.TotalSize` returns `ulong` (was `uint`). `PartCount * PartSize` with both `uint` silently wrapped at 2^32 — a tileset declaring `PartCount = 0x10000` and `PartSize = 0x10000` reported `TotalSize = 0`. The single consumer (`BifReaderTests`) was updated to `512UL`.
+
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-26*

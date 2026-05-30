@@ -48,8 +48,9 @@ LABEL           COLUMN1    COLUMN2    COLUMN3
 While 2DA is text-based, some tools store it as binary. Radoub.Formats handles:
 - Windows line endings (CRLF)
 - Unix line endings (LF)
-- UTF-8 with BOM
-- Plain ASCII
+- Windows-1252 (default — matches NWN1 native encoding, neverwinter.nim `twoda.nim:118/246`)
+- UTF-8 with BOM (`EF BB BF` opts the reader into UTF-8 so hand-edited / tool-exported UTF-8 2DAs still parse)
+- Plain ASCII (subset of CP-1252)
 
 ---
 
@@ -192,6 +193,12 @@ LABEL        COLUMN1
 ```
 This is invalid because column 2 would have no name.
 
+### Encoding Fix (PR #2272, issue #2242)
+
+- `TwoDAReader` switched from UTF-8 to Windows-1252 native. Accented German/French/Polish 2DA cells now decode correctly instead of producing replacement chars (`�`).
+- UTF-8 BOM (`EF BB BF`) at byte 0 opts the reader into UTF-8 for hand-edited 2DAs.
+- `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)` hoisted into static ctor.
+
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-27*

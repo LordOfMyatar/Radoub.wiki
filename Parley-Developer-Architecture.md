@@ -315,7 +315,7 @@ MainViewModel core is ~343 lines. Business logic is split into partial files:
 | `MainViewModel.cs` | ~343 | Properties, service fields, constructor |
 | `MainViewModel.FileOperations.cs` | ~200 | Load, Save, New, Close, Recent files |
 | `MainViewModel.EditOperations.cs` | ~381 | Undo, Redo, Cut, Copy, Paste |
-| `MainViewModel.NodeOperations.cs` | ~271 | Add, Delete, Move nodes |
+| `MainViewModel.NodeOperations.cs` | ~310 | Add, Delete, Move nodes. `AddNodeWithUndoAndRefresh` rolls back the model (`DetachCreatedNode` + `UndoRedoService.DiscardLastSavedState`) if the tree refresh throws (#2260, #2166 pattern) |
 | `MainViewModel.TreeOperations.cs` | ~520 | Tree population, expansion state, navigation (old refresh methods removed in #2050 — now uses TreeRefreshCoordinator) |
 | `MainViewModel.ScrapOperations.cs` | ~99 | Scrap management and recovery |
 
@@ -404,7 +404,7 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 
 | Service | Purpose |
 |---------|---------|
-| **UndoRedoService** | Manages undo/redo state history |
+| **UndoRedoService** | Manages undo/redo state history (wraps `UndoManager`, capacity 50). `UndoManager` uses a `LinkedList` so over-capacity trim is O(1); `DiscardLastSavedState` drops the newest snapshot to support add-operation rollback (#2260) |
 | **ScrapManager** | Scrap coordinator, delegates to sub-services |
 | **ScrapSerializationService** | JSON persistence, migration of scrap data |
 | **ScrapRestoreService** | Node restoration logic |
@@ -472,6 +472,8 @@ sequenceDiagram
 | **MacOsSayTtsService** | macOS TTS via `say` command |
 | **PiperTtsService** | Neural TTS via Piper (cross-platform) |
 | **TtsServiceFactory** | Creates platform-appropriate TTS service |
+
+All command-line TTS backends (Espeak / MacOsSay / Piper) and the external-editor / Manifest launch paths build process arguments via `ProcessStartInfo.ArgumentList` (per-token, no shell escaping) so spoken text and paths with spaces or shell metacharacters pass verbatim (#2260). Each command service exposes a pure `static BuildArguments(...)` returning the token list for unit testing.
 
 ```mermaid
 graph TD
@@ -1130,5 +1132,5 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-05-24* <!-- verified no changes to documented subsystems since 2026-04-19 -->
+*Page freshness: 2026-05-30* <!-- PR #2323 (#2260): AddNode rollback (DetachCreatedNode + DiscardLastSavedState), UndoManager LinkedList O(1) trim, TTS/proc ArgumentList + static BuildArguments -->
 

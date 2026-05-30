@@ -304,7 +304,7 @@ Shared status bar control used by all 6 Radoub tools. Provides consistent layout
 | `PrimaryText` | `string` | Left-aligned status text (default: "Ready") |
 | `SecondaryText` | `string?` | After primary (e.g., item count) |
 | `TertiaryText` | `string?` | Right-aligned (e.g., TLK status) |
-| `FilePath` | `string?` | Far right, auto-trimmed |
+| `FilePath` | `string?` | Far right, leading-ellipsis trim + 500px cap so the filename stays visible when paths are long (was trailing-ellipsis + 300px cap). Tooltip shows the full sanitized path. (#2229 / PR #2230) |
 | `ShowProgress` | `bool` | Indeterminate progress indicator |
 
 ### Usage
@@ -400,6 +400,10 @@ Implements `IDisposable` (#2142) — disposes its `ReaderWriterLockSlim` on shut
 
 Build-lock sentinels (`{source}.json.building`) coordinate across tool processes — stale locks (dead PID or older than 5 minutes) are automatically taken over.
 
+#### HAK Cache Invalidation on Source Delete (#2261)
+
+`HasValidSourceCache("hak", sourcePath)` and `LoadSourceCache("hak", sourcePath)` both return false / null when `!File.Exists(sourcePath)`. The earlier code only checked modification time when the HAK existed and otherwise fell through to `return true`, so a deleted HAK left its cache marked valid forever. Aggregation (`GetAggregatedCache`) already filtered missing HAKs at the file-list level; the bug surfaced when an individual tool called `HasValidSourceCache` directly to decide whether to rebuild a single source. After the fix, the cache is `false`/`null` on both load paths — every consumer (Relique, Fence, Quartermaster) sees the same answer.
+
 ### ItemIconService
 
 Provides item/portrait/spell/feat/skill/class icons from NWN game files. Decoded `ImageData` is converted to Avalonia `Bitmap` via SkiaSharp + PNG roundtrip.
@@ -457,14 +461,19 @@ Constructor takes `IGameDataService` (for resource existence checks), a `Func<st
 **Behavior preserved verbatim from the QM extraction:**
 - Mesh re-parenting under skeleton bones so animation pose lookup walks the parent chain (#2124)
 - Body-part bitmap-field override (the stale-bitmap workaround for body-part MDL files)
-- Head/neck/chest seam-overlap nudge with `MinSeamOverlap = 0.10f` world units (#1557)
+- Head/neck/chest seam-overlap nudge (#1557)
 - Composite bounds aggregation across all attached meshes via `UpdateCompositeBounds`
+
+**Part-placement correctness (#1735)** — three defects fixed after the QM extraction:
+- **World vs mesh-local transform.** `AdjustSeamOverlaps` and `UpdateCompositeBounds` now measure each part with its full world transform (`GetMeshWorldTransform` = parent bone chain × mesh-local, same as the renderer's `ModelViewController.GetWorldTransform`). Parts are reparented under skeleton bones with their own `Position` zeroed, so the world position lives in the bone chain; the prior mesh-local read collapsed every part to the bone origin, misfiring the seam nudge and scattering parts on non-human skeletons.
+- **No cache mutation.** `Compose` clones the skeleton bone hierarchy (`CloneNode`) into the composite root and clones each part trimesh (`CloneTrimeshShallow`, sharing the immutable geometry arrays) before attaching. `ModelService` caches and reuses `MdlModel` instances, so the old code — which reparented part meshes onto the cached skeleton's bones and nudged cached part positions — accumulated parts and restacked nudges on every re-render (the "models get worse and worse when toggling races" symptom). Bitmap/Position/Parent are now set on clones only.
+- **Height-scaled seam threshold.** `MinSeamOverlap = 0.10f` is tuned for a ~1.9-tall human (`ReferenceBodyHeight`). The effective threshold is `GetSeamThreshold(modelHeight) = modelHeight × (MinSeamOverlap / ReferenceBodyHeight)`, derived from the composite's world-space Z extent, so a tiny human-proportioned creature (Brownie ≈0.45× scale) gets a proportional threshold instead of the full human deficit (which shoved its head into its chest). Each nudge is also capped by the existing overlap so parts already touching are never driven past each other.
 
 **Callers:**
 - Quartermaster `ModelService.LoadPartBasedCreatureModel` (creature body — race/gender/phenotype prefix + armor overrides + human fallback resolved before the composer call)
 - Relique 3D item preview (PR3b, #2157, in flight) — armor uses `Compose("pmh0", parts)` on a default mannequin; composite weapons use `ComposeFlat([b, m, t])`
 
-**Tests:** `Radoub.UI.Tests/Services/MdlPartComposerTests.cs` (10 new tests), `MdlPartComposerBoneTransformTests.cs` (9 tests, migrated from QM), `MdlPartComposerSeamOverlapTests.cs` (6 tests, migrated from QM), `MdlPartNamingTests.cs` (7 tests, migrated from QM).
+**Tests:** `Radoub.UI.Tests/Services/MdlPartComposerTests.cs`, `MdlPartComposerBoneTransformTests.cs` (migrated from QM), `MdlPartComposerBoneParentedSeamTests.cs` (#1735 — world-transform seam/bounds + height-scaled threshold against the production bone-parented node graph; replaced the old `MdlPartComposerSeamOverlapTests` which baked world Z into `mesh.Position` and never exercised that path), `MdlPartComposerCacheMutationTests.cs` (#1735 — repeated composition does not mutate cached models), `MdlPartNamingTests.cs` (migrated from QM).
 
 ### MdlPartBoneMap
 
@@ -660,7 +669,7 @@ Tool coverage (as of 2026-05-24): Parley ✅ (since #2210), Fence ✅, Relique �
 - Right-click selects the row under the pointer before the context menu opens (#2106) — `ContextRequested` walks the visual tree to the `DataGridRow` and selects its `DataContext`. Without this, context-menu Opening handlers see `SelectedItem == null` and Copy-to-Module hides itself
 - Count label showing file statistics (module + HAK totals)
 - Collapse/expand with visual toggle (F4 shortcut)
-- Context menu with delete support (disabled for HAK/vault entries)
+- Context menu with **Copy / Rename / Delete** support (disabled for HAK/vault entries), see [Copy + Rename Context Menu](#copy--rename-context-menu-2320)
 - Async file loading with progress states
 - Background metadata indexing populates Tag/DisplayLabel via `IndexMetadataAsync` hook (#2198)
 
@@ -681,7 +690,10 @@ Tool coverage (as of 2026-05-24): Parley ✅ (since #2210), Fence ✅, Relique �
 | `IndexMetadataAsync(entries, ct)` | Populate `FileBrowserEntry.DisplayLabel` + `Tag` in background (#2198) |
 | `RefreshEntryMetadataAsync(entry)` | Re-read metadata for one entry after save (#2198, host wire-up #2199) |
 | `FindEntryByFilePath(filePath)` | Locate a row by full file path (case-insensitive) for save-flow refresh (#2199) |
+| `RemoveEntryByFilePath(filePath)` | Drop a row by full file path and re-apply the filter. Used by host rename flows so the stale pre-rename row stops pointing at a path that no longer exists (#2285). Returns `true` when an entry was found and removed. |
 | `SupportedSortModes` | Restrict sort modes; default all three. `DialogBrowserPanel` returns `[ResRef]` (#2198) |
+| `FileCopied` / `FileRenamed` events | Raised after the base copies/renames a (non-open) module file + refreshes; host updates status bar (#2320) |
+| `FileRenameRequested` event | Raised for renaming the currently-open file; carries validated `oldPath`/`newPath`; host runs its lock-aware rename (#2320) |
 
 ### Sort + Search by Name/Tag (#2198, epic #2186)
 
@@ -725,6 +737,12 @@ sequenceDiagram
 
 **Cancellation**: `_indexingCts` is recreated on every `ModulePath` change. The token is honored between entries and inside any tool-specific batched I/O. `KickoffIndexing` is also called after `MergeAdditionalEntries` (HAK/BIF toggle), so newly added entries get indexed without re-running the whole pass.
 
+The base class also overrides `OnDetachedFromVisualTree` to call `CancelIndexing()` (#2262). Host detach during indexing previously orphaned both the `CancellationTokenSource` and the running `Task` until the next `ModulePath` setter. Subclasses must **not** add their own detach handler for `_indexingCts`, must not re-cancel in `Unloaded`, and must not hold a reference to the CTS — if a subclass needs to cancel its own background work, it owns a separate CTS.
+
+**HAK index cache thread-safety (#2262)**: Each derived browser panel (`ItemBrowserPanel`, `StoreBrowserPanel`, `CreatureBrowserPanel`, `DialogBrowserPanel`) holds a `private static readonly ConcurrentDictionary<string, *HakCacheEntry> _hakCache` that persists across panel instances. `ConcurrentDictionary` (not plain `Dictionary`) is required so multi-window tools and Trebuchet preview + main tool combinations can safely race on `Task.Run`-scheduled HAK scans. `HakScriptScanner._hakCache` follows the same pattern; eviction uses `TryRemove` to avoid races at the `MaxCacheEntries` boundary.
+
+**HAK overlap dedup (#2262)**: Older code inside each panel's `ScanHakForXxx` had a redundant inner `foreach`-skip checking the per-panel `_hakItems` / `_hakStores` / `_hakEntries` / `_hakDialogs` list. That inner skip dropped valid HAK overrides when `LoadHakItemsAsync` ran after module entries were added. The inner skip was removed; the base-class `MergeAdditionalEntries` → `MergeEntries` (case-insensitive Name dedup against `_allEntries`) handles dedup at merge time with the correct first-wins semantics.
+
 **Watermark**: SearchBox watermark switches by active sort mode ("Search by resref...", "Search by name...", "Search by tag...").
 
 **Hidden columns**: `SupportedSortModes` controls column visibility. Parley `DialogBrowserPanel` returns `[ResRef]` and the Name + Tag columns are hidden — DLG has no Tag/LocName equivalents.
@@ -761,6 +779,62 @@ Fire-and-forget — save flow does not block on UI refresh. `BrowserSaveNotifier
 | Quartermaster `CreatureBrowserPanel` | Yes (#2201) | Yes (`SaveFile`) |
 | Parley `DialogBrowserPanel` | N/A — DLG has no Tag/LocName | — |
 
+### Rename-Flow Row Removal (#2285)
+
+`RemoveEntryByFilePath(string)` is the rename-flow counterpart to the save-flow `RefreshRowAsync`. Save-flow updates an existing row's Tag/Name; rename moves the file on disk so the old `FilePath` no longer resolves and `RefreshRowAsync` against the new path can't find the entry. Host tools call `RemoveEntryByFilePath(oldFilePath)` before triggering `RefreshAsync` so the stale row is dropped and the new file appears via the normal indexing pass.
+
+**Host wire-up** (Quartermaster rename pattern):
+
+```csharp
+var oldFilePath = _currentFilePath;
+File.Move(oldFilePath, newFilePath);
+_currentFilePath = newFilePath;
+await SaveFile();
+
+if (creatureBrowserPanel != null)
+{
+    creatureBrowserPanel.RemoveEntryByFilePath(oldFilePath);
+    await creatureBrowserPanel.RefreshAsync();
+}
+```
+
+**Test seam**: `internal static bool RemoveEntryByFilePath(List<FileBrowserEntry>, string)` mirrors the `FindEntryByFilePath` static overload. 5 tests in `FileBrowserPanelLookupTests` cover exact, case-insensitive, no-match, null/empty, and HAK/BIF isolation (HAK rows share names with module entries but have null `FilePath`; the remove must not collapse a HAK row when handed a module path).
+
+### Copy + Rename Context Menu (#2320)
+
+The shared context menu offers **Copy / Rename / Delete** (previously Delete only), so every embedding tool gains Copy + Rename at once. Originally user-requested. All three items disable for HAK/BIF rows (no `FilePath`).
+
+**Split of responsibility** — the base owns everything that is tool-agnostic; only the lock + editor-state mechanics stay in the host:
+
+| Action | Where it runs | Why |
+|--------|---------------|-----|
+| Copy (any module file) | **Base** — `File.Copy` + `RefreshAsync` + `FileCopied` event | Read-only on source; no lock, no editor state |
+| Rename of a **not-open** file | **Base** — `File.Move` + `RemoveEntryByFilePath` + `RefreshAsync` + `FileRenamed` event | No session lock, no in-memory ResRef involved |
+| Rename of the **currently-open** file | **Host** — via `FileRenameRequested(entry, oldPath, newPath)` | Open file holds the host's `FileSessionLockService` lock + an in-memory ResRef the panel can't see |
+
+The base detects the open-file case by comparing the row's `FilePath` against `CurrentFilePath` (the `IFileBrowserPanel` property the host already sets on load). It prompts + validates the new name **first** (so both paths share identical validation), then either does the move itself or hands the validated `oldPath`/`newPath` to the host. Because single-clicking a row to reach the context menu also opens that file in every tool, the open-file branch is the common one.
+
+**Name prompt + validation**: both actions reuse `RenameDialog.ShowAsync(owner, currentName, dir, ext, actionLabel, allowUnchanged)`. Copy passes `actionLabel: "Copy"` + `allowUnchanged: true` (a same-stem copy is only blocked by the duplicate-file check, not the no-op guard); Rename passes `"Rename"` + `false` (same stem is a rejected no-op).
+
+**`FileBrowserOperations`** (`Radoub.UI.Services`) — pure-logic decision layer, the testable seam:
+
+| Method | Returns |
+|--------|---------|
+| `ResolveCopyDestination(sourcePath, newResRef, ext)` | `FileBrowserPathResult` (valid + dest path, or invalid + message) — same-dir copy |
+| `ResolveRenameDestination(sourcePath, newResRef, ext)` | Same, plus rejects no-op (same stem) and re-checks directory containment |
+
+Both validate the ResRef via `AuroraFilenameValidator` and resolve the destination with `Path.GetFullPath(Path.Combine(dir, resref+ext))`, then re-verify the result stays inside the source directory (defense-in-depth against a future validator change opening a traversal hole). 10 tests in `FileBrowserOperationsTests`. **Path-test portability**: tests root paths at `Path.GetTempPath()` and compute expectations with the same `Path.GetFullPath` the SUT uses — a bare `Path.Combine("C:", ...)` is *relative* on Linux, so literal-string asserts fail on the ubuntu CI runner.
+
+**Events** (`FileBrowserPanelBase`):
+
+| Event | Raised when | Host reaction |
+|-------|-------------|---------------|
+| `FileCopied(sourcePath, newPath)` | After base copies + refreshes | Status bar only |
+| `FileRenamed(oldPath, newPath)` | After base renames a non-open file + refreshes | Status bar only |
+| `FileRenameRequested(entry, oldPath, newPath)` | User renamed the open file; name already validated | Lock-aware save → release lock → move → re-save/reload (reacquire lock + sync ResRef) → refresh |
+
+**Per-tool open-file rename**: every tool implements a `RenameOpenFileAsync(oldPath, newPath)` handler. Relique and Parley reload via their existing open method (`OpenFileAsync` / `LoadDialogAsync`, which reacquire the lock). Fence and Quartermaster rename **in place** (update `_currentFilePath` + ResRef field + re-save, no reload) — QM specifically avoids `LoadFile` here because it re-parses the UTC and rebuilds every panel (appearance/feats/spells), which caused a visible post-dialog lag. Parley's DLG has no internal ResRef field, so its handler is just save → release lock → move → reload.
+
 ### Copy-to-Module Flow
 
 Promoted from `StoreBrowserPanel` to the base in sprint #2065. Right-click any BIF/HAK entry to open `CopyToModuleDialog`, edit ResRef/Tag/Name (or ResRef-only for DLG), and write a new file into the module. Shared `ExtractFromHak` helper handles ERF extraction for all panels. `FileCopiedToModule` event fires on success — tools subscribe to update their status bars.
@@ -792,7 +866,7 @@ sequenceDiagram
 | `DialogBrowserPanel` | Parley | `.dlg` | HAK → ResRef-only rename (DLG has no Tag/LocName) | HAK scanning with static cache |
 | `StoreBrowserPanel` | Fence | `.utm` | BIF+HAK → ResRef/Tag/LocName via UtmReader/Writer | HAK scanning with static cache |
 | `CreatureBrowserPanel` | Quartermaster | `.utc` (+ `.bic`) | BIF+HAK → TemplateResRef/Tag/FirstName via UtcReader/Writer | BIC/UTC distinction, vault support (local/server/DM); **`IndexMetadataAsync` override** (#2201) populates Tag + FirstName/LastName via a GFF-direct read helper that accepts both UTC and BIC file types (UtcReader/BicReader would otherwise reject the wrong header) with an optional `PaletteCache : ISharedPaletteCacheService` cache-hit shortcut for warmed BIF/HAK entries. Module + vault rows always GFF-read; ServerVault rows skip the cache (disambiguated `entry.Name = "{resref} ({playerName})"` does not match a ResRef-keyed cache and there is no shared-cache benefit for per-user vault BICs). |
-| `ItemBrowserPanel` | Relique | `.uti` | BIF+HAK → TemplateResRef/Tag/LocalizedName via UtiReader/Writer (#2106) | Module/HAK/Base Game checkboxes; HAK scanning with static cache; BIF scanning via `IGameDataService.ListResources(ResourceTypes.Uti).Where(Source==Bif)`; static `IsItemArchiveEntry` and `ExtractItemArchiveBytes` exposed publicly so consumer tools can route archive previews into a read-only editor (Relique uses these for the `🔒 Read-Only` preview path); **`IndexMetadataAsync` override** populates Tag + LocalizedName via existing `ReadSourceMetadataAsync` (#2198) with an optional `PaletteCache : ISharedPaletteCacheService` cache-hit shortcut for warmed BIF/HAK entries |
+| `ItemBrowserPanel` | Relique | `.uti` | BIF+HAK → TemplateResRef/Tag/LocalizedName via UtiReader/Writer (#2106) | Module/HAK/Base Game checkboxes; HAK scanning via `ModuleHakResolver.ResolveModuleHakPaths(ModulePath, RadoubSettings.GetAllHakSearchPaths())` (#2261 — was previously scanning every HAK in module + NWN/hak folders, asymmetric with Store/Creature panels; CEP/PRC users saw slow cold starts and items the module could not actually use); BIF scanning via `IGameDataService.ListResources(ResourceTypes.Uti).Where(Source==Bif)`; static `IsItemArchiveEntry` and `ExtractItemArchiveBytes` exposed publicly so consumer tools can route archive previews into a read-only editor (Relique uses these for the `🔒 Read-Only` preview path); **`IndexMetadataAsync` override** populates Tag + LocalizedName via existing `ReadSourceMetadataAsync` (#2198) with an optional `PaletteCache : ISharedPaletteCacheService` cache-hit shortcut for warmed BIF/HAK entries |
 
 ### CopyToModuleDialog
 
@@ -838,7 +912,7 @@ Renders NWN color tokens (`<c###>`) as colored inline text. Used by Parley and M
 
 **Quick Slots**: 3 configurable quick-access token slots. Persisted in `~/Radoub/quick-tokens.json` via `QuickTokenService`.
 
-**Integration**: Opened via `TokenInsertionHelper.OpenTokenWindow()` or Ctrl+T shortcut.
+**Integration**: Still callable from tool code, but `TokenInsertionHelper.OpenTokenWindow()` no longer routes here. After #2075 the shared helper opens `TokenSelectorWindow` (4 tabs: Standard / Highlight / Custom Tokens / Custom Colors) so user-defined entries from `~/Radoub/custom-tokens.json` appear in the picker. `TokenInsertionWindow` is kept for older direct callers (and as a reference for the 2-tab layout) but is not the default any longer.
 
 ### SpellCheckTextBox.ContextMenuExtras
 
@@ -899,6 +973,8 @@ BrushManager.GetDisabledBrush(this)  // Gray
 Falls back to Material Design palette if theme doesn't define the semantic color.
 
 **Timing**: Semantic colors (ThemeInfo, ThemeSuccess, etc.) are applied synchronously during `ApplyTheme()` via `ApplySemanticColors()`, before the deferred `Dispatcher.Post` that handles Fluent variant switching. This ensures BrushManager resolves correct theme colors during window construction (#1983).
+
+**Serialization (#2262)**: `ApplyTheme(ThemeManifest)` wraps its Step-1-opposite / Step-2a-semantic-colors / Step-2b-Post sequence in `lock (_lock)` (same lock the rest of the class already uses for `_themes` lookups). Two concurrent callers (settings dialog + a startup-race `ApplySharedTheme`) used to interleave Step 1, producing variant flicker and interleaved resource writes. The `Dispatcher.UIThread.Post` returns immediately without pumping the dispatcher, so holding `_lock` across the Post call cannot deadlock a second caller waiting on `_lock`.
 
 ### ItemResolutionService
 
@@ -997,13 +1073,19 @@ Singleton spell-check service wrapping `Radoub.Dictionary` with theme-aware erro
 - Hot-swapping of dictionaries when settings change
 - NWN token variables ignored during spell-check
 
+**Persistence ownership (#2263)**: `SpellCheckService` is a *consumer*, not a writer, of `custom.dic`. It previously kept its own `_userAddedWords` set and saved the whole file with `File.WriteAllText`, racing `UserDictionaryService` (the other writer) — two tools open at once clobbered each other's words (last-writer-wins), and a reader catching a half-written file silently dropped the whole dictionary. Now `AddToCustomDictionary` updates the live `DictionaryManager` (so the word stops being flagged immediately) and delegates persistence to `UserDictionaryService.Instance.AddWord`; the load path reads from `UserDictionaryService.Instance.Words`. `UserDictionaryService` (in `Radoub.Dictionary`) is the single owner of the file: its `Save()` does read-merge-write (re-reads on-disk words and unions before writing) + atomic swap via `Radoub.Formats.Common.AtomicFile.Replace` with a `.bak` backup, serialized by a cross-process `.lock` sidecar (`FileShare.None` retry) and an in-process lock. `SaveCustomDictionaryAsync`/`ReloadCustomDictionaryAsync` remain as thin delegates for API compatibility.
+
+**Concurrency + token hardening (#2264)**: the `Radoub.Dictionary` layer was hardened for the worker-thread load / UI-thread read split. `DictionaryManager`'s word sets are lock-guarded (`HashSet` is unsafe for concurrent write+read; enumerators materialize snapshots under the lock). `SpellChecker.CheckText` excludes NWN `<cRGB>` color tags even when a channel byte is `0x3E` (`>`) — the old `<[^>]+>` exclusion truncated the tag and spell-checked the leaked bytes — and the token-range lookup is now linear instead of O(words × tokens). `UserDictionaryService` notifies `WordAdded` after the save completes (a handler re-entering `AddWord` no longer kicks off a racing save). `DictionarySettingsService` raises its change events off the caller thread (`Task.Run`) so a synchronous setter on the UI thread can't re-enter a consumer mid-reload. `DictionaryDiscovery` logs skipped malformed dictionary files at DEBUG and locks its scan cache.
+
 ### QuickTokenService
 
 Reads/writes `~/Radoub/quick-tokens.json`. Manages 3 quick-access token slots shared across all tools. Each slot stores a token string and display label (#1817).
 
 ### TokenInsertionHelper
 
-Pure insertion logic. `ComputeInsertion(text, caretIndex, token)` returns the new text and caret position. `OpenTokenWindow(ownerWindow, textBox)` launches `TokenInsertionWindow` and inserts the selected token at the caret (#1817).
+Pure insertion logic. `ComputeInsertion(text, caretIndex, token)` returns the new text and caret position. `OpenTokenWindowAsync(ownerWindow, textBox)` launches the token picker and inserts the selected token at the caret (#1817). As of #2075 the picker is `TokenSelectorWindow` (4 tabs: Standard / Highlight / Custom Tokens / Custom Colors) — the older 2-tab `TokenInsertionWindow` lacked the Custom Tokens tab and silently hid user-defined entries.
+
+The shared helper was originally `public static async void OpenTokenWindow(...)`. In #2262 it was renamed to `public static async Task OpenTokenWindowAsync(...)` so exceptions thrown after the first `await` surface to callers instead of being swallowed by the SynchronizationContext, and so host code that needs to await completion can. Call sites that fit an `Action` callback (e.g., `TokenContextMenu.AppendTokenMenu`'s `openTokenWindow` arg) discard the Task at the call: `_ = TokenInsertionHelper.OpenTokenWindowAsync(textBox, this)`.
 
 ### TokenContextMenu
 
@@ -1083,7 +1165,9 @@ Radoub.UI/Services/Search/
 |--------|---------|
 | `ScanModuleAsync(path, criteria, progress, token)` | Full module scan with progress/cancellation |
 | `SearchSingleFile(filePath, criteria)` | Single-file search |
-| `DiscoverFiles(modulePath, fileTypeFilter)` | Enumerate GFF files by extension |
+| `DiscoverFiles(modulePath, fileTypeFilter)` | Enumerate searchable files by extension (GFF formats + `.nss`) |
+
+`.nss` (NWScript source) is searchable as plain text, not GFF. `SearchSingleFileInternal` branches on `ResourceTypes.Nss` to a line-by-line regex pass (`SearchNssFileInternal`) instead of `GffReader.Read`, so a channel byte never reaches the GFF parser. Matches carry a `Line N` location and a virtual `Script Source` field. Before PR #2315 `.nss` was absent from `SearchableExtensions`, so Marlinspike's "Include NSS" checkbox was dead code — files were dropped at discovery before the file-type filter ran (#2314).
 
 ### Data Flow
 
@@ -1162,20 +1246,24 @@ Orchestrates preview, backup, execute, and changelog for multi-file replace. Loc
 
 Maps Aurora resource types to Radoub tool executables for "open in editor" from search results. Location: `Services/Search/ToolDispatchService.cs`.
 
-| Extension | Tool |
-|-----------|------|
-| `.dlg` | Parley |
-| `.utc` / `.bic` | Quartermaster |
-| `.uti` | Relique |
-| `.utm` | Fence |
-| `.jrl` | Manifest |
+| Extension | Tool | AssemblyName |
+|-----------|------|--------------|
+| `.dlg` | Parley | Parley |
+| `.utc` / `.bic` | Quartermaster | Quartermaster |
+| `.uti` | Relique | Relique (was `ItemEditor` pre-#2080) |
+| `.utm` | Fence | Fence |
+| `.jrl` | Manifest | Manifest |
 
 | Method | Purpose |
 |--------|---------|
 | `GetToolForResource(extension)` | Returns `DispatchableToolInfo` (name, executable) |
 | `LaunchTool(toolInfo, filePath)` | Launches tool with `--file` argument |
 
-**Model**: `DispatchableToolInfo` — tool name, executable path, supported extensions.
+**Model**: `DispatchableToolInfo` — tool name, executable path, supported extensions. After #2080 `ToolName` and `AssemblyName` always match for every entry; divergence forces special-casing in sibling discovery, release packaging, and migration code.
+
+### ItemEditorLauncher
+
+Cross-tool resolve-and-launch for `.uti` files (used by Fence and Quartermaster when opening an item from an inventory / store slot). Location: `Services/ItemEditorLauncher.cs`. Probes for the Relique executable in this order: cached `RadoubSettings.ReliquePath` → sibling `bin/{Debug,Release}/net9.0/` (dev) → same directory as the current process. As of #2080 the probed filename is `Relique.exe` / `Relique` (was `ItemEditor.exe` / `ItemEditor`); class name kept for source-code continuity.
 
 ---
 
@@ -1212,7 +1300,18 @@ Tests cover:
 - ItemBrowserPanel.RefreshEntryFromDiskAsync happy-path round-trip + null FilePath / missing file / corrupt UTI no-ops (#2199) — 4 tests
 - BrowserSaveNotifier null-safe contract + end-to-end refresh via fake refresher (#2199) — 5 tests
 
+### Avalonia Headless Test Wiring (#2212)
+
+`Radoub.UI.Tests` uses the `Avalonia.Headless.XUnit` framework so test code can construct Avalonia controls (`MenuItem`, `TextBox`, `ItemBrowserPanel`, etc.) without "Call from invalid thread" errors or `AvaloniaPropertyRegistry` registration races.
+
+Wiring lives in two files:
+
+- `Radoub.UI.Tests/AssemblyInfo.cs` — `[assembly: AvaloniaTestApplication(typeof(AvaloniaTestApp))]` plus retained `[assembly: CollectionBehavior(DisableTestParallelization = true)]` as defense-in-depth.
+- `Radoub.UI.Tests/Fixtures/AvaloniaTestApp.cs` — minimal `Application` subclass with `static AppBuilder BuildAvaloniaApp()` returning `AppBuilder.Configure<AvaloniaTestApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = true })`.
+
+Every test in the assembly runs on the Avalonia dispatcher thread. New test classes that touch Avalonia controls require no per-class wiring.
+
 ---
 
-*Page freshness: 2026-05-24* <!-- updated by PR #2160 + PR #2157 + PR #2165 + PR #2204 + PR #2208 + PR #2209 + PR #2213 + PR #2214 -->
+*Page freshness: 2026-05-30* <!-- updated by PR #2160 + PR #2157 + PR #2165 + PR #2204 + PR #2208 + PR #2209 + PR #2213 + PR #2214 + PR #2222 + PR #2225 + PR #2230 + PR #2283 + PR #2284 + PR #2288 + PR #2308 (SpellCheckService single-writer custom.dic) + PR #2315 (Marlinspike .nss content search #2314 + Radoub.Dictionary concurrency/color-token hardening #2264) + PR #2317 (MdlPartComposer #1735 — world-transform seam/bounds, no cache mutation, height-scaled seam threshold) + PR #2322 (FileBrowserPanelBase Copy/Rename context menu #2320 — FileBrowserOperations validation seam, FileCopied/FileRenamed/FileRenameRequested events, base owns copy + non-open rename, host owns open-file lock-aware rename) -->
 

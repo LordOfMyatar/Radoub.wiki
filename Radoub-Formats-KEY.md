@@ -143,6 +143,11 @@ Typical NWN installations:
 
 `KeyReader.Read()` is thread-safe. `KeyFile` can be read concurrently but is not safe for concurrent modification.
 
+### Hardening (PR #2266, issue #2244)
+
+- `ReadBifEntries` and `ReadKeyEntries` validate the base table offset against `int.MaxValue` and compute per-entry offsets in `long` before casting to `int`, matching the `ErfReader.ReadResources` pattern. A header claiming a near-uint-max table offset previously cast to a negative `int` that passed the bounds check, then threw `ArgumentOutOfRangeException` deep in `BitConverter` instead of a diagnosable `InvalidDataException`.
+- `FilenameOffset` lookup in the BIF filename table is bounded by `long`-promoted arithmetic so a malicious filename offset cannot wrap.
+
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-26*

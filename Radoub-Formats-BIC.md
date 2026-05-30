@@ -313,6 +313,20 @@ New BIC files should initialize all 36 quickbar slots, even if empty. The game e
 
 BIC files represent significant player investment. Always backup before programmatic editing.
 
+### CreatureCloning helper (#2249)
+
+`Radoub.Formats.Utc.CreatureCloning` provides two helpers used by tools that copy or save creatures across the UTC/BIC boundary:
+
+| Method | Behavior |
+|--------|----------|
+| `Clone(UtcFile source)` | Runtime-type-preserving deep clone. `BicFile` in → `BicFile` out with all player-only fields (Age, Gold, Experience, QBList, ReputationList, LvlStatList) intact. `UtcFile` in → `UtcFile` out. Round-trips through the matching writer/reader pair. |
+| `Save(UtcFile creature, string filePath)` | Extension-dispatched write. `.bic` paths require the runtime type to be `BicFile` or it throws `InvalidOperationException`; any other extension writes via `UtcWriter`. |
+
+Use these instead of hand-rolling `UtcWriter.Write` + `UtcReader.Read` round-trips when the source might be a `BicFile` — the UTC writer does not emit BIC-only GFF fields and the file would be saved with `FileType='UTC '` regardless of the path extension, which Aurora rejects on load.
+
+For UTC → BIC promotion (e.g. user picks a `.bic` save path with a UTC source), call `BicFile.FromUtcFile(utc)` first, then `CreatureCloning.Save`. `FromUtcFile` initializes BIC-only fields with sensible defaults (Age=25, Experience computed from total level, QBList of 36 empty slots, LvlStatList generated from ClassList).
+
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-27* <!-- updated by PR #2275 -->
+

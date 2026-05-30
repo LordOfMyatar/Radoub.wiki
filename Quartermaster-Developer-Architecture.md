@@ -389,6 +389,49 @@ flowchart TB
 | `SkillDisplayHelper` | `INamedItem` + `ISortableSkill` interfaces; generic `FilterByName<T>`, `SortForDisplay<T>` (class → cross-class → unavailable), `SortSelectedFeats` (chosen above granted) |
 | `ValidationLevel` | Enum controlling rule enforcement: None (Chaotic Evil) and Strict (Lawful Good). Warning/TN tier removed in #1882 — merged into None since both allowed everything. `ValidationLevelComboBoxMap` handles UI index ↔ enum mapping (Strict = 2 preserves settings compat) |
 
+### Hygiene & Game-Data Sourcing (#2252, #2251)
+
+Two sweeps from the 2026-05-25 codebase review hardened concurrency and removed hardcoded fallback tables that were masking missing 2DA/TLK data.
+
+#### Concurrency + lifecycle
+
+| Concern | Fix |
+|---------|-----|
+| `FeatCacheService` race | `Dictionary<,>` → `ConcurrentDictionary<,>`. UI thread `TryGetFeat` ran concurrently with background `BuildCacheAsync` — non-concurrent Dictionary is undefined behavior under concurrent reader+writer. `_allFeatIds` whole-list-replace (volatile reference). |
+| Startup cache race | `InitializeCachesAsync` is now `await`ed before `HandleStartupFileAsync`. Cold launches with high-level characters previously hit the slow direct-2DA path per feat and froze the UI. Item palette load stays fire-and-forget — it does not gate startup-file panel population. |
+| `OnWindowClosing` re-entrancy | `_isClosingConfirmed` flag short-circuits the trailing `Close()` re-fire after `HandleClosingAsync` set `e.Cancel=true`. Dispose chain runs exactly once. |
+| `_creaturePaletteCache` leak | Disposed in `OnWindowClosing` (was IDisposable, only `_sharedCacheService` was disposed). |
+| Language switch race | `_languageSwitchInFlight` Interlocked guard. Second click during an in-flight switch is ignored (DEBUG log). Feat cache rebuild sequenced before palette reload. |
+
+#### Path safety
+
+`Quartermaster.Services.PathSafety.IsPathWithinDirectory(candidate, directory)` is the canonical containment check used by the rename flow. Resolves both paths and suffixes `Path.DirectorySeparatorChar` before prefix comparison so a sibling directory sharing the same name prefix (`C:\mod` vs `C:\modfiles`) cannot pass. Replaces a raw `StartsWith` that accepted `C:\modfiles\evil.utc` against a `C:\mod` guard.
+
+#### Bare-catch hygiene
+
+Four bare `catch {}` blocks narrowed to `IOException`/`InvalidDataException` (corrupt/locked resources) or `Exception` + DEBUG log (storage-provider lookups). `MainWindow.ItemPalette.HasModuleWithHaks`, `MainWindow.FileOps.SaveFileAs`, `NewCharacterWizardWindow.FileType`, `SettingsWindow.UpdateCurrentModuleDisplay`.
+
+#### Process launch
+
+`LaunchTrebuchetSettings` switched from `Arguments = "--settings"` to `ProcessStartInfo.ArgumentList.Add("--settings")` per repo CLAUDE.md (no string-concat argument parsing).
+
+#### Game-data sourcing (`Services.GameDataWarnOnce`)
+
+Hardcoded per-id fallback tables in 8 services / panels masked missing data with stock-NWN English values — wrong/blank for CEP/PRC custom content and non-English TLK files. The new `GameDataWarnOnce.Warn(key, message)` helper logs one WARN per `key` per process (ConcurrentDictionary-backed dedup) so missing data surfaces without spamming the log.
+
+| Site | Old | New |
+|------|-----|-----|
+| `CreatureDisplayService.GetRaceName` | 7-race English switch | `Race {id}` + WARN-once |
+| `CreatureDisplayService.GetClassSkillPointBase` | 22-class table | engine default 2 + WARN-once |
+| `ClassService.EstimateBab` | 11-class progression switch | 3/4 estimate + WARN-once. `AttackBonusTable` 2DA stays authoritative. |
+| `SkillService.GetSkillName` / `GetSkillKeyAbility` | stock-28 last-ditch tables | kept (acceptable last-ditch per #2251 review) + WARN-once per id |
+| `FeatService.LookupFeatName` | 12-feat last-ditch table | kept + WARN-once per id |
+| `AppearanceService.GetAllPhenotypes` | synthetic Normal+Large when 2DA empty | kept + WARN-once |
+| `CharacterCreationService.GetDefaultAppearanceForRace` + `NewCharacterWizardWindow` copy | Human=6 last-ditch | kept + WARN-once |
+| `ClassesPanel.GetClassFeatures` | English flavor-text switch | reads `classes.2da` `Description` column via TLK strref; blank + WARN-once when missing |
+
+`MockGameDataService` (Radoub.TestUtilities) gained `SkillPointBase` column on the classes table and `cls_atk_1/2/3` 2DA tables (40-row BAB progressions) so prestige-prerequisite and BAB tests verify against authoritative data instead of the removed hardcoded estimate.
+
 ### Service Singleton Pattern
 
 Settings and theme services use lazy singleton:
@@ -917,25 +960,40 @@ When a lock cannot be acquired, `DocumentState.IsReadOnly` is set to `true`. Sav
 
 ### Opening Files
 
+`LoadFile` is truly async (#2252) — `BicReader.Read`/`UtcReader.Read` block on disk I/O and GFF parse, so the parse runs inside `Task.Run` while the UI thread stays responsive. Deep-inventory BIC loads previously froze the window for multiple seconds.
+
 ```csharp
-public async Task OpenFileAsync(string path)
+private async Task LoadFile(string filePath)
 {
-    if (!await CheckUnsavedChangesAsync()) return;
-
-    var extension = Path.GetExtension(path).ToLower();
-    _currentCreature = extension switch
-    {
-        ".utc" => UtcReader.Read(path),
-        ".bic" => BicReader.Read(path),
-        _ => throw new NotSupportedException($"Unknown format: {extension}")
-    };
-
-    _currentFilePath = path;
-    _moduleDirectory = Path.GetDirectoryName(path)!;
-    PopulateFromCreature();
-    UpdateRecentFiles(path);
+    var isBic = Path.GetExtension(filePath).Equals(".bic", StringComparison.OrdinalIgnoreCase);
+    var creature = await Task.Run<UtcFile>(() =>
+        isBic ? BicReader.Read(filePath) : UtcReader.Read(filePath));
+    _currentCreature = creature;
+    _currentFilePath = filePath;
+    PopulateInventoryUI();
+    LoadAllPanels(_currentCreature);
 }
 ```
+
+### F4 Rename Flow (#2285)
+
+Rename captures the old path, performs `File.Move`, persists the new ResRef via `SaveFile`, then removes the stale browser row by old path and triggers a panel refresh. Without the explicit removal the pre-rename row lingers pointing at a path that no longer exists — clicking it errors "file not found" and the new file is invisible until a manual reload.
+
+```csharp
+var oldFilePath = _currentFilePath;
+File.Move(oldFilePath, newFilePath);
+_currentFilePath = newFilePath;
+await SaveFile();
+
+var panel = this.FindControl<CreatureBrowserPanel>("CreatureBrowserPanel");
+if (panel != null)
+{
+    panel.RemoveEntryByFilePath(oldFilePath);   // drop stale row
+    await panel.RefreshAsync();                 // re-scan module → new file appears
+}
+```
+
+`RemoveEntryByFilePath` lives on the shared `FileBrowserPanelBase` (see [Radoub-UI-Developer](Radoub-UI-Developer)).
 
 ### Saving Files
 
@@ -952,6 +1010,37 @@ public async Task SaveFileAsync()
     _hasUnsavedChanges = false;
 }
 ```
+
+### Down-Level / Save Level 1 Copy (#2249)
+
+`OnDownLevelClick` in `MainWindow.MenuDialogs.cs` produces a level-1 copy of the current creature at a user-chosen save path. The flow routes through the shared `Radoub.Formats.Utc.CreatureCloning` helper (see [Radoub-Formats-BIC](Radoub-Formats-BIC#creaturecloning-helper-2249)) so the clone preserves runtime type — a `BicFile` source stays a `BicFile`, keeping Age, Gold, Experience, QBList, ReputationList, and LvlStatList intact.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant H as OnDownLevelClick
+    participant CC as CreatureCloning
+    participant B as BicFile.FromUtcFile
+    participant Strip as StripCreatureToLevelOne
+    U->>H: Down-Level menu
+    H->>U: SaveFilePicker(.utc / .bic)
+    H->>CC: Clone(_currentCreature)
+    CC-->>H: typed deep copy
+    alt UTC source bound to .bic path
+        H->>B: FromUtcFile(copy)
+        B-->>H: BicFile (Age=25, XP from level, default QBList)
+    end
+    H->>Strip: StripCreatureToLevelOne(copy)
+    Note over Strip: 1 class @ lvl 1, racial+granted feats only,<br/>skills zeroed, BIC XP=0 + LvlStatList truncated
+    H->>CC: Save(copy, savePath)
+    CC->>CC: dispatch BicWriter vs UtcWriter by extension
+```
+
+`StripCreatureToLevelOne` polymorphically handles both `UtcFile` and `BicFile` — base-level resets apply to both, BIC-only resets (`Experience = 0`, `LvlStatList` truncated to first entry) trigger only when the runtime type is `BicFile`. Gold, Age, QBList, ReputationList are preserved as user data.
+
+Known correctness gaps tracked in #2277 (HP not recalculated, feat/skill/stat math doesn't match a freshly-built level-1 character).
+
+`TestingTools/BicInspector` (console app) reads and diffs UTC/BIC files for verifying these flows without launching the GUI.
 
 ---
 
@@ -1074,5 +1163,5 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-05-24* <!-- updated by PR #2160 + PR #2213 -->
+*Page freshness: 2026-05-28* <!-- updated by PR #2160 + PR #2213 + PR #2275 + PR #2284 -->
 

@@ -79,14 +79,14 @@ graph TB
 
 | Service | Purpose |
 |---------|---------|
-| **TlkService** | TLK loading and StrRef resolution (singleton) |
+| **TlkService** | TLK loading and StrRef resolution (singleton) — shared in `Radoub.UI` |
 | **ThemeManager** | Theme loading and application; MainWindow subscribes to `ThemeApplied` to refresh module indicator on theme change |
-| **SettingsService** | Application settings persistence |
-| **SpellCheckService** | Spell-checking with Hunspell dictionaries (singleton) |
+| **SettingsService** | Application settings persistence (Manifest-local) |
+| **SpellCheckService** | Spell-checking with Hunspell dictionaries (singleton) — lives in `Radoub.UI.Services`, backed by `Radoub.Dictionary` |
 | **FileSessionLockService** | File locking to prevent concurrent edits across tools |
 | **UnifiedLogger** | Session-based logging with path sanitization |
-| **CommandLineService** | Command-line argument parsing (guarded Options access) |
-| **ManifestBrowserContext** | IScriptBrowserContext for journal file browsing |
+| **CommandLineService** | Command-line argument parsing (guarded Options access) — Manifest-local |
+| **ManifestBrowserContext** | `IScriptBrowserContext` adapter for journal file browsing — Manifest-local |
 
 ### TlkService
 
@@ -237,12 +237,16 @@ sequenceDiagram
     User->>MW: Edit → Add Category
     MW->>MW: Generate unique tag
     MW->>MW: Create JournalCategory
+    MW->>MW: TryMutateWithRollback(Categories, newCategory, UpdateTree)
     MW->>JRL: Categories.Add(newCategory)
-    MW->>MW: MarkDirty()
     MW->>MW: UpdateTree()
+    Note over MW: If UpdateTree throws,<br/>Categories.Remove(newCategory)<br/>and abort (#2254)
+    MW->>MW: MarkDirty()
     MW->>MW: SelectNewCategory()
     MW->>MW: Focus CategoryNameBox
 ```
+
+**Rollback guard (#2254)**: `TryMutateWithRollback<T>(IList<T>, T item, Action refresh)` adds the item, runs the refresh, and removes the item (rolling the model back) if the refresh throws — the canonical #2166 pattern. `MarkDirty()` only fires after a successful refresh, so a failed `UpdateTree` can never leave the model dirty behind a half-rendered tree.
 
 **Tag Generation**:
 ```csharp
@@ -273,9 +277,11 @@ sequenceDiagram
     MW->>MW: Get selected category
     MW->>MW: Calculate next ID (auto-increment by 100)
     MW->>MW: Create JournalEntry
+    MW->>MW: TryMutateWithRollback(Entries, newEntry, UpdateTree)
     MW->>Cat: Entries.Add(newEntry)
-    MW->>MW: MarkDirty()
     MW->>MW: UpdateTree()
+    Note over MW: Rolls back Entries.Remove(newEntry)<br/>if UpdateTree throws (#2254)
+    MW->>MW: MarkDirty()
     MW->>MW: SelectNewEntry()
     MW->>MW: Focus EntryTextBox
 ```
@@ -454,7 +460,7 @@ Located in `Manifest.Tests/` (xUnit framework):
 | **TlkServiceTests** | 16 | StrRef resolution, language fallback, cache invalidation |
 | **SpellCheckServiceTests** | 13 | Dictionary loading, word checking, suggestions |
 | **CommandLineServiceTests** | 15 | Argument parsing, help/safemode/file/quest/entry flags |
-| **EditOpsTests** | 6 | Edit operations (add/delete category/entry) |
+| **EditOpsTests** | 9 | Edit operations (tag generation + TryMutateWithRollback guard #2254) |
 | **PropertyPanelTests** | 5 | Property panel population and change handling |
 
 **Running Tests**:
@@ -482,4 +488,5 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-04-29*
+*Page freshness: 2026-05-30* <!-- PR #2316 (#2254): TryMutateWithRollback in Add Category/Entry flows, async lifecycle hygiene; EditOpsTests 6→9 -->
+

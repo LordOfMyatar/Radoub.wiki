@@ -174,6 +174,11 @@ if (entry.SoundLength < 0)
     entry.SoundLength = 0;
 ```
 
+### Hardening (PR #2266, issue #2244)
+
+- `CleanResRef` no longer strips internal whitespace. `TlkWriter` only null-pads, so a `SoundResRef` like `"a b\0\0..."` round-tripped as `"ab"` — asymmetric corruption. Now matches neverwinter.nim: stop at the first null, strip legacy 0xC0 artifacts only.
+- Dead UTF-8 fallback removed from text decode. `Encoding.GetEncoding(1252).GetString` is total — every byte maps to a character — so the prior `try { CP-1252 } catch { UTF-8 }` was unreachable.
+
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-26*

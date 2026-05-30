@@ -248,6 +248,8 @@ Uses `ErfReader.ExtractResource()` for on-demand extraction (no full file load).
 
 **Result**: `ErfImportResult` with `ImportedCount`, `OverwrittenCount`, `SkippedCount`, `ErrorCount`, `Errors`.
 
+**Path traversal hardening (#2245)**: Both `DetectConflicts` and `ImportResourcesAsync` validate `entry.ResRef` against `^[a-zA-Z0-9_\-]{1,16}$` (Aurora spec) before any `Path.Combine`, and verify the resolved `Path.GetFullPath(target)` starts with `targetDirectory + Path.DirectorySeparatorChar` as defense-in-depth. `ErfReader` reads ResRef as raw ASCII from the archive without filtering separators or `..`, so a crafted ERF/HAK with `ResRef = "../../tmp/pwned"` would previously escape `targetDirectory`. Rejected entries are logged at WARN and recorded as `Errors`; `DetectConflicts` silently skips them since they cannot be imported.
+
 ### PaletteCacheWarmupService
 
 Pre-warms the shared item palette cache (`~/Radoub/Cache/ItemPalette/`) from Trebuchet on startup so QM and Fence get instant cache hits.
@@ -271,13 +273,35 @@ Discovers and launches Radoub tools with multi-path resolution:
 var launcher = ToolLauncherService.Instance;
 var tools = launcher.Tools;  // All tools with availability status
 launcher.LaunchTool("Parley");
-launcher.LaunchTool(tool, "--file myfile.dlg");
+launcher.LaunchToolWithFile(tool, filePath);   // opens a file
 ```
 
-Discovery order:
-1. `RadoubSettings.Instance.[ToolName]Path` (auto-registered when tools run)
-2. Same directory as Trebuchet
-3. Common installation paths
+**Process launch (#2248)**: launches use `ProcessStartInfo.ArgumentList` (not string-concat `Arguments`) so file paths with spaces or a literal quote survive parsing. Args are built by the pure static `ProcessArgumentBuilder` (`FileOpenArgs`, `SingleFileArg`, `CompileArgs`) — unit-tested without spawning a process. Tool launch runs with `UseShellExecute=false` (launching a known exe by full path). Same pattern applies to the Marlinspike external-editor launch and `ScriptCompilerService` single/batch compile.
+
+Singleton ctor sequence:
+1. Build static `_tools` registry (5 entries; all `ToolInfo.Name` values match the built executable filename — `AssemblyName` is left null and falls back to `Name`). Relique's binary was renamed from `ItemEditor.exe` → `Relique.exe` in #2080.
+2. `RefreshPathsFromSiblingDirectory(GetTrebuchetDirectory())` — for each tool, if `{TrebuchetDir}/{AssemblyName ?? Name}.exe` exists, overwrite `RadoubSettings.{Tool}Path` unconditionally. Fixes stale cached paths after in-place update (#2079). No-op when directory is null/empty or sibling exe is absent.
+3. `DiscoverTools()` per-tool cascade for `ExecutablePath`:
+   1. `RadoubSettings.Instance.[ToolName]Path` (just-refreshed in step 2 if a sibling existed)
+   2. Same directory as Trebuchet
+   3. Development path (`Radoub/{Tool}/{Tool}/bin/{Debug|Release}/net9.0/{exe}` — caches via `CacheToolPath`)
+   4. Common installation paths (`Program Files\Radoub`, `~/Radoub`, `/usr/local/bin`, etc. — caches via `CacheToolPath`)
+
+`RefreshPathsFromSiblingDirectory` is `internal` (Trebuchet.csproj exposes `InternalsVisibleTo Trebuchet.Tests`) so unit tests drive it against a temp directory without going through full discovery. See `Trebuchet.Tests/ToolLauncherSiblingRefreshTests.cs` for the 5 coverage cases (overwrite, no-sibling no-op, null-directory no-op, AssemblyName mapping, all-tools).
+
+**Read/write symmetry (#2247)**: `GetToolPathFromSettings(toolName)` and `CacheToolPath(toolName, path)` must recognize the same set of names — asymmetry causes "discovered path is read but never written back" bugs. The legacy `"itemeditor"` read-side alias was dropped in #2247 because no live caller passed it (all internal callers use `tool.Name = "Relique"`; `ItemEditorLauncher` and `ToolDispatchService` read `RadoubSettings.ReliquePath` directly without routing through `ToolLauncherService`). `Trebuchet.Tests/ToolLauncherCacheSymmetryTests.cs` locks the symmetry via reflection.
+
+### ToolRecentFilesService
+
+Reads per-tool MRU lists from `~/Radoub/{ToolName}/{ToolName}Settings.json` (key `"RecentFiles"`, value is a `string[]` of paths with `~` expansion via `PathHelper.ExpandPath`). Filenames that don't exist on disk are filtered out. Results are cached in-process for 1 minute, keyed by tool name.
+
+Switch-based mapping for the settings filename lives in `GetSettingsPathFor(radoubSettingsDir, toolName)` (internal static, pure — testable without singleton/UserProfile entanglement). Known tools: Parley, Manifest, Quartermaster, Fence, Relique. Unknown tool name returns null, which yields an empty MRU list.
+
+**#2247**: The `"Relique"` case was missing from the original 4-tool generation, so `GetRecentFiles("Relique")` always returned an empty list and the Relique tool card's Recent Files dropdown was permanently empty. Coverage in `Trebuchet.Tests/ToolRecentFilesServiceTests.cs`.
+
+### About dialog body
+
+`MainWindowViewModel.OpenAbout` populates `AboutWindowConfig.AdditionalInfo` via `BuildAdditionalInfo(IEnumerable<ToolInfo>)` (internal static). The body is built from the live `ToolLauncherService.Tools` collection so new tools appear automatically without code edits. Prior implementation (pre-#2247) was a hardcoded string literal that listed only Parley/Manifest/Quartermaster/Fence and conflated Quartermaster as "Creature/Item Editor"; Relique was missing. Coverage in `Trebuchet.Tests/AboutAdditionalInfoTests.cs`.
 
 ### GameLauncherService
 
@@ -300,6 +324,7 @@ Key behaviors:
 - Skips include/library scripts (no `void main` or `int StartingConditional` entry point)
 - Writes timestamped build logs to `%TEMP%/Radoub/BuildLogs/`
 - 30-second timeout per script compilation
+- Compiler args built via `ProcessArgumentBuilder.CompileArgs` + `ProcessStartInfo.ArgumentList` (#2248) — script paths with spaces/quotes no longer corrupt the command line
 
 ### CommandLineService
 
@@ -328,9 +353,28 @@ Key methods:
 - `FindGitFiles(workingDirectory)` — Locates all .git files in module
 - `ScanFactionReferences(workingDirectory)` — Returns `List<AreaFactionRefs>` with creature/encounter faction IDs
 - `HasFactionReferences(workingDirectory, factionIndex)` — Boolean check if faction is used
-- `ReindexFactions(workingDirectory, deletedIndex, parentFactionId)` — Reassigns creatures on deleted faction to parent, decrements higher IDs. Returns `ReindexResult` with statistics
+- `ReindexFactions(workingDirectory, deletedIndex, parentFactionId, backupRoot?)` — Reassigns creatures on deleted faction to parent, decrements higher IDs. Returns `ReindexResult` with statistics. Optional `backupRoot` is a test seam; production uses `BackupService` default (`~/Radoub/Backups/`).
 
 **GFF field type safety**: Preserves WORD (ushort) vs DWORD (uint) field types during reindex to prevent silent write failures.
+
+**Safe-write contract (#2246)**: Every modified `.git` / `.utc` is snapshotted via `BackupService.BackupArchiveAsync` to `~/Radoub/Backups/<modname>/<timestamp>/` before mutation, then written via `SafeWriteGff` (temp sibling + `File.Replace`). A crash, AV lock, or `File.ReadAllBytes` failure mid-reindex can no longer leave faction references inconsistent across files. The `BackupArchiveAsync` call is wrapped in `Task.Run` because `FactionEditorViewModel` invokes `ReindexFactions` directly from the Avalonia UI thread, and `BackupService` awaits without `ConfigureAwait(false)` — a naive `.GetAwaiter().GetResult()` deadlocks on the captured sync context.
+
+### ModulePackService
+
+Static service that packs a module working directory back into a `.mod` (or `.erf`) archive. Extracted from `MainWindowViewModel.Build.cs` in #2246 to make the safe-write contract directly unit-testable.
+
+Key method:
+- `PackDirectoryToMod(workingDir, modFilePath, backupRoot?, fileReader?)` — Returns resource count written
+
+Safe-write contract:
+
+1. **Pre-read pass.** Every source file is read into memory via the injected `IFileBytesReader` (defaults to `File.ReadAllBytes`) before any destructive write begins. A single unreadable file throws here, leaving the prior `.mod` intact.
+2. **Snapshot.** The existing `.mod` is copied to `~/Radoub/Backups/<modname>/<timestamp>/` via `BackupService` before being touched.
+3. **Atomic rename.** New ERF bytes are written to `<modFilePath>.tmp` then renamed via `File.Replace`, so a crash between write and rename cannot destroy the user's only `.mod` copy.
+
+`IFileBytesReader` is the test seam. Production wires `SystemFileBytesReader`; the unit test suite injects `ThrowOnNameReader` to force deterministic read failures without OS file-lock gymnastics (Windows shares reads liberally, so simulating an unreadable file via `FileShare.None` is unreliable across editors / AVs).
+
+Called from `MainWindowViewModel.BuildModuleAsync` and `RecompileSelectedScripts`. Both call sites wrap the call in `Task.Run` so the pre-read + pack pipeline never blocks the UI thread.
 
 ### ModuleFileLockService
 
@@ -341,7 +385,20 @@ if (ModuleFileLockService.IsFileLocked(modPath))
     // Show AlertDialog warning about Aurora Toolset lock
 ```
 
-Detects HResult `0x80070020` (sharing violation) and `0x80070021` (lock violation).
+Detects HResult `0x80070020` (sharing violation) and `0x80070021` (lock violation). The non-sharing-violation catch is narrowed to specific I/O exception types (`IOException` / `UnauthorizedAccessException` / `SecurityException`) and logs at DEBUG rather than swallowing silently (#2248).
+
+### UpdateService
+
+Singleton checking GitHub releases for new Trebuchet versions. Lifecycle hardening (#2248):
+
+- `IsNewerVersion(latest, current)` (internal static) uses `int.TryParse` and strips `+gitHash` / `-prerelease` suffixes, so a malformed segment like `0.2.0+abc123` no longer throws and silently suppresses updates. Covered by `Trebuchet.Tests/UpdateServiceVersionTests.cs`.
+- The shared `HttpClient` has no client-wide timeout (downloads run long); the update *check* enforces its own 15s budget via a linked `CancellationTokenSource`, distinguishing timeout from user cancellation in logs.
+- `Dispose()` is guarded by `_disposed` and nulls the static `_instance` so a later `Instance` access constructs a fresh service instead of reusing a disposed one.
+- The download temp path is passed through `UnifiedLogger.SanitizePath` before logging (was leaking the Windows username).
+
+### DefaultBic save routing
+
+`MainWindowViewModel.DefaultBic.cs` `SaveDefaultBicToModuleAsync` routes through `_moduleEditorViewModel` when the module editor is loaded — setting `DefaultBic`/`UseDefaultBic` and triggering the editor save so the full in-memory IFO (name, scripts, HAKs, variables) persists together. The earlier disk round-trip (read `module.ifo`, mutate only DefaultBic, write back) silently discarded every other unsaved editor edit (#2248). Direct disk write is kept only for the no-editor case, where no in-memory edits are at risk.
 
 ---
 
@@ -419,6 +476,16 @@ All panels auto-load data when a module is opened. MarlinspikePanel defers servi
 
 **Rename dispatch (PR #2169)**: When "Include filename/ResRef" is on, Replace dispatches to `ResRefRenameOrchestrator` instead of `BatchReplaceService.ExecuteReplaceAsync`. Per-row tree selection (read via `SelectedItem.Tag`, not `DataContext` — see [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture#rename-subsystem-pr-2169-issue-1926)) scopes which files get rewritten. Auto-suffix collision dialog (`Views/AutoSuffixCollisionDialog`) handles `_2`..`_99` filename collisions. Dispatch logic lives in `Services/RenameDispatchHelpers` (pure static helpers).
 
+**Marlinspike Bug Bash (PR #2221, sprint #2216)**: closed four followups from PR #2169.
+- **ITP refs in rename + standard replace** (#2178): `ResRefReferenceScanner.ScanItpPaletteTree` walks `MAIN` + nested `LIST` to emit `"MAIN > {indexPath} > RESREF"` references; `GffReferenceLocationApplier.ApplyItpPaletteNode` mirrors the walk to write. `ItpSearchProvider.Replace` (formerly stubbed) covers the standard non-rename replace path. `RenameDispatchHelpers.BuildResidualPreview` produces a sub-preview of non-filename rows that are processed via `BatchReplaceService.ExecuteReplaceAsync` immediately after the orchestrator returns — so ITP Name (Text field, outside the rename scanner's ResRef scope) is updated in the same operation. Eliminates the previous "click Replace All twice" workaround.
+- **Search index staleness** (#2072): `MarlinspikePanel.EnsureServices` records the module working-directory's UTC mtime; subsequent calls invalidate cached services if mtime advanced or path changed. New `ErfImportWindow.ImportSucceeded` event is wired in `MainWindow.OnImportErfClick` to call `MarlinspikePanel.InvalidateSearchIndex()` after a successful import. Pure decision lives in `Services/SearchIndexStaleness`.
+- **Phase 4 verify retry** (#2181): orchestrator uses `Radoub.UI.Services.Search.FileVerifyWithRetry` (delegate-injected probe + sleep, 4 attempts at 50 ms by default) to absorb transient Windows directory-cache / AV scanner lag after `File.Move`. Pre-emptive `.tmp` residue cleanup before the move covers the secondary suspect.
+- **Double-click dispatch** (#2183): `Services/ResultDispatcher` (pure) returns a `DispatchAction` (`ToolLaunch` / `ExternalEditor` / `OsDefault` / `NoFile` / `FileMissing`); `MarlinspikePanel.OnResultDoubleTapped` consumes the plan and performs the side effect. Reuses `SettingsService.CodeEditorPath` from the script-compiler failed-scripts list.
+
+**Launcher UX Polish (PR #2223, sprint #2219)**:
+- **Stale tool paths after in-place update** (#2079): `ToolLauncherService` singleton ctor now invokes `RefreshPathsFromSiblingDirectory` before `DiscoverTools()` — see the [ToolLauncherService](#toollauncherservice) section above for the full ctor sequence.
+- **`AutoSuffixCollisionDialog` accessibility** (#2184): `Views/AutoSuffixCollisionDialog.axaml` switched from fixed `Width/Height` + `CanResize="False"` to `SizeToContent="WidthAndHeight"` + `MinWidth/MinHeight="480/220"` + `CanResize="True"`. Dialog stays modal (rename is destructive — CLAUDE.md exception applies); `MarlinspikePanel.DispatchResRefRenameAsync` per-plan loop with `await dialog.ShowDialog(_parentWindow)` is unchanged. `TextWrapping="Wrap"` was already in place.
+
 Save in the toolbar coordinates across panels: IFO save + faction save + module pack.
 
 ---
@@ -490,6 +557,8 @@ sequenceDiagram
 sequenceDiagram
     participant User
     participant MWVM as MainWindowViewModel
+    participant MPS as ModulePackService
+    participant BS as BackupService
     participant ER as ErfReader
     participant EW as ErfWriter
 
@@ -502,12 +571,17 @@ sequenceDiagram
     MWVM->>MWVM: Reload as editable
 
     User->>MWVM: Build
-    MWVM->>MWVM: Glob directory for resources
-    MWVM->>EW: ErfWriter.Write(resources)
-    EW->>EW: Create timestamped backup
-    EW-->>MWVM: byte[] modData
-    MWVM->>MWVM: File.WriteAllBytes(module.mod)
+    MWVM->>MPS: ModulePackService.PackDirectoryToMod(workingDir, modPath)
+    MPS->>MPS: Pre-read all source files into memory
+    Note over MPS: Read failure here aborts before any write
+    MPS->>BS: BackupService.BackupArchiveAsync(modPath)
+    BS-->>MPS: Snapshot in ~/Radoub/Backups/<modname>/<ts>/
+    MPS->>EW: ErfWriter.Write(erf, modPath.tmp)
+    MPS->>MPS: File.Replace(modPath.tmp, modPath)
+    MPS-->>MWVM: resource count
 ```
+
+The `MPS` participant is `ModulePackService` (extracted in #2246). `BS` is `BackupService` from `Radoub.UI`. The pre-read + temp + atomic rename + backup pipeline replaces the prior direct `ErfWriter.Write(erf, modPath)` overwrite that had no crash safety.
 
 ---
 
@@ -595,4 +669,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-05-23* <!-- updated by PR #2169 (Marlinspike rename dispatch) -->
+*Page freshness: 2026-05-30* <!-- updated by PR #2169 (Marlinspike rename dispatch) + PR #2221 (Marlinspike Bug Bash sprint) + PR #2223 (Launcher UX Polish: ToolLauncherService sibling refresh + AutoSuffixCollisionDialog accessibility) + PR #2274 (ErfImportService path traversal hardening) + PR #2279 (Relique integration gaps: ToolRecentFilesService + About dialog dynamic + cache-name symmetry) + PR #2281 (ModulePackService extraction + safe-write contract for pack & faction reindex: pre-read, ~/Radoub/Backups/ snapshot, temp + File.Replace; UI-thread deadlock fix; IFileBytesReader test seam) + PR #2312 (process launch + lifecycle hygiene #2248: ProcessArgumentBuilder/ArgumentList, DefaultBic save routing, Timer Dispose(WaitHandle), UpdateService TryParse/timeout/dispose/SanitizePath, narrowed bare-catch) -->

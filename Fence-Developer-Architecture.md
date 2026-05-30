@@ -386,10 +386,10 @@ sequenceDiagram
 
     User->>MW: File → Open
     MW->>MW: OpenFilePickerAsync
+    MW->>MW: IsLoading = true
     MW->>UR: UtmReader.Read(filePath)
     UR-->>MW: UtmFile
     MW->>MW: _currentStore = utmFile
-    MW->>MW: IsLoading = true
     MW->>MW: PopulateStoreProperties()
     loop For each inventory item
         MW->>IRS: ResolveItem(resRef)
@@ -397,9 +397,11 @@ sequenceDiagram
         MW->>MW: Create StoreItemViewModel
     end
     MW->>MW: Update DataGrid
-    MW->>MW: IsLoading = false
+    MW->>MW: IsLoading = false (in finally)
     MW->>MW: UpdateRecentFiles(path)
 ```
+
+**Load-flow ordering (#2256)**: `IsLoading = true` is set *before* `UtmReader.Read` so subscribers reacting to the `_currentStore` change are already guarded. Inventory population runs via `LoadInventoryAndFinalizeAsync`, which clears `IsLoading` and calls `ClearDirty` in a `finally` block — a fault during item resolution can no longer leave the editor permanently stuck in the loading state.
 
 ---
 
@@ -570,6 +572,10 @@ public async Task SaveFileAsync()
 }
 ```
 
+**Atomic save (#2256)**: the real save path writes to a sibling temp file (`path + ".tmp"`, same volume) then swaps it into place via the shared `Radoub.Formats.Common.AtomicFile.Replace(temp, path, path + ".bak")`. The helper performs a single `File.Move(overwrite:true)` — atomic on the same volume on Windows (MoveFileEx) and Unix (rename(2)) — so the original is never missing mid-save. The previous Delete-then-Move sequence opened a window where the file could be lost if the move failed. A `.bak` of the prior contents is written before the swap.
+
+**Modal/non-modal**: informational windows are non-modal (`Show()`). Resource-selection pickers (`StoreBrowserWindow` open) and destructive-action confirms (delete) are correctly modal — see Fence `CLAUDE.md` carve-out.
+
 ---
 
 ## Testing
@@ -657,4 +663,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-29*

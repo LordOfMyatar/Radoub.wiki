@@ -173,6 +173,18 @@ Prevents concurrent edits across Radoub tools. Integrated in `MainWindow.axaml.c
 - `ReleaseAllLocks()` on window exit
 - Save blocked when read-only (lock not held)
 
+#### Lock Release Ordering (#2257)
+
+The three Relique paths that release a lock all release **after** the operation they guard succeeds, so a failure mid-flight never strands a lock sidecar that blocks other tools:
+
+| Path | Ordering rule |
+|------|---------------|
+| `OnCloseFileClick` (MainWindow.MenuHandlers.cs) | `ReleaseLock(_currentFilePath)` runs **before** `_currentFilePath = null`. Earlier code nulled the path first, leaking the sidecar until window close. |
+| `OnItemBrowserFileDeleteRequested` (MainWindow.Lifecycle.cs) | `ReleaseLock` runs **before** `File.Delete` when deleting the currently-open file. A sidecar persisting past the delete would block a recreated file with the same path. |
+| `OpenFileAsync` (MainWindow.FileOps.cs) | Prior file's lock is held until `UtiReader.Read(filePath)` succeeds; only then is the previous lock released. On exception, the newly-acquired lock on the failed file is released in the `catch` block, the prior file's lock is left untouched, and the editor stays on the previous document. |
+
+The third path is the subtle one — the old ordering released the previous lock **before** attempting to read, so a corrupt UTI left no lock on the file the user actually had open and could leak a lock on the file that failed to load.
+
 ### CommandLineService
 
 Parse CLI arguments: `--file`, `--safemode`, `--new`, `--help`, `-m` (module context).
@@ -216,6 +228,12 @@ For properties without subtypes (e.g., Haste): binary present/not. For propertie
 
 **Base Item Type Filtering** (#1972): `GetValidPropertyIndicesForBaseItem(baseItemIndex)` filters the available property list by base item type. Resolution chain: `baseitems.2da[PropColumn]` → find matching column prefix in `itemprops.2da` → rows with value "1" are valid. Returns `null` if filtering data unavailable (shows all properties). The available properties tree refreshes on base item type change via `OnBrowseBaseItemTypeClick`.
 
+**Add-time defense in depth** (#2166): The tree-population filter alone is not enough — `SubtypeComboBox` and `AvailablePropertiesTree` hold stale UI state across refreshes, and bad-state combos (e.g. AC Bonus on a sword) can crash deep in the Avalonia render loop. The handler-level helper `MainWindow.ItemProperties.TryAddProperty` adds two more layers on top of the tree filter:
+
+- Layer 2 (validation recheck): `IsPropertyValidForBaseItem(propertyIndex, baseItemIndex)` re-runs the `PropColumn × itemprops.2da` lookup at add-time. Returns `true` when validation data is unavailable (fail-open) so legacy / CEP data still loads.
+- Layer 2 (move-semantics recheck): `IsPropertyAvailable(propertyIndex, subtypeIndex, currentItem.Properties)` re-runs before `Add` so a stale subtype selection in `SubtypeComboBox` can't add the same `(prop, subtype)` pair twice.
+- Layer 1 (crash recovery): outer try/catch around `CreateItemProperty`, inner try/catch around `RefreshAssignedProperties → MarkDirty`. If the UI rebind throws, the just-added entry is removed so `_currentItem.Properties` stays consistent. Failures surface as a status-bar message + `WARN`/`ERROR` log instead of process death. `OnAddCheckedClick` and `OnApplyEditClick` follow the same pattern with rollback to the pre-edit value.
+
 **Duplicate Display Name Disambiguation**: Multiple `itempropdef.2da` rows can resolve to the same TLK string (e.g., three "On Hit" variants). `DisambiguateDuplicateNames()` appends suffixes using a constants map derived from `nwscript.nss`:
 - Known constants (On Hit, AC Bonus vs., etc.) → clean suffixes like "(Properties)", "(vs. Racial Group)"
 - Unknown duplicates → fallback to `FormatLabel()` using the 2DA Label column
@@ -230,7 +248,23 @@ Handles filename conflict resolution via `ResolveResRefConflict()`.
 
 ### ItemStatisticsService
 
-Auto-generates formatted statistics description from an item's property list. One line per property with TLK-resolved names.
+Auto-generates formatted statistics description from an item's property list. One line per property with TLK-resolved names. Call-site `MainWindow.ItemProperties.RefreshStatistics` prepends `Base Armor Class: N` for armor items (ModelType 3) by re-running the `parts_chest.ACBONUS[Torso]` lookup so the panel distinguishes the armor's intrinsic AC from any AC-Bonus item properties (#2229 sprint feedback).
+
+### TreeExpansionTracker (#2227)
+
+Pure-static snapshot/restore for the Available Properties tree. `PopulateAvailableProperties` captures the set of expanded top-node `PropertyIndex` values before clearing the tree and restores `IsExpanded` during rebuild — adding a property no longer collapses every category. Subtype-level expansion remains transient (children don't have stable identity across filter changes). Lives in `Services/`; testable without an Avalonia UI thread.
+
+### EditAutoApplyDecider (#2226)
+
+Pure decision helper: `ShouldAutoApply(editingPropertyIndex, suppressAutoApply)` returns true when the user is in edit mode (`editingPropertyIndex >= 0`) AND the change isn't a programmatic pre-select. Used by `MainWindow.ItemProperties.OnEditComboSelectionChanged` to fire `ApplyEditCore(teardownOnSuccess: false)` on every Subtype/Value/Param ComboBox change. The retired `Apply Changes` button stays in AXAML for wireup safety but is hidden. Trade-off filed as #2231: no Undo in Relique, so a fumbled combo silently mutates the file — bootstrap checklist now requires Undo/Redo wiring for new tools.
+
+### ArmorPartCatalogService (#2164)
+
+Reads `parts_*.2da` tables for armor slots (Neck/Torso/Belt/Pelvis/Shoulder/Bicep/Forearm/Hand/Thigh/Shin/Foot/Robe) and returns engine-valid parts only. Filters rows where `ACBONUS != ****`, sorts by ACBONUS ascending then row-index ascending per wiki Ch4 §4.1.4. Returns `ArmorPartEntry(RowIndex, DisplayIndex, ACBonus)` records with a `ToDisplayString(includeAcBonus)` formatter — `"Part N — ID NNN"` by default, `"Part N — ID NNN (AC ±X)"` when caller opts in. `MainWindow.EditorPopulation.BuildArmorPartComboBox` passes `includeAcBonus: partName == "Torso"` since only `parts_chest` ACBONUS contributes to item AC (per the same wiki section). `Resolve2DAName(partName)` is a static pure helper exposing the 19-entry slot → 2DA map for unit tests.
+
+### CompositeWeaponPartCatalogService (#2164)
+
+Lists composite-weapon model parts (ModelType 2 — double axes, two-bladed swords) by scanning all MDL resources via `IGameDataService.ListResources(ResourceTypes.Mdl)` and extracting parts whose ResRef matches `<itemClass>_<b|m|t>_NNN`. `PositionForPartIndex(1|2|3) → "b"|"m"|"t"`. `TryParseCompositeResRef(resRef, itemClass, position, out int)` is a static pure helper for case-insensitive ResRef parsing; `ExtractPartNumbers(resRefs, itemClass, position)` filters, dedupes, and sorts ascending — both are exposed for unit tests so the filter logic is testable without a live GameDataService.
 
 ---
 
@@ -273,7 +307,7 @@ Wraps a single local variable (Int/Float/String) with validation. Converts via `
 | ModelPreviewGLControl | Radoub.UI (#2156) | OpenGL renderer reused by Quartermaster and Relique. Composite weapons / armor go through `MdlPartComposer` (#2160) before being handed to the renderer's `Model` setter. |
 | MdlPartComposer | Radoub.UI/Services (#2160) | `Compose(skeletonResRef, parts)` for armor / creature body, `ComposeFlat(partResRefs)` for composite weapons. |
 | ItemModelResolver | Radoub.UI/Services (#1908) | Pure logic: maps `UtiFile` → `(MdlResRefs, HasArmorParts, HasColorFields, HasModel)` per `BaseItemTypeService.ModelType` (0/1/2/3). |
-| TokenContextMenu / TokenInsertionHelper | Radoub.UI | NWN token insertion via right-click submenu (Name/Gender/Character tokens, quick slots, "All Tokens...") and Ctrl+T shortcut (#1817) |
+| TokenContextMenu / TokenInsertionHelper | Radoub.UI | NWN token insertion via right-click submenu (Name/Gender/Character tokens, quick slots, "All Tokens...") and Ctrl+T shortcut (#1817). Routes "All Tokens..." through `TokenSelectorWindow` (4 tabs: Standard / Highlight / Custom Tokens / Custom Colors) after #2075 — the older `TokenInsertionWindow` lacked the Custom Tokens tab and is no longer instantiated by the shared helper. |
 
 ---
 
@@ -361,7 +395,7 @@ sequenceDiagram
 
 | Category | Focus | Key Files |
 |----------|-------|-----------|
-| Service tests | Business logic isolation | ItemPropertyServiceTests, ItemNamingServiceTests, ItemStatisticsServiceTests, BaseItemCategoryServiceTests, BaseItemTypeServiceTests |
+| Service tests | Business logic isolation | ItemPropertyServiceTests, ItemNamingServiceTests, ItemStatisticsServiceTests, BaseItemCategoryServiceTests, BaseItemTypeServiceTests, TreeExpansionTrackerTests (#2227), EditAutoApplyDeciderTests (#2226), ArmorPartCatalogServiceTests (#2164), CompositeWeaponPartCatalogServiceTests (#2164) |
 | ViewModel tests | Data binding, property changes | ItemViewModelTests, VariableViewModelTests |
 | Conditional logic | Field visibility by base item type | ItemViewModelConditionalTests |
 | Round-trip | File save → load cycle integrity | ItemEditingRoundTripTests |
@@ -472,10 +506,14 @@ Read-only field next to the Armor Parts header. Per the Aurora item format spec 
 
 **Shared settings** (RadoubSettings): `CurrentModulePath`, `ReliquePath`, game paths, TLK, theme/font
 
+**Built executable**: `Relique.exe` / `Relique` after #2080 — `AssemblyName` in `Relique.csproj` now matches the tool name (was `ItemEditor`). `RootNamespace` stays `ItemEditor` for source-code continuity. `Trebuchet.ToolLauncherService` no longer overrides `AssemblyName` on the Relique `ToolInfo` (sibling discovery walks `Name`). `Radoub.UI.Services.ItemEditorLauncher` probes for `Relique.exe` / `Relique`. `Radoub.UI.Services.Search.ToolDispatchService` maps `ResourceTypes.Uti → { ToolName = "Relique", AssemblyName = "Relique" }`.
+
+**Tool-path migration** (#2080): `Radoub.Formats.Settings.ReliqueExePathMigration.Migrate(string)` rewrites the legacy `ItemEditor.exe` / `ItemEditor` filename segment in a cached `ReliquePath` to `Relique.exe` / `Relique`. Invoked in `RadoubSettings.Persistence.LoadSettings`; when the migration rewrites a value, `SaveSettings()` is called immediately so other tools reading the same JSON pick up the new path. Pure function, fully covered by `Radoub.Formats.Tests/Settings/ReliqueExePathMigrationTests.cs` (9 cases: Windows / Linux / mid-path directory false-positive / case / null / empty / unrelated exe / mixed separators / already-migrated).
+
 **DocumentState** (Radoub.UI): Centralized dirty tracking, title bar updates with `[*]` marker. `UpdateTitle()` helper (#1803) provides defensive title updates — `ClearDirty()` only fires `DirtyStateChanged` on dirty→clean transitions, so clean→clean file switches require explicit `UpdateTitle()` calls.
 
 ---
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-05-24* <!-- updated by PR #2157, #2165, #2208 -->
+*Page freshness: 2026-05-28* <!-- updated by PR #2157, #2165, #2208, #2225, #2230, #2283 -->

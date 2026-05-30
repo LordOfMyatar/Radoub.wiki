@@ -401,21 +401,29 @@ Radoub.Formats/Search/Rename/
   ResRefValidator.cs           — pure logic: trim, lowercase, 16-char, char-class, leading-digit, auto-suffix _2.._99 + truncation
   ResRefReference.cs           — model: one discovered reference (FilePath, Location, OldValue, NewValue, ScopeTier, IsSelected)
   ResRefRenamePlan.cs          — model: one rename op (OldName, NewName, ResourceType, Validation, SourceFilePath, TargetFilePath, References[], IsSelected)
-  ResRefReferenceScanner.cs    — pure GFF traversal: registry-driven top-level walk + per-type nested handlers (GIT, UTC/BIC, UTP, UTM, DLG, IFO)
+  ResRefReferenceScanner.cs    — pure GFF traversal: registry-driven top-level walk + per-type nested handlers (GIT, UTC/BIC, UTP, UTM, DLG, IFO, ITP)
 
 Radoub.UI/Services/Search/
   FilenameSearchProvider.cs    — module-scoped (NOT IFileSearchProvider); scans dir for filename matches
   NssReferenceScanner.cs       — Tier 3 plain-text .nss scan; quoted = high confidence, bare substring = low confidence (de-duped against quoted)
   ResRefRenameOrchestrator.cs  — 5-phase execute: preflight (mtime+size) → backup → references-first → rename → verify → rollback
-  GffReferenceLocationApplier.cs — parses Location string ("Creature List > Item N > TemplateResRef", "Entry N > Sound", "Entry N > ActionParams[P] (key)", UTM panel dynamic-name lookup) and writes the new value
+  GffReferenceLocationApplier.cs — parses Location string ("Creature List > Item N > TemplateResRef", "Entry N > Sound", "Entry N > ActionParams[P] (key)", UTM panel dynamic-name lookup, "MAIN > {indexPath} > RESREF" for ITP) and writes the new value
+  FileVerifyWithRetry.cs       — delegate-injected probe + sleep retry helpers used by Phase 4 verify to absorb transient Windows directory-cache / AV scanner lag
   Models/ResRefRenameResult.cs — execute outcome (Success, RenamedFiles, ReferencesUpdated, BackupManifest, RollbackAttempted)
 
 Trebuchet/
-  Services/RenameDispatchHelpers.cs — pure helpers: HasFilenameMatches, BuildRenamePlansFromPreview, BuildExistingResRefIndex, ApplyReplacement, PopulateReferencesAsync (with allowedFilePaths for surgical mode)
+  Services/RenameDispatchHelpers.cs — pure helpers: HasFilenameMatches, BuildRenamePlansFromPreview, BuildExistingResRefIndex, ApplyReplacement, PopulateReferencesAsync (with allowedFilePaths for surgical mode), BuildResidualPreview (non-filename rows passed to standard replace after rename)
+  Services/ResultDispatcher.cs  — pure dispatch decision for double-clicked Marlinspike result rows (ToolLaunch / ExternalEditor / OsDefault / NoFile / FileMissing)
+  Services/SearchIndexStaleness.cs — pure IsStale(currentMtime, lastIndexedMtime) check used by MarlinspikePanel.EnsureServices to invalidate cached search/item-resolution services after ERF import or external file changes
   Views/AutoSuffixCollisionDialog.axaml(.cs) — Continue / PickAnother / Cancel
-  Controls/MarlinspikePanel.axaml.cs — DispatchResRefRenameAsync wires the orchestrator; OnReplaceSelectedClick reads ResultsTree.SelectedItem.Tag (per the codebase's tree pattern, NOT DataContext)
+  Views/ErfImportWindow.axaml.cs — raises ImportSucceeded event on successful import; MainWindow wires it to MarlinspikePanel.InvalidateSearchIndex()
+  Controls/MarlinspikePanel.axaml.cs — DispatchResRefRenameAsync wires the orchestrator + post-rename residual replace; OnReplaceSelectedClick reads ResultsTree.SelectedItem.Tag (per the codebase's tree pattern, NOT DataContext); OnResultDoubleTapped uses ResultDispatcher
   ViewModels/MarlinspikePanelViewModel.cs — SearchFilenameResRef + IncludeNss (18th file-type) flags; CanSearch widened to allow filename-only search
 ```
+
+### NSS Content Search (#2314)
+
+`IncludeNss` now drives plain-text content search of `.nss` source, not just ResRef rename. Before PR #2315 `.nss` was missing from `ModuleSearchService.SearchableExtensions`, so the checkbox was dead code — files were dropped at discovery. NSS is searched as text (line-by-line regex, `Line N` locations), never GFF-parsed. See [Radoub-UI-Developer](Radoub-UI-Developer#modulesearchservice) for the discovery + text-search path.
 
 ### IsReplaceable Bypass
 
@@ -447,8 +455,8 @@ Phase 1: Preflight    — re-read mtime+size; abort if drift detected since snap
 Phase 2: Backup       — BackupService.BackupFilesAsync(all touched files)
 Phase 3a: GFF refs    — per file: read GFF, apply each ref via GffReferenceLocationApplier, atomic write (temp + rename)
 Phase 3b: NSS refs    — per .nss file: text replace in reverse offset order, atomic write
-Phase 3c: Rename      — File.Move each source → target (last so refs don't break mid-execute)
-Phase 4: Verify       — confirm targets exist, no orphans; throw on failure
+Phase 3c: Rename      — proactive .tmp residue cleanup on oldPath, then File.Move each source → target (last so refs don't break mid-execute)
+Phase 4: Verify       — FileVerifyWithRetry.WaitForExistsAsync(newPath) + WaitForGoneAsync(oldPath) absorb transient Windows directory-cache / AV scanner lag (4 attempts, 50 ms apart by default); throw on persistent failure
 Phase 5: Change log   — return ResRefRenameResult with manifest
 
 Rollback (on any Phase 3+ exception):
@@ -458,13 +466,20 @@ Rollback (on any Phase 3+ exception):
 
 ### Known Gaps (filed as followups)
 
-- #2178 — ITP references not yet scanned; ITP needs a branch in `ResRefReferenceScanner`
+- ~~#2178 — ITP references not yet scanned~~ (closed via PR #2221: scanner branch `ScanItpPaletteTree` walks `MAIN` + nested `LIST`; applier branch `ApplyItpPaletteNode` mirrors; `ItpSearchProvider.Replace` covers the non-rename path; `BuildResidualPreview` runs residual non-filename content rows after rename)
 - #2179 — Multi-select via row checkboxes + conflict popup (current tree is single-select)
 - #2180 — Optional case-preservation (currently always lowercases per Aurora convention)
-- #2181 — Reverse rename orphan bug when filenames are substring of each other
+- ~~#2181 — Reverse rename orphan bug when filenames are substring of each other~~ (closed via PR #2221: `FileVerifyWithRetry` retry window + .tmp residue cleanup in Phase 3c)
 - #2182 — Validator error wording clarity
-- #2183 — `.nss` "no editor" — wire default external editor
+- ~~#2183 — `.nss` "no editor" — wire default external editor~~ (closed via PR #2221: `ResultDispatcher` fallback chain — tool → `SettingsService.CodeEditorPath` → OS default)
 - #2184 — Auto-suffix dialog sizing/resize
+
+### Sprint #2216 (PR #2221) additions
+
+- **ITP rename coverage** (#2178): scanner emits `"MAIN > {indexPath} > RESREF"` location strings (slash-separated zero-based indices) for every blueprint struct in the palette tree. Applier mirrors the walk. `ItpSearchProvider.Replace` (formerly stubbed) covers the standard non-rename replace path. `RenameDispatchHelpers.BuildResidualPreview` produces a residual sub-preview of non-filename rows (e.g. ITP Name field — Text-type, outside the rename scanner's ResRef scope) so they are processed via `BatchReplaceService.ExecuteReplaceAsync` immediately after the orchestrator returns. Eliminates the previous "click Replace All twice" workaround.
+- **Search index staleness** (#2072): `MarlinspikePanel` records the module working-directory's UTC mtime when `EnsureServices` builds; `SearchIndexStaleness.IsStale(currentMtime, lastIndexedMtime)` invalidates on subsequent calls if mtime advanced or working directory path changed. `ErfImportWindow.ImportSucceeded` event wired in `MainWindow.OnImportErfClick` calls `MarlinspikePanel.InvalidateSearchIndex()` directly.
+- **Phase 4 verify retry** (#2181): `FileVerifyWithRetry` polls a probe (default 4 attempts, 50 ms apart) with delegate-injected sleep — unit-testable without wall-clock waits. Closes a Windows race where `File.Move` returns but the directory cache / AV / NTFS USN journal briefly still reports the old path. Pre-emptive `.tmp` residue cleanup before `File.Move` covers the secondary suspect.
+- **Double-click dispatch** (#2183): `ResultDispatcher.Plan` (pure) returns `DispatchAction` (`ToolLaunch` / `ExternalEditor` / `OsDefault` / `NoFile` / `FileMissing`) given filePath + resourceType + tool map + editor path. `MarlinspikePanel.OnResultDoubleTapped` consumes the plan and performs the side effect (`ToolLauncherService.LaunchTool` / `Process.Start` with the configured editor / `Process.Start(filePath, UseShellExecute=true)`).
 
 ---
 
@@ -514,4 +529,4 @@ When the user presses F3/Enter, the `SearchBar.NavigateToMatch` event fires. Eac
 
 ---
 
-*Page freshness: 2026-05-23* <!-- updated by PR #2169 (filename/ResRef rename subsystem) -->
+*Page freshness: 2026-05-30* <!-- updated by PR #2221 (Marlinspike Bug Bash: ITP refs, search staleness, reverse-rename retry, .nss editor) + PR #2315 (.nss content search now live #2314) -->

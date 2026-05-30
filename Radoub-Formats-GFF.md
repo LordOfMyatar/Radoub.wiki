@@ -85,8 +85,8 @@ Each field is 12 bytes:
 | 8 | 4 | uint32 | DataOrDataOffset |
 
 **DataOrDataOffset interpretation**:
-- Simple types (0-9): Value stored directly
-- Complex types (10-15): Byte offset into FieldData
+- Simple types (1-byte / 2-byte / 4-byte values that fit in 32 bits): value stored directly
+- Complex types (anything that does not fit in 32 bits, including 64-bit numeric types and all variable-size types): byte offset into FieldData
 
 ---
 
@@ -100,10 +100,10 @@ Each field is 12 bytes:
 | 3 | SHORT | 2 | Direct |
 | 4 | DWORD | 4 | Direct |
 | 5 | INT | 4 | Direct |
-| 6 | DWORD64 | 8 | Direct* |
-| 7 | INT64 | 8 | Direct* |
+| 6 | DWORD64 | 8 | FieldData |
+| 7 | INT64 | 8 | FieldData |
 | 8 | FLOAT | 4 | Direct |
-| 9 | DOUBLE | 8 | Direct* |
+| 9 | DOUBLE | 8 | FieldData |
 | 10 | CExoString | Variable | FieldData |
 | 11 | CResRef | 1-17 | FieldData |
 | 12 | CExoLocString | Variable | FieldData |
@@ -111,18 +111,26 @@ Each field is 12 bytes:
 | 14 | Struct | 4 | FieldData (struct index) |
 | 15 | List | Variable | ListIndices |
 
-*Note: 64-bit types store value directly but only lower 32 bits fit in DataOrDataOffset; implementations vary.
+64-bit types (DWORD64 / INT64 / DOUBLE) do not fit in the 4-byte DataOrDataOffset slot, so they are written as 8 raw bytes into the FieldData section and the field's DataOrDataOffset stores the offset into that section. Matches neverwinter.nim `gff.nim:147`. Implementations that treat them as direct-storage corrupt the value on round-trip (PR #2265, issue #2241).
 
 ---
 
 ## Complex type formats
+
+### DWORD64 / INT64 / DOUBLE (Types 6, 7, 9)
+
+| Offset | Size | Type | Description |
+|--------|------|------|-------------|
+| 0 | 8 | uint64 / int64 / double | Little-endian 8-byte value |
+
+The field's `DataOrDataOffset` holds the offset into FieldData where the 8 bytes begin.
 
 ### CExoString (Type 10)
 
 | Offset | Size | Type | Description |
 |--------|------|------|-------------|
 | 0 | 4 | uint32 | Length |
-| 4 | Length | char[] | UTF-8 string (not null-terminated) |
+| 4 | Length | char[] | Windows-1252 string (not null-terminated) |
 
 ### CResRef (Type 11)
 
@@ -145,7 +153,7 @@ Each field is 12 bytes:
 |--------|------|------|-------------|
 | 0 | 4 | uint32 | LanguageID (Language * 2 + Gender) |
 | 4 | 4 | uint32 | StringLength |
-| 8 | Length | char[] | UTF-8 string |
+| 8 | Length | char[] | Windows-1252 string |
 
 ### VOID (Type 13)
 
@@ -251,9 +259,14 @@ Radoub.Formats auto-detects label format based on section size:
 
 ### Encoding
 
-- **CExoString** — UTF-8 with Windows-1252 fallback
-- **CResRef** — ASCII only
+NWN1 native text encoding is **Windows-1252** (matches neverwinter.nim `util.nim:49` `getNwnEncoding` default). CP-1252 is a total single-byte encoding — every byte decodes to a character, so no fallback path is needed.
+
+- **CExoString** — Windows-1252 (read + write)
+- **CExoLocString substrings** — Windows-1252 (read + write)
+- **CResRef** — ASCII only (filename, 16-char limit)
 - **Labels** — ASCII only
+
+Non-CP-1252 NWN locales (Polish CP-1250, Russian CP-1251, Korean / Simplified / Traditional Chinese) are tracked under #2273 — current implementation hardcodes CP-1252.
 
 ### Validation
 
@@ -263,6 +276,18 @@ The reader validates:
 - Array bounds for all offsets
 - Struct/field indices within range
 
+### Hardening (PR #2266, issue #2244)
+
+- `ReadCExoString` cap raised from 65,535 bytes to `int.MaxValue`. The 64 KiB ceiling rejected legitimately long descriptions; `ValidateAccess` still rejects anything that exceeds the buffer.
+- `ReadCExoLocString` no longer `break`s on the first oversized substring. A single bad entry in a `CExoLocString` previously abandoned every remaining language for that field — French, German, Spanish, etc. silently dropped. The bad entry is now logged at WARN level and the loop continues to the next substring.
+- `GffStruct.GetFieldValue<T>` narrows the numeric-conversion catch to `OverflowException` / `InvalidCastException` / `FormatException` and logs the failure at WARN level with the field label. Bare `catch { }` previously masked NREs from upstream bugs and custom `IConvertible` failures.
+
+### Encoding Fix (PR #2272, issue #2242)
+
+- `GffWriter.WriteCExoString` + `WriteCExoLocString` switched from UTF-8 to CP-1252. Round-tripping vanilla NWN files (German, French, Polish, etc.) preserves bytes; previous UTF-8 writes silently corrupted accented chars and broke in-game string lookup.
+- `GffReader` UTF-8-first / CP-1252-fallback path removed — pure CP-1252 read matches neverwinter.nim `gff.nim:452/461`. The old fallback was a workaround for the writer bug that masked corruption on legitimately CP-1252 vanilla files whose bytes happened to look like valid UTF-8 sequences.
+- `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)` hoisted into static ctor on `GffReader` + `GffWriter` (mirrors `TlkReader`/`TlkWriter` pattern). Was previously called per CExoString read; now once per process lifetime.
+
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-27*

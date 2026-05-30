@@ -42,7 +42,7 @@ ERF (Encapsulated Resource File) is a simpler archive format than KEY/BIF. Unlik
 |--------|------|------|-------------|
 | 0 | 4 | uint32 | LanguageId |
 | 4 | 4 | uint32 | StringSize |
-| 8 | Size | char[] | UTF-8 string |
+| 8 | Size | char[] | Windows-1252 string |
 
 ### Key entry (24 bytes)
 
@@ -193,6 +193,19 @@ byte[] data = ErfReader.ExtractResource(buffer, entry);
 byte[] data = ErfReader.ExtractResource("path/to/large.mod", entry);
 ```
 
+### Hardening (PR #2266, issue #2244)
+
+- `ExtractResource(byte[], entry)` promotes `Offset + Size` to `long` before the bounds check. A crafted entry with `Offset = 0xFFFFFFF0`, `Size = 0x20` previously wrapped in uint and passed the check.
+- `UpdateResource` swaps the temp file into place via the shared `AtomicFile.Replace` helper (#2256), which performs a single `File.Move(temp, dest, overwrite: true)` instead of `File.Delete` + `File.Move`. The original ERF survives an AV scanner lock, permission denial, or disk-full mid-rename. (`UpdateResource` still creates its own timestamped backup, so it passes `backupPath: null`.)
+- `ErfWriter` preserves `entry.ResId` on write when non-zero; falls back to the resource's index only when the field is unset. Third-party ERFs with non-sequential ResIds are no longer silently renumbered to `0..N-1` on round-trip.
+- `ReadLocalizedStringsFromBuffer` (strict — throws on truncation) and `ReadLocalizedStrings` (lenient — silently breaks) both delegate to the shared `ReadLocalizedStringsCore` with a strict/lenient flag.
+
+### Encoding Fix (PR #2272, issue #2242)
+
+- `ErfReader` localized-string parse switched from UTF-8 to Windows-1252 (matches neverwinter.nim `erf.nim:80`). German/French/Polish HAK and MOD descriptions now round-trip byte-identical.
+- `ErfWriter` localized-string serialize switched from UTF-8 to Windows-1252 (matches `erf.nim:227-228`).
+- `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)` hoisted into static ctor on both classes.
+
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-05-29*

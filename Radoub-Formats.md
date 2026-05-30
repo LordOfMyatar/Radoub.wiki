@@ -592,6 +592,23 @@ Radoub.Formats follows patterns from [neverwinter.nim](https://github.com/niv/ne
 
 Readers are stateless static methods - thread safe. File objects are not thread-safe for modification but can be read concurrently.
 
+### Atomic File Writes (#2256)
+
+`Radoub.Formats.Common.AtomicFile.Replace(source, destination, backupPath?)` is the shared cross-OS helper for the write-temp-then-swap pattern. Callers write the new content to a temp file *on the same volume as the destination* (e.g. `dest + ".tmp"`), then call the helper to swap it into place.
+
+```csharp
+var tmp = path + ".tmp";
+UtmWriter.Write(store, tmp);
+AtomicFile.Replace(tmp, path, backupPath: path + ".bak");
+```
+
+- Performs a single `File.Move(source, dest, overwrite: true)` — maps to `MoveFileEx` (Windows/NTFS) and `rename(2)` (Linux/macOS), atomic on the same volume on every OS. The original survives in place until the rename completes, so there is no window where the destination is missing.
+- Deliberately **not** `File.Replace`: on .NET-for-Unix it has weaker/edge-case behavior (throws if the destination is absent, cross-device quirks). `File.Move(overwrite:true)` behaves uniformly.
+- Optional `backupPath` copies the prior destination contents before the swap (best-effort; a backup failure is logged but does not abort the replace). No backup is made when the destination did not already exist.
+- Throws `FileNotFoundException` if the source is missing, `ArgumentException` on null/empty paths.
+
+Used by `ErfWriter.UpdateResource` (`.mod`/`.hak` resource updates) and Fence's UTM save. Replaced the prior inline Delete-then-Move logic that could lose the original file on a mid-save failure.
+
 ---
 
 ## Testing
@@ -612,6 +629,12 @@ Tests cover:
 - Search engine: 163+ tests (criteria, registry, 8 providers with search + replace: DLG, UTC, UTI, UTM, JRL, ARE, GIT + generic)
 - BaseItemTypeService: 2DA loading, TLK resolution, garbage filtering, store panel mapping, hardcoded fallback (#1987)
 
+### Singleton Test Wiring (#2051)
+
+`RadoubSettings` is a process-global singleton bound to the `RADOUB_SETTINGS_DIR` environment variable. Test classes that mutate the singleton join `[Collection("RadoubSettings")]`, which carries `ICollectionFixture<RadoubSettingsFixture>`. The fixture owns the per-collection lifecycle: temp directory creation, env var binding, singleton reset on construction, and guaranteed env-var clear + directory delete on disposal.
+
+`Radoub.Formats.Tests/AssemblyInfo.cs` forces serial execution across the whole assembly so any future test class that transitively touches `RadoubSettings.Instance` (auto-detect on first call) cannot race against the collection.
+
 ---
 
 ## For Developers
@@ -626,4 +649,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-05-03* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) -->
+*Page freshness: 2026-05-29* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) -->
