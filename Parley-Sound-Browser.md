@@ -41,7 +41,7 @@ All settings persist between sessions.
 
 - Type in search box to filter by filename
 - Results update as you type
-- Status bar shows count: "150 sounds (25 from HAK)"
+- Status bar shows the total count plus a per-source breakdown for the sources that are enabled, for example: "150 sounds (100 base game, 25 from HAK)"
 
 ---
 
@@ -60,19 +60,19 @@ All settings persist between sessions.
 
 ## Assigning Sounds
 
-1. Select sound in list
-2. Click **Select** or double-click
+1. Select a sound in the list
+2. Click **OK**, or double-click the sound
 3. Sound filename appears in node's Sound field
 
 ---
 
 ## Location Override
 
-Override the default search location:
+Search an alternate folder instead of the dialog directory:
 
-1. Click **browse...** to select alternate folder
-2. **reset** returns to dialog directory
-3. Override is per-session only
+1. Enable the other-location checkbox, then click the browse button to pick a folder
+2. Unchecking the checkbox returns the search to the dialog directory
+3. The override applies to the current session only
 
 ---
 
@@ -84,7 +84,7 @@ Override the default search location:
 | Channels | Mono (stereo not supported) |
 | Sample Rate | Any standard rate |
 
-The Mono Only filter (default ON) hides incompatible stereo files. ADPCM WAV files from the base game are automatically converted to PCM for playback compatibility.
+The Mono Only filter (default ON) hides incompatible stereo files. Non-PCM base-game WAV files (such as ADPCM) are automatically converted to PCM for playback compatibility.
 
 ---
 
@@ -95,6 +95,6 @@ The Mono Only filter (default ON) hides incompatible stereo files. ADPCM WAV fil
 
 ---
 
-*Page freshness: 2026-04-12*
+*Page freshness: 2026-05-30*
 
 [Home](Home) | [Index](Index)

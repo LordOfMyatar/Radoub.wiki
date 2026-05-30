@@ -64,7 +64,7 @@ Collapsed nodes show a child count indicator:
 - **5** = 5 hidden children (collapsed)
 - **5** = 5 visible children (expanded)
 
-The status bar shows hidden node count: "12 nodes shown (8 hidden)"
+When nodes are hidden, the status bar shows the hidden count: "12 nodes shown (8 hidden)".
 
 Collapse state syncs with TreeView - collapsing in flowchart collapses in tree.
 
@@ -83,7 +83,7 @@ Right-click a node in the flowchart to access the same operations available in T
 | **Expand Subnodes** (Ctrl+E) | Expand this node's children |
 | **Collapse Subnodes** (Ctrl+W) | Collapse this node's children |
 | **Go to Parent** | Navigate to parent node |
-| **Go to Link Target** | Navigate to linked node |
+| **Go to Link Target** (Ctrl+J) | Navigate to linked node |
 
 ### Zoom Controls
 
@@ -133,12 +133,11 @@ Nodes have theme-aware backgrounds for text readability, with thick colored bord
 | ❓ | Has condition script |
 | 📋 | Has quest tag assigned |
 
+Nodes may also show an index prefix (for example `[E5]` or `[R12]`) when the **Show Node Index Numbers** setting is enabled.
+
 ### Link Nodes
 
-Referenced nodes (links) show:
-- Reduced opacity (70%)
-- Gray background
-- Point to original node
+Referenced nodes (links) are shown at reduced opacity and point to the original node. They share the same theme background as other nodes; the reduced opacity is the visual cue that distinguishes a link.
 
 ---
 
@@ -198,6 +197,6 @@ Selection sync should work automatically. If a node seems not selected, try clic
 
 ---
 
-*Page freshness: 2026-04-29*
+*Page freshness: 2026-05-30*
 
 [Home](Home) | [Index](Index)
