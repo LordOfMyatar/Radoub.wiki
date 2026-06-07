@@ -51,6 +51,12 @@
 
 ---
 
+### Reliquary
+
+- [Reliquary](Reliquary) - Placeable Editor (Alpha)
+
+---
+
 ### Fence
 
 - [Fence](Fence) - Merchant/Store Editor
@@ -90,6 +96,9 @@
 
 **Relique Internals**
 - [Architecture](Relique-Developer-Architecture)
+
+**Reliquary Internals**
+- [Architecture](Reliquary-Developer-Architecture)
 
 **Fence Internals**
 - [Architecture](Fence-Developer-Architecture)

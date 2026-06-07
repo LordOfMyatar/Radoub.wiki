@@ -62,6 +62,8 @@ Alphabetical listing of all wiki pages.
 - [Quartermaster](Quartermaster) - Creature & Inventory Editor
 - [Relique](Relique) - Item Editor
 - [Relique-Developer-Architecture](Relique-Developer-Architecture) - Item Editor architecture
+- [Reliquary](Reliquary) - Placeable Editor (Alpha)
+- [Reliquary-Developer-Architecture](Reliquary-Developer-Architecture) - Placeable Editor architecture
 - [Quartermaster-Developer-Architecture](Quartermaster-Developer-Architecture) - Creature Editor architecture
 - [Quartermaster-Model-Learnings](Quartermaster-Model-Learnings) - MDL model types, rendering pipeline, and bug patterns
 - [Radoub-Formats](Radoub-Formats) - Shared format parsing library
@@ -143,6 +145,10 @@ Alphabetical listing of all wiki pages.
 
 - [Relique](Relique) - Item Editor
 
+### Reliquary
+
+- [Reliquary](Reliquary) - Placeable Editor (Alpha)
+
 ### Fence
 
 - [Fence](Fence) - Merchant/Store Editor
@@ -169,6 +175,9 @@ Alphabetical listing of all wiki pages.
 
 **Relique Internals**
 - [Relique-Developer-Architecture](Relique-Developer-Architecture)
+
+**Reliquary Internals**
+- [Reliquary-Developer-Architecture](Reliquary-Developer-Architecture)
 
 **Fence Internals**
 - [Fence-Developer-Architecture](Fence-Developer-Architecture)
