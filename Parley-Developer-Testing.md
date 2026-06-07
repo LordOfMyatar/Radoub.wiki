@@ -24,8 +24,8 @@ Guide for writing and running tests in Parley.
 
 Parley uses **xUnit** for unit testing with **Avalonia.Headless** for GUI integration tests.
 
-**Current Coverage** (as of 2026-05-30):
-- **850 tests** (last verified in PR #2323 pre-merge sweep)
+**Current Coverage** (as of 2026-06-07):
+- **900 tests** (last verified in PR #2388 pre-merge sweep)
 - Parser/GFF, Copy/Paste, Delete, Undo/Redo, Orphan Detection
 - Controller unit tests (5 controller test classes)
 - ScrapSerializationService tests (round-trip, persistence, migration)
@@ -462,7 +462,7 @@ Tests run automatically on PR creation via GitHub Actions:
 | Game Resources | `GameResourceServiceTests` | Resource resolution, TLK, disposal |
 | Security | Tests with `Security` in class name | Plugin sandbox, permissions, rate limiting |
 | Flowchart | `Flowchart*Tests`, `DialogToFlowchartConverterTests`, `FlowViewTreeViewSyncTests`, `FlowchartReparentTests`, `FlowchartPanelViewModelTests`, `FlowchartNodeWidthViewModelTests` | Visual conversion + sync |
-| Drag/Drop | `DragDropTests`, `DragDropValidationTests`, `DragDropParityIntegrationTests`, `DialogDragDropValidatorTests` | Drop validation, TreeView/FlowView parity |
+| Drag/Drop | `DragDropTests`, `DragDropValidationTests`, `DragDropParityIntegrationTests`, `DialogDragDropValidatorTests`, `DialogDragDropTopologyTests` (#2109), `DropZoneHeightTests` (#2382), `PropertyFlushGuardTests` (#2382) | Drop validation, TreeView/FlowView parity, topology helpers, expanded-thread drop zone, reparent flush guard |
 | Tree | `TreeRefreshCoordinatorTests`, `TreeNavigationManagerTests`, `TreeSelectionKeyTests`, `TreeViewSafeNodeBindingTests` | Tree-state coordination |
 | Stress / Edge | `DlgStressTests`, `DlgEdgeCaseTests`, `DlgCorruptionTests`, `DlgCrossToolTests`, `DlgRealWorldRoundTripTests`, `LazyLoadingPerformanceTests` | Hardening |
 | Integration | `Integration/PropertyPanelIntegrationTests`, `QuestPropertiesTests`, `ScriptPropertiesTests`, `SpeakerPropertiesTests` | Property-panel integration |
@@ -483,5 +483,5 @@ Tests run automatically on PR creation via GitHub Actions:
 
 ---
 
-*Page freshness: 2026-05-30* <!-- verified test count against PR #2323 pre-merge run (850 passed) -->
+*Page freshness: 2026-06-07* <!-- verified test count against PR #2388 pre-merge run (900 passed); added DialogDragDropTopologyTests/DropZoneHeightTests/PropertyFlushGuardTests/SettingsPathMigrationTests -->
 

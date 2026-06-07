@@ -53,8 +53,7 @@ Quartermaster/
 │   │   ├── MainWindow.ItemResolution.cs
 │   │   ├── MainWindow.Lifecycle.cs
 │   │   ├── MainWindow.MenuDialogs.cs
-│   │   ├── PortraitBrowserWindow.axaml(.cs)
-│   │   ├── SoundsetBrowserWindow.axaml(.cs)
+│   │   ├── SoundsetBrowserWindow.axaml(.cs)   # PortraitBrowserWindow moved to Radoub.UI (#2291)
 │   │   ├── Helpers/
 │   │   │   └── DialogHelper.cs
 │   │   ├── Dialogs/
@@ -144,6 +143,7 @@ Quartermaster/
 │       ├── LevelUpApplicationService.cs    # LUW apply logic (UI-independent)
 │       ├── ModelService.cs                 # Creature appearance + armor lookup; delegates part composition to Radoub.UI.MdlPartComposer (#2159)
 │       ├── PaletteColorService.cs          # PLT color palette data
+│       ├── QuartermasterPortraitBrowserContext.cs  # IPortraitBrowserContext impl for shared Radoub.UI window (#2291)
 │       ├── QuartermasterScriptBrowserContext.cs
 │       ├── ScriptTemplateService.cs        # Aurora Toolset script template INI import/export
 │       ├── SettingsService.cs              # User preferences
@@ -499,6 +499,7 @@ Feature-complete 10-step wizard for creating new UTC/BIC creatures.
 - ValidationLevel enum controls rule enforcement (None/Strict; Warning/TN removed in #1882)
 - Feat prereq checking delegated to `FeatService.CheckFeatPrerequisites()` with `FeatPrereqOverrides` for projected wizard state (abilities + racial mods, skill allocations, level 1)
 - Step 7 groups candidate feats via `FeatService.GroupFeatsByMaster()` so MASTERFEAT variants collapse to single "X (choose type)" rows that open `FeatSubtypePickerWindow` on add (#1734)
+- MASTERFEAT subtype variants are filtered by class eligibility before grouping (#2096). `FeatService.IsSubtypeStructurallyApplicable(creature, subtypeFeatId)` drops variants the character cannot take: a `REQSKILL` subtype (Skill Focus family) must have its governed skill available via `SkillService.IsSkillAvailable` (class **or** cross-class skill in any of the creature's classes — multiclass widens this); a `MINSPELLLVL > 0` subtype (Spell Focus family) requires a spellcasting class (`FeatService.HasCasterClass`). `IsSubtypeApplicable(...)` adds the validation level on top — Strict also requires `CheckFeatPrerequisites().AllMet`. Both wizard grouping sites filter `group.SubtypeIds` and drop master rows whose surviving list is empty. Tests: `FeatServiceSubtypeApplicabilityTests`.
 
 ---
 
@@ -1163,5 +1164,5 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-05-28* <!-- updated by PR #2160 + PR #2213 + PR #2275 + PR #2284 -->
+*Page freshness: 2026-06-03* <!-- updated by PR #2160 + PR #2213 + PR #2275 + PR #2284 + PR #2326 (#2096 MASTERFEAT subtype class-eligibility filter) + PR #2328 (#2291 PortraitBrowserWindow → Radoub.UI; new QuartermasterPortraitBrowserContext with all-asterisk padding skip) + PR #2330 (#2293 AdvancedPanel variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded creature) -->
 

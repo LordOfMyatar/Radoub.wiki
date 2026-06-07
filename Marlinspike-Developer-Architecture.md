@@ -398,13 +398,13 @@ Filename/ResRef rename mode extends search with module-wide resource renames. Su
 Radoub.Formats/Search/Rename/
   ResRefScopeTier.cs           — enum: TypedGffField | DlgScriptParam | NssQuotedString | NssBareSubstring
   ResRefValidationResult.cs    — record (IsValid, NormalizedName, Error, Warning, AutoSuffixApplied)
-  ResRefValidator.cs           — pure logic: trim, lowercase, 16-char, char-class, leading-digit, auto-suffix _2.._99 + truncation
+  ResRefValidator.cs           — pure logic: trim, lowercase, 16-char, char-class, leading-digit, auto-suffix _2.._99 + truncation. Error messages (#2182): length error suggests the 16-char truncation; char error names the offending characters (space spelled out)
   ResRefReference.cs           — model: one discovered reference (FilePath, Location, OldValue, NewValue, ScopeTier, IsSelected)
   ResRefRenamePlan.cs          — model: one rename op (OldName, NewName, ResourceType, Validation, SourceFilePath, TargetFilePath, References[], IsSelected)
   ResRefReferenceScanner.cs    — pure GFF traversal: registry-driven top-level walk + per-type nested handlers (GIT, UTC/BIC, UTP, UTM, DLG, IFO, ITP)
 
 Radoub.UI/Services/Search/
-  FilenameSearchProvider.cs    — module-scoped (NOT IFileSearchProvider); scans dir for filename matches
+  FilenameSearchProvider.cs    — module-scoped (NOT IFileSearchProvider); scans dir for filename matches. Honors FileTypeFilter (#2341): null/empty = all types, non-empty = only the checked types — a rename scoped to .uti no longer sweeps .nss scripts
   NssReferenceScanner.cs       — Tier 3 plain-text .nss scan; quoted = high confidence, bare substring = low confidence (de-duped against quoted)
   ResRefRenameOrchestrator.cs  — 5-phase execute: preflight (mtime+size) → backup → references-first → rename → verify → rollback
   GffReferenceLocationApplier.cs — parses Location string ("Creature List > Item N > TemplateResRef", "Entry N > Sound", "Entry N > ActionParams[P] (key)", UTM panel dynamic-name lookup, "MAIN > {indexPath} > RESREF" for ITP) and writes the new value
@@ -412,18 +412,26 @@ Radoub.UI/Services/Search/
   Models/ResRefRenameResult.cs — execute outcome (Success, RenamedFiles, ReferencesUpdated, BackupManifest, RollbackAttempted)
 
 Trebuchet/
-  Services/RenameDispatchHelpers.cs — pure helpers: HasFilenameMatches, BuildRenamePlansFromPreview, BuildExistingResRefIndex, ApplyReplacement, PopulateReferencesAsync (with allowedFilePaths for surgical mode), BuildResidualPreview (non-filename rows passed to standard replace after rename)
+  Services/RenameDispatchHelpers.cs — pure helpers: HasFilenameMatches, BuildRenamePlansFromPreview (optional rejectedReasons sink #2182 — caller surfaces the specific validator reason instead of a generic "all rejected" line), BuildExistingResRefIndex, ApplyReplacement, PopulateReferencesAsync (with allowedFilePaths for surgical mode), BuildResidualPreview (non-filename rows passed to standard replace after rename)
+  Services/RenameScopeSelection.cs — pure checkbox-per-row rename scope model (#2179): groups files by extension, derives group tri-state (None/Partial/All), cascades group toggles to children, yields the checked file-path set. Case-insensitive paths. Tested without FlaUI.
   Services/ResultDispatcher.cs  — pure dispatch decision for double-clicked Marlinspike result rows (ToolLaunch / ExternalEditor / OsDefault / NoFile / FileMissing)
   Services/SearchIndexStaleness.cs — pure IsStale(currentMtime, lastIndexedMtime) check used by MarlinspikePanel.EnsureServices to invalidate cached search/item-resolution services after ERF import or external file changes
   Views/AutoSuffixCollisionDialog.axaml(.cs) — Continue / PickAnother / Cancel
+  Views/RenameConfirmDialog.axaml(.cs) — pre-rename confirmation (#2346): lists every old → new name, Confirmed flag; shown before execute (collision dialog remains a sub-step)
   Views/ErfImportWindow.axaml.cs — raises ImportSucceeded event on successful import; MainWindow wires it to MarlinspikePanel.InvalidateSearchIndex()
-  Controls/MarlinspikePanel.axaml.cs — DispatchResRefRenameAsync wires the orchestrator + post-rename residual replace; OnReplaceSelectedClick reads ResultsTree.SelectedItem.Tag (per the codebase's tree pattern, NOT DataContext); OnResultDoubleTapped uses ResultDispatcher
-  ViewModels/MarlinspikePanelViewModel.cs — SearchFilenameResRef + IncludeNss (18th file-type) flags; CanSearch widened to allow filename-only search
+  Controls/MarlinspikePanel.axaml.cs — DispatchResRefRenameAsync wires the orchestrator + post-rename residual replace; results tree builds a CheckBox in each group/file row header driving RenameScopeSelection (#2179) — OnReplaceSelectedClick reads the checked set (not the tree highlight); highlight still drives OnResultDoubleTapped (ResultDispatcher)
+  ViewModels/MarlinspikePanelViewModel.cs — SearchFilenameResRef + IncludeNss (18th file-type) flags; CanSearch widened to allow filename-only search; StatusIsWarning + SetWarningStatus (#2182) render validator/rejection status in the theme warning color (auto-cleared by any plain StatusText set), bound via shared Radoub.UI BoolToWarningBrushConverter
 ```
 
 ### NSS Content Search (#2314)
 
 `IncludeNss` now drives plain-text content search of `.nss` source, not just ResRef rename. Before PR #2315 `.nss` was missing from `ModuleSearchService.SearchableExtensions`, so the checkbox was dead code — files were dropped at discovery. NSS is searched as text (line-by-line regex, `Line N` locations), never GFF-parsed. See [Radoub-UI-Developer](Radoub-UI-Developer#modulesearchservice) for the discovery + text-search path.
+
+`.nss` content matches are found but **not replaceable** — `NssSourceField.IsReplaceable = false`, so `PreviewReplace` drops them. To avoid an unexplained empty preview (#2341), `PreviewReplace` counts dropped script-source matches in `BatchReplacePreview.SkippedNssContentMatches`, and `ReplacePreviewWindow` shows a banner ("manage NSS files in your code editor") when the count is non-zero.
+
+### Replace Preview value (#2224)
+
+`ReplacePreviewWindow` shows the **post-replace field value**, not the bare replacement term. `PendingChange.ComputedNewFieldValue` (Radoub.UI `BatchReplaceModels.cs`) computes `FullFieldValue[..MatchOffset] + ReplacementText + FullFieldValue[MatchOffset+MatchLength..]` — the same literal substring substitution `SearchProviderBase.ReplaceInString` writes, with **no case folding** (the write path does not lowercase, so the preview must not either, or preview would diverge from reality). The view keeps its own 50-char truncation on the computed value. This window only ever shows generic GFF content replace — filename/ResRef rename is dispatched to `DispatchResRefRenameAsync` before it opens.
 
 ### IsReplaceable Bypass
 
@@ -442,6 +450,7 @@ Per-row tree selection scopes the rename. `RenameDispatchHelpers.PopulateReferen
 ```
 DispatchResRefRenameAsync(preview, selectionFilter)
   → BuildRenamePlansFromPreview  (filename matches → plans)
+  → RenameConfirmDialog(plans)  (#2346: confirm before touching files; Cancel aborts)
   → auto-suffix dialog per plan (if Validation.AutoSuffixApplied)
   → PopulateReferencesAsync(plans, moduleDir, includeNss, criteria, allowedFilePaths)
   → CaptureSnapshots(paths)  (mtime+size for preflight)
@@ -529,4 +538,4 @@ When the user presses F3/Enter, the `SearchBar.NavigateToMatch` event fires. Eac
 
 ---
 
-*Page freshness: 2026-05-30* <!-- updated by PR #2221 (Marlinspike Bug Bash: ITP refs, search staleness, reverse-rename retry, .nss editor) + PR #2315 (.nss content search now live #2314) -->
+*Page freshness: 2026-06-07* <!-- updated by PR #2221 (Marlinspike Bug Bash: ITP refs, search staleness, reverse-rename retry, .nss editor) + PR #2315 (.nss content search now live #2314) + PR #2345 (#2341 filename search honors FileTypeFilter scope; #2346 RenameConfirmDialog pre-rename confirm; .nss content-match skip banner) + PR #2387 (#2224 ComputedNewFieldValue replace-preview value; #2179 RenameScopeSelection checkbox-per-row scope + tri-state group cascade; #2182 ResRefValidator wording + rejectedReasons sink + StatusIsWarning warning-color status) -->

@@ -180,7 +180,7 @@ The three Relique paths that release a lock all release **after** the operation 
 | Path | Ordering rule |
 |------|---------------|
 | `OnCloseFileClick` (MainWindow.MenuHandlers.cs) | `ReleaseLock(_currentFilePath)` runs **before** `_currentFilePath = null`. Earlier code nulled the path first, leaking the sidecar until window close. |
-| `OnItemBrowserFileDeleteRequested` (MainWindow.Lifecycle.cs) | `ReleaseLock` runs **before** `File.Delete` when deleting the currently-open file. A sidecar persisting past the delete would block a recreated file with the same path. |
+| `OnItemBrowserFileDeleteRequested` (MainWindow.Lifecycle.cs) | `ReleaseLock` runs **before** delete when deleting the currently-open file. A sidecar persisting past the delete would block a recreated file with the same path. Delete now routes through `FileDeletionService.DeleteWithBackupAsync` (#2347) — backs the file up to `~/Radoub/Backups/{module}/{timestamp}/` via the shared `BackupService` before removing it, so a misclick is recoverable. The confirm dialog uses `SizeToContent` + resizable so its buttons are never clipped (#2348). |
 | `OpenFileAsync` (MainWindow.FileOps.cs) | Prior file's lock is held until `UtiReader.Read(filePath)` succeeds; only then is the previous lock released. On exception, the newly-acquired lock on the failed file is released in the `catch` block, the prior file's lock is left untouched, and the editor stays on the previous document. |
 
 The third path is the subtle one — the old ordering released the previous lock **before** attempting to read, so a corrupt UTI left no lock on the file the user actually had open and could leak a lock on the file that failed to load.
@@ -232,7 +232,15 @@ For properties without subtypes (e.g., Haste): binary present/not. For propertie
 
 - Layer 2 (validation recheck): `IsPropertyValidForBaseItem(propertyIndex, baseItemIndex)` re-runs the `PropColumn × itemprops.2da` lookup at add-time. Returns `true` when validation data is unavailable (fail-open) so legacy / CEP data still loads.
 - Layer 2 (move-semantics recheck): `IsPropertyAvailable(propertyIndex, subtypeIndex, currentItem.Properties)` re-runs before `Add` so a stale subtype selection in `SubtypeComboBox` can't add the same `(prop, subtype)` pair twice.
-- Layer 1 (crash recovery): outer try/catch around `CreateItemProperty`, inner try/catch around `RefreshAssignedProperties → MarkDirty`. If the UI rebind throws, the just-added entry is removed so `_currentItem.Properties` stays consistent. Failures surface as a status-bar message + `WARN`/`ERROR` log instead of process death. `OnAddCheckedClick` and `OnApplyEditClick` follow the same pattern with rollback to the pre-edit value.
+- Layer 1 (crash recovery): outer try/catch around `CreateItemProperty`, inner try/catch around `RefreshAssignedProperties → MarkDirty`. If the UI rebind throws, the just-added entry is removed so `_currentItem.Properties` stays consistent. Failures surface as a status-bar message + `WARN`/`ERROR` log instead of process death. `OnApplyEditClick` follows the same pattern with rollback to the pre-edit value.
+
+**Rollback across all property handlers** (#2258): the single-add `TryAddProperty` was the canonical reference, but three sibling handlers — batch-add (`OnAddCheckedClick`), remove (`OnRemovePropertyClick`), clear-all (`OnClearAllPropertiesClick`) — mutated the list and then refreshed with no rollback. The mutate-refresh-rollback logic is now extracted into a pure, unit-tested helper `Relique/Services/PropertyListMutator.cs` with three operations the handlers delegate to:
+
+- `BatchAdd(properties, toAdd, refresh)` — appends, refreshes, truncates the appended entries on throw.
+- `RemoveAt(properties, indices, refresh)` — removes (descending), refreshes, re-inserts at original positions on throw.
+- `ClearAll(properties, refresh)` — snapshots, clears, refreshes, restores the snapshot on throw.
+
+Each returns `true` only when the mutation applied and the refresh succeeded; `false` on a no-op input or a rolled-back refresh failure (the handler then logs `ERROR`, reports via status bar, and best-effort re-refreshes). The helper is pure (operates on a `List<ItemProperty>` + an `Action`), so the rollback math is covered by `PropertyListMutatorTests` (9 tests) without FlaUI. FlaUI fault-injection coverage of the handlers themselves is tracked in #2380.
 
 **Duplicate Display Name Disambiguation**: Multiple `itempropdef.2da` rows can resolve to the same TLK string (e.g., three "On Hit" variants). `DisambiguateDuplicateNames()` appends suffixes using a constants map derived from `nwscript.nss`:
 - Known constants (On Hit, AC Bonus vs., etc.) → clean suffixes like "(Properties)", "(vs. Racial Group)"
@@ -476,6 +484,8 @@ MainWindow.OnWindowClosing
     └── _previewTextureService.ClearCache()
 ```
 
+**Close re-entry guard** (#2258): `OnWindowClosing` cancels the close on the dirty path, prompts, then calls `Close()` re-entrantly — which re-fires the handler. Both invocations would otherwise reach the cleanup block (`RadoubSettings.PropertyChanged -=`, `DisposeItemPreview()`, `FileSessionLockService.ReleaseAllLocks()`, `SaveWindowPosition()`), running it twice on Save / Don't-Save. A `_cleanedUp` flag now gates the cleanup so it runs exactly once: the dirty path returns after the re-entrant `Close()` (no fall-through), and the inner invocation (now clean) performs the single cleanup pass.
+
 ### Tests
 
 - `Relique.Tests/Services/ItemPreviewControllerTests.cs` — 17 tests via `FakePreviewRenderer`: per-ModelType dispatch (Simple/Layered/Composite/Armor), debounce coalescing, Unbind detaches handler, rotation applied/skipped per `IsHeldWeapon`, ArmorPart_Torso reload trigger, BaseItem out-of-range placeholder, irrelevant property change ignored
@@ -516,4 +526,4 @@ Read-only field next to the Armor Parts header. Per the Aurora item format spec 
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-05-28* <!-- updated by PR #2157, #2165, #2208, #2225, #2230, #2283 -->
+*Page freshness: 2026-06-06* <!-- updated by PR #2157, #2165, #2208, #2225, #2230, #2283 + PR #2330 (#2293 item variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded item; removed redundant ValidationChanged→dirty wire) + PR #2345 (#2347 item delete backs up via FileDeletionService; #2348 delete-confirm dialog SizeToContent + resizable) + PR #2379 (#2258 PropertyListMutator extracts mutate-refresh-rollback for batch-add/remove/clear handlers; OnWindowClosing _cleanedUp re-entry guard) -->

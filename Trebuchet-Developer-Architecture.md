@@ -325,6 +325,7 @@ Key behaviors:
 - Writes timestamped build logs to `%TEMP%/Radoub/BuildLogs/`
 - 30-second timeout per script compilation
 - Compiler args built via `ProcessArgumentBuilder.CompileArgs` + `ProcessStartInfo.ArgumentList` (#2248) — script paths with spaces/quotes no longer corrupt the command line
+- Chunks the script list via `ProcessArgumentBuilder.ChunkScriptPaths` so each invocation stays under ~30 K chars (#2343). Passing ~1100 paths as one `-c` command line overflowed the Windows 32 K `CreateProcess` limit (error 206) before the compiler ran. `CompileScriptsAsync` loops chunks via the private `CompileChunkAsync` and aggregates per-script results; exit-code failure inference is scoped per chunk so chunks don't clobber each other
 
 ### CommandLineService
 
@@ -342,6 +343,8 @@ Tracked settings:
 - Sidebar width
 
 **Theme authority** (#2006): Trebuchet is the sole authority for theme and font settings. `SharedThemeId`, `SharedFontSize`, and `SharedFontFamily` are persisted in `RadoubSettings.json` (not per-tool settings). All tools read these values from `RadoubSettings` and apply them on window activation. The per-tool `UseSharedTheme` toggle has been removed; themes always come from Trebuchet.
+
+**Font-size slider (#2152)**: the Settings font slider is an absolute point size (8–32) bound to `SettingsWindowViewModel.FontSizePoints`, which writes `RadoubSettings.SharedFontSize` directly (live preview on drag, restore on Cancel). `App.ApplyFontSettings` applies `SharedFontSize` verbatim and listens to `RadoubSettings.PropertyChanged` for `SharedFontSize`/`SharedFontFamily`. The previous Trebuchet-local `FontSizeScale` percent (which never touched `SharedFontSize`, so other tools never saw slider changes) was removed entirely — field, property, load/save, `SettingsData` member, and its unit tests. Combined with `ThemeManager.ResolveEffectiveFontSize` (Radoub.UI), the slider now propagates to every tool on launch.
 
 **Backups section** (#1937): SettingsWindow exposes a Backups panel for managing search-and-replace backup retention. Controls `RadoubSettings.BackupRetentionDays` (1-90 day slider) and a "Delete All Backups" button. Cleanup runs at startup via `BackupCleanupService`.
 
@@ -669,4 +672,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-05-30* <!-- updated by PR #2169 (Marlinspike rename dispatch) + PR #2221 (Marlinspike Bug Bash sprint) + PR #2223 (Launcher UX Polish: ToolLauncherService sibling refresh + AutoSuffixCollisionDialog accessibility) + PR #2274 (ErfImportService path traversal hardening) + PR #2279 (Relique integration gaps: ToolRecentFilesService + About dialog dynamic + cache-name symmetry) + PR #2281 (ModulePackService extraction + safe-write contract for pack & faction reindex: pre-read, ~/Radoub/Backups/ snapshot, temp + File.Replace; UI-thread deadlock fix; IFileBytesReader test seam) + PR #2312 (process launch + lifecycle hygiene #2248: ProcessArgumentBuilder/ArgumentList, DefaultBic save routing, Timer Dispose(WaitHandle), UpdateService TryParse/timeout/dispose/SanitizePath, narrowed bare-catch) -->
+*Page freshness: 2026-06-03* <!-- updated by PR #2169 (Marlinspike rename dispatch) + PR #2221 (Marlinspike Bug Bash sprint) + PR #2223 (Launcher UX Polish: ToolLauncherService sibling refresh + AutoSuffixCollisionDialog accessibility) + PR #2274 (ErfImportService path traversal hardening) + PR #2279 (Relique integration gaps: ToolRecentFilesService + About dialog dynamic + cache-name symmetry) + PR #2281 (ModulePackService extraction + safe-write contract for pack & faction reindex: pre-read, ~/Radoub/Backups/ snapshot, temp + File.Replace; UI-thread deadlock fix; IFileBytesReader test seam) + PR #2312 (process launch + lifecycle hygiene #2248: ProcessArgumentBuilder/ArgumentList, DefaultBic save routing, Timer Dispose(WaitHandle), UpdateService TryParse/timeout/dispose/SanitizePath, narrowed bare-catch) + PR #2326 (#2152 font slider → SharedFontSize pt, dead FontSizeScale removed) + PR #2330 (#2293 module variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd bound to IsModuleLoaded; live validation via panel self-subscribe) + PR #2345 (#2343 ScriptCompilerService chunks batch compile under the 32K command-line limit) -->

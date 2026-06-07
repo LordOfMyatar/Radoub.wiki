@@ -504,7 +504,7 @@ graph TD
 
 | Service | Purpose |
 |---------|---------|
-| **SettingsService** | Settings coordinator, delegates to sub-services. Theme/font properties removed from `ISettingsService` (#2006) — now in `RadoubSettings`. `DeferredAutoDetectPaths()` added (#2024) — ResourcePathDetector moved from constructor to `OnWindowOpened` |
+| **SettingsService** | Settings coordinator, delegates to sub-services. Theme/font properties removed from `ISettingsService` (#2006) — now in `RadoubSettings`. `DeferredAutoDetectPaths()` added (#2024) — ResourcePathDetector moved from constructor to `OnWindowOpened`. `ExternalEditorPath`/`ManifestPath` migrated onto shared `RadoubSettings.CodeEditorPath`/`ManifestPath` (#2357) — `EditorPreferencesService` passes through; one-time `SettingsPathMigration.AdoptLegacyIfSharedEmpty` on load; local keys no longer written |
 | **UnifiedLogger** | Session-based logging with path sanitization |
 | **ThemeManager** | Theme loading via `ApplySharedTheme()`; re-applies on window activation (#2006) |
 | **GameResourceService** | NWN resource resolution |
@@ -593,15 +593,27 @@ graph TD
 - Calculates insert positions (Before/After/Into)
 - Returns `DropValidationResult` with IsValid, ErrorMessage, InsertIndex
 - Parent-assignment rules (NPC/PC alternation, root-drop legality) delegated to shared `DialogDragDropValidator` (v0.1.166+, #2060)
+- Parent resolution, sibling-insert index math, and the circular-reference check all delegate to `DialogDragDropValidator` (#2109) — `GetParentNode` → `ResolveParent`, `GetSiblingIndex` → `GetSiblingInsertIndex`, descendant check → `IsDescendant`. Dead `GetParentNodeForDialogNode`/`GetSiblingIndexForDialogNode`/`FindParentTreeNode` removed; the old `IsDescendantOf` tree-walk (only caught self) replaced by the shared graph walk.
 - Works with `NodeOperationsManager.MoveNodeToPosition()` for execution
 - **`NotifyDropCompleted()`** fires `DropCompleted` event consumed by `MainWindow.OnDragDropCompleted` → `MoveNodeToPosition`. Restored in v0.1.166 after #463 refactor left the dispatch silently broken (`OnTreeViewDrop` returned a tuple the Avalonia routed-event dispatcher discarded).
 
-**DialogDragDropValidator** (v0.1.166+, #2060):
-- Shared validator for "drop as child of target" (Into) and "drop to root" (`target == null`) decisions
-- Used by both TreeView (via `TreeViewDragDropService.ValidateDrop`) and FlowView (via `FlowchartPanel.IsValidReparentTarget` / `IsValidRootDropTarget`)
-- Encapsulates NPC/PC alternation rules, self-drop guard, and circular-reference detection
-- Returns `DropValidationResult { IsValid, TargetKind (Node/Root/Invalid), RejectReason }`
-- Before/After sibling-reorder paths remain view-local pending full unification (#2109)
+**DialogDragDropValidator** (v0.1.166+, #2060; fully unified #2109):
+- Shared, view-agnostic owner of all DialogNode-level drag-drop topology. Both TreeView and FlowView are thin adapters mapping their node wrappers onto this API.
+- Reparent decisions: `ValidateReparent` covers "drop as child of target" (Into) and "drop to root" (`target == null`) — NPC/PC alternation, self-drop guard, circular-reference detection. Returns `DropValidationResult { IsValid, TargetKind (Node/Root/Invalid), RejectReason }`.
+- Topology helpers (#2109): `ResolveParent(node, dialog)` (null = root), `AreSiblings(a, b, dialog)`, `ResolveSiblingReorder(dragged, target, dialog)` → `SiblingReorderResult { Found, Parent, FromIndex, ToIndex }`, `GetSiblingInsertIndex(target, parent, dialog, insertAfter)`, and public `IsDescendant(source, possibleDescendant)`.
+- FlowView's `AreSiblings`/`ExecuteSiblingReorder` and TreeView's `GetParentNode`/`GetSiblingIndex` now delegate here — sibling-reorder rules can no longer drift between views.
+
+**DropZoneHeightService** (v0.1.174+, #2382):
+- Pure helper for the TreeView drop-zone calc. An expanded `TreeViewItem.Bounds.Height` includes its child subtree, which pushed the header row into the top-20% "Before" zone and rejected valid Into/Before drops onto expanded threads.
+- `ResolveZoneHeight(fullItemHeight, headerHeight?)` returns the header height (the `PART_LayoutRoot` Border) when valid, else the full bounds. `TreeViewUIController` resolves the header part and feeds this into `CalculateDropPosition`.
+
+**PropertyFlushGuard** (v0.1.174+, #2382):
+- Guards `MainWindow.SaveCurrentNodeProperties` against cross-node data loss. After a drag-drop refresh the TreeView could restore selection to a sibling while the property panel still displayed the dragged node; the next flush wrote the displayed text onto the wrong node (e.g. "No" became "Yes").
+- `PopulatePropertiesPanel` records `_lastPopulatedNode`; `ShouldFlush(selectedNode, lastPopulatedNode)` returns true only when both refer to the same DialogNode instance, so a flush is refused when the panel is out of sync with the selection.
+
+**TreeRefreshCoordinator lazy-load fix** (v0.1.175+, #2392):
+- Root-cause companion to PropertyFlushGuard. `FindTreeViewNodeRecursive` searched only materialized tree children; children are lazy-loaded (#82), so a node reparented under a *collapsed* ancestor was not yet built and the fallback chain selected a sibling instead.
+- Fix forces `parent.PopulateChildren()` at each level before descending, so the moved node is found regardless of expansion state. Mirrors the search-navigation traversal fix (#1842).
 
 **PanelWidthClamper** (v0.1.166+, #2049):
 - Static helper that clamps a stored flowchart panel width to `[200, windowWidth - 400]`
@@ -1132,5 +1144,5 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-05-30* <!-- PR #2323 (#2260): AddNode rollback (DetachCreatedNode + DiscardLastSavedState), UndoManager LinkedList O(1) trim, TTS/proc ArgumentList + static BuildArguments -->
+*Page freshness: 2026-06-07* <!-- PR #2388 (#2382 sprint): #2109 full drag-drop unification (DialogDragDropValidator owns ResolveParent/AreSiblings/ResolveSiblingReorder/GetSiblingInsertIndex/IsDescendant; TreeView+FlowView thin adapters); #2357 ExternalEditorPath/ManifestPath → RadoubSettings passthrough + SettingsPathMigration; #2324 DeleteNodeRecursive reflection trampoline → typed internal; #2382 DropZoneHeightService (expanded-thread header zone) + PropertyFlushGuard (reparent data-loss). PR #2393 (#2392) TreeRefreshCoordinator lazy-load fix — reparent selects moved node not sibling. Prior: PR #2323 (#2260) AddNode rollback, UndoManager O(1) trim, TTS ArgumentList -->
 

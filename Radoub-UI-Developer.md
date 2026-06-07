@@ -24,6 +24,7 @@ Radoub.UI provides reusable UI controls and shared infrastructure for all Radoub
 | [ModelPreviewGLControl](#modelpreviewglcontrol) | OpenGL 3D model renderer for creatures, items, placeables (#2156) |
 | [FileBrowserPanelBase](#filebrowserpanelbase) | Collapsible file browser panel (base class) |
 | [ScriptBrowserWindow](#scriptbrowserwindow) | Shared script discovery and assignment window |
+| [PortraitBrowserWindow](#portraitbrowserwindow) | Shared portrait picker driven by `IPortraitBrowserContext` (#2291) |
 | [StatusBarControl](#statusbarcontrol) | Shared status bar with progress indicator |
 | [TokenTextBlock](#tokentextblock) | NWN color token rendering in text |
 | [TokenInsertionWindow](#tokeninsertionwindow) | 2-tab token chooser (Standard Tokens + Custom/Colors) with quick slot config |
@@ -116,6 +117,10 @@ Collapsible filter panel for ItemListView. Provides text search, source filterin
 - **Persistence**: Filter state saved via `IFilterSettings` interface
 - **Collapsible**: Panel collapses to save space when not filtering
 - **Garbage filtering**: Blank/invalid label checks removed; delegates to `GarbageFilterService` via `ItemViewModelFactory` upstream
+
+### Testability (#2360)
+
+The multi-criteria match logic is a pure static helper, `Radoub.UI.Models.ItemFilterPredicate.Matches(...)` — source/type/slot/text/property predicates with no Avalonia dependency. `ItemFilterPanel.MatchesFilter` delegates to it. Unit-tested in `ItemFilterPredicateTests` without constructing the control. Companion seams from the same sprint: `SearchBarCriteriaFactory.Build(...)` (SearchBar criteria assembly) and `Radoub.UI.Services.PickerSearchHelper.Matches(...)` (shared name/id contains for tool picker search boxes). `ItemBrowserPanel` source checkboxes carry AutomationIds `ItemBrowser_Check_Module/Hak/Bif` for FlaUI reach.
 
 ### Usage
 
@@ -386,6 +391,31 @@ public class EquipmentSlotViewModel : INotifyPropertyChanged
     public bool HasWarning { get; set; }
     public string? WarningMessage { get; set; }
 }
+```
+
+---
+
+### VariablesPanel (#2293)
+
+Shared local-variable editor (GFF VarTable) used by Quartermaster, Fence, Relique, and Trebuchet. A DataGrid (Name | Type | Value) with Add / Replace / Delete. Single source of truth — the four former tool-local `VariableViewModel` classes and their duplicate validation tests were deleted on migration.
+
+`VariableViewModel` is the superset of all four: five engine types (`Int` / `Float` / `String` / `Object` / `Location`, per BioWare CommonGFFStructs §3 VarTable). `TypeIndex` maps 0=Int … 4=Location (not the old 3-type 0/1/2). Int/Float/String/Object are edited through one raw `ValueText` string so bad numeric input is kept and flagged (`HasError`/`ErrorMessage`), never silently reverted — the user fixes it or switches the type to String. Float requires an explicit decimal point (`5.0`, regex `^-?\d+\.\d+$`). Location keeps seven numeric fields.
+
+Ownership split:
+
+- The panel **owns validation**: it subscribes to its `Variables` collection and each item's `PropertyChanged`, revalidating on every edit (name format ≤32 `[A-Za-z0-9_]`, value parse, case-insensitive duplicate names). Hosts must not re-implement this — the gap previously left Trebuchet with stale validation.
+- The panel is **undo-agnostic**: Add/Delete raise `AddRequested`/`DeleteRequested`; the host performs the collection mutation (so it can wrap it in an undoable command).
+- `VariablesChanged` fires only on real user edits — not on a populate-time collection assignment — so screen switches / file loads do not falsely mark the document dirty. Hosts wire it to their dirty flag.
+- `GridMaxHeight` bounds the inner DataGrid directly. When the panel sits in a host `ScrollViewer` (infinite height), capping the UserControl is not enough — the grid would measure to fit every row and never scroll. Hosts pass `GridMaxHeight`, not `MaxHeight`.
+- `CanAdd` gates the Add button; hosts set it false until a document is loaded so Add does not silently no-op.
+- `FocusSelectedName()` lands the cursor in a new row's name cell; hosts seed a unique default name via `VariableViewModel.NextDefaultName(...)` so the row starts valid and ready to overtype.
+
+```mermaid
+flowchart LR
+    Host[Host MainWindow/Panel] -->|Variables, GridMaxHeight, CanAdd| VP[VariablesPanel]
+    VP -->|AddRequested / DeleteRequested| Host
+    VP -->|VariablesChanged on user edit| Host
+    VP -->|owns| Val[RevalidateNames: name + value + dup]
 ```
 
 ---
@@ -896,6 +926,40 @@ Shared script discovery and assignment window used by Parley, Fence, and other t
 
 ---
 
+## PortraitBrowserWindow
+
+Shared portrait picker with race/gender/search filtering and a preview pane (#2291, extracted from Quartermaster). Each tool supplies data via `IPortraitBrowserContext`; the window has no `IGameDataService`/`ItemIconService` dependency of its own.
+
+Construct via the static factory and read `SelectedPortraitId` (ushort?) after `ShowDialog`:
+
+```csharp
+var ctx = new MyToolPortraitBrowserContext(gameData, itemIcons);
+var window = PortraitBrowserWindow.Create(ctx);
+window.SetInitialFilters(raceId, gender);   // optional pre-filter
+var id = await window.ShowDialog<ushort?>(parent);
+```
+
+### IPortraitBrowserContext
+
+| Property/Method | Purpose |
+|-----------------|---------|
+| `CurrentFileDirectory` | Local portrait lookup directory |
+| `NeverwinterNightsPath` | Game install path for override/BIF lookup |
+| `GameResourcesAvailable` | Flag for portrait availability |
+| `ListPortraits()` | Returns `PortraitEntry` list (Id, ResRef, Race, Sex) |
+| `GetPortraitBitmap(resRef)` | Loads a portrait image (may be slow — see below) |
+| `GetRaceName(raceId)` | Localized race name for the filter combo |
+
+### Thumbnail loading
+
+Thumbnails decode off the UI thread (`Task.Run` + dispatcher post), so the dialog opens instantly even with hundreds of portraits — decoding inline in the constructor previously blocked on open. A generation token cancels in-flight loads when filters change, so stale bitmaps never land on recycled list images.
+
+### Context implementation notes
+
+`ListPortraits()` is the tool's responsibility and must skip 2DA padding rows. Treat any blank/whitespace or all-asterisk `BaseResRef` as empty — not just exact `****` — since custom/CEP `portraits.2da` content pads with shorter runs like `***` (#2291). Quartermaster's `QuartermasterPortraitBrowserContext.IsEmptyCell` is the reference.
+
+---
+
 ## TokenTextBlock
 
 Renders NWN color tokens (`<c###>`) as colored inline text. Used by Parley and Manifest for token preview.
@@ -955,6 +1019,8 @@ Themes always come from Trebuchet via `RadoubSettings`. Per-tool theme overrides
 - `ThemeManager.IsUsingSharedTheme` removed
 - Tools call `ApplySharedTheme()` on window activation to pick up theme changes made in Trebuchet
 - `BaseToolSettingsService` no longer exposes `FontSize`, `FontFamily`, `CurrentThemeId`, or `UseSharedTheme` — these are now in `RadoubSettings` as `SharedFontSize`, `SharedFontFamily`, `SharedThemeId`
+
+**Font-size precedence** (#2152): every bundled theme JSON hardcodes `fonts.size` (14), which would otherwise overwrite the user's global slider on each theme apply. `ThemeManager.ApplyFonts` resolves the effective size through the pure static `ThemeManager.ResolveEffectiveFontSize(fonts, sharedFontSize)` — `SharedFontSize` wins whenever set (>0); the theme's `fonts.size` is only a fallback. So the Trebuchet slider always overrides per-theme size. Tests: `ThemeFontSizeResolutionTests`.
 
 **AboutWindow brush migration** (#2006): `AboutWindow` replaced `SystemControlForegroundBrush` / `SystemControlForegroundBaseHighBrush` references with `ThemeAccentBrush` / `ThemeBorderBrush` for better cross-theme consistency.
 
@@ -1142,6 +1208,12 @@ Shared value converter for validation border feedback. Returns `BrushManager.Get
 
 Consolidated from duplicate implementations in Relique and Trebuchet.
 
+### BoolToWarningBrushConverter (#2182)
+
+Status-text foreground converter. Returns `BrushManager.GetWarningBrush()` when `true`; when `false`, resolves the normal foreground brush (default `SystemControlForegroundBaseMediumBrush`, overridable via `ConverterParameter`) from app theme resources, falling back to `AvaloniaProperty.UnsetValue`. Lets a bound bool (e.g. `StatusIsWarning`) flip a status line into the theme warning color.
+
+**Singleton**: `BoolToWarningBrushConverter.Instance`
+
 ---
 
 ## ModuleSearchService
@@ -1240,7 +1312,11 @@ Orchestrates preview, backup, execute, and changelog for multi-file replace. Loc
 | `PreviewAsync(changes, criteria)` | Dry-run: groups changes by file, returns `BatchReplacePreview` |
 | `ExecuteAsync(preview, modulePath)` | Backup → apply replacements → return `BatchReplaceResult` |
 
-**Models**: `PendingChange` (file, match, replacement), `FileChangeGroup` (file path, changes), `BatchReplacePreview` (groups, total count), `BatchReplaceResult` (success, backup manifest, files modified).
+**Models**: `PendingChange` (file, match, replacement), `FileChangeGroup` (file path, changes), `BatchReplacePreview` (groups, total count, `SkippedNssContentMatches`), `BatchReplaceResult` (success, backup manifest, files modified).
+
+`.nss` script-source content matches are found by search but are non-replaceable (`NssSourceField.IsReplaceable = false`), so `PreviewReplace` drops them. To avoid a silently-empty preview (#2341), it counts them in `BatchReplacePreview.SkippedNssContentMatches`; the consuming `ReplacePreviewWindow` shows a banner directing the user to a code editor when the count is non-zero.
+
+`FilenameSearchProvider` honors `SearchCriteria.FileTypeFilter` (#2341): null/empty matches all searchable types (surgical filename-only workflow), non-empty restricts to the checked types — so a filename rename scoped to one type no longer sweeps `.nss` scripts. Matches the `ModuleSearchService` discovery convention.
 
 ### ToolDispatchService
 
@@ -1253,6 +1329,7 @@ Maps Aurora resource types to Radoub tool executables for "open in editor" from 
 | `.uti` | Relique | Relique (was `ItemEditor` pre-#2080) |
 | `.utm` | Fence | Fence |
 | `.jrl` | Manifest | Manifest |
+| `.utp` | Reliquary | Reliquary |
 
 | Method | Purpose |
 |--------|---------|
@@ -1261,9 +1338,50 @@ Maps Aurora resource types to Radoub tool executables for "open in editor" from 
 
 **Model**: `DispatchableToolInfo` — tool name, executable path, supported extensions. After #2080 `ToolName` and `AssemblyName` always match for every entry; divergence forces special-casing in sibling discovery, release packaging, and migration code.
 
+**Discovery (#2377)**: `DiscoverTool` resolves the target executable settings-first — `RadoubSettings.{Tool}Path`, which each tool writes on launch — before falling back to relative-directory probing (sibling `bin` trees, same dir). Relative-only discovery failed in dev layouts where tools live in separate build trees, so cross-tool launch (e.g. Reliquary "Edit → Parley") reported "not installed" even with the tool present. Mirrors Parley's own `FindManifestPath` settings-first lookup.
+
 ### ItemEditorLauncher
 
 Cross-tool resolve-and-launch for `.uti` files (used by Fence and Quartermaster when opening an item from an inventory / store slot). Location: `Services/ItemEditorLauncher.cs`. Probes for the Relique executable in this order: cached `RadoubSettings.ReliquePath` → sibling `bin/{Debug,Release}/net9.0/` (dev) → same directory as the current process. As of #2080 the probed filename is `Relique.exe` / `Relique` (was `ItemEditor.exe` / `ItemEditor`); class name kept for source-code continuity.
+
+---
+
+## Undo / Redo (Radoub.UI.Undo) (#2295, epic #2231)
+
+Shared, tool-agnostic undo/redo foundation. First consumer is Reliquary (#2295); the cross-tool undo epic is #2231. Location: `Radoub.UI/Undo/`.
+
+### Types
+
+| Type | Role |
+|------|------|
+| `IUndoableCommand` | `Do()` / `Undo()` / `Description`. Every model mutation is one command. |
+| `UndoRedoManager` | Two-stack history. `Execute(cmd)` runs `Do` + pushes to undo, clears redo. `Undo()` / `Redo()`, `CanUndo` / `CanRedo`, `UndoDescription` / `RedoDescription`, `Clear()`, `StateChanged` event. |
+| `SetFieldCommand<T>` | Property edit. Captures the old value at `Do` time (not construction), restores on `Undo`. Workhorse for field edits. |
+| `RelayUndoableCommand` | Delegate-backed command for one-off mutations not worth a dedicated class. |
+
+### Host pattern
+
+```csharp
+private readonly UndoRedoManager _undo = new();
+_undo.StateChanged += (_, _) => RefreshUndoMenu();   // enable/label Undo/Redo menu items
+_undo.Execute(new SetFieldCommand<short>(() => vm.HP, v => vm.HP = v, 50, "change HP"));
+// On file open: _undo.Clear();  // fresh history per document
+```
+
+The shared `VariablesPanel` is undo-agnostic (#2293): it raises Add/Replace/Delete events; the host turns them into commands (e.g. Reliquary's `AddVariableCommand` / `RemoveVariableCommand` keep the model `List<Variable>` and the UI collection index-aligned across undo/redo). Linear history — executing a new command after an undo clears the redo stack. Do not ship disabled Undo/Redo menu stubs; wire them or omit them.
+
+## ExternalEditorService (#2295)
+
+`Services/ExternalEditorService.cs` — static helper to open an NWScript `.nss` in the user's editor. The editor is the single cross-tool `RadoubSettings.CodeEditorPath` (configured in Trebuchet; existing per-tool values migrate). Empty/missing → OS default handler for `.nss`.
+
+| Member | Behavior |
+|--------|----------|
+| `ResolveResourcePath(resRef, extension, currentFileDir, moduleDir)` | Generic: finds `{resRef}{extension}` in the file dir then module dir. Pure (testable). Returns null if not found. Used for cross-tool dispatch (Reliquary Conversation `.dlg` → Parley, #2297). |
+| `ResolveScriptPath(name, currentFileDir, moduleDir)` | `.nss` convenience wrapper; delegates to `ResolveResourcePath`. |
+| `ChooseEditor(configuredPath, fileExists)` | Returns the configured editor if it exists, else null (= use OS default). Pure. |
+| `OpenScript(name, currentFileDir, moduleDir)` | Resolves + launches editor (`ArgumentList`, no shell quoting) or OS default. |
+
+Known limitation: filesystem `.nss` only — scripts that exist only inside packed BIF/HAK are not resolved (#2353). `.mod` archives are out of scope.
 
 ---
 
@@ -1313,5 +1431,5 @@ Every test in the assembly runs on the Avalonia dispatcher thread. New test clas
 
 ---
 
-*Page freshness: 2026-05-30* <!-- updated by PR #2160 + PR #2157 + PR #2165 + PR #2204 + PR #2208 + PR #2209 + PR #2213 + PR #2214 + PR #2222 + PR #2225 + PR #2230 + PR #2283 + PR #2284 + PR #2288 + PR #2308 (SpellCheckService single-writer custom.dic) + PR #2315 (Marlinspike .nss content search #2314 + Radoub.Dictionary concurrency/color-token hardening #2264) + PR #2317 (MdlPartComposer #1735 — world-transform seam/bounds, no cache mutation, height-scaled seam threshold) + PR #2322 (FileBrowserPanelBase Copy/Rename context menu #2320 — FileBrowserOperations validation seam, FileCopied/FileRenamed/FileRenameRequested events, base owns copy + non-open rename, host owns open-file lock-aware rename) -->
+*Page freshness: 2026-06-07* <!-- updated by PR #2160 + PR #2157 + PR #2165 + PR #2204 + PR #2208 + PR #2209 + PR #2213 + PR #2214 + PR #2222 + PR #2225 + PR #2230 + PR #2283 + PR #2284 + PR #2288 + PR #2308 (SpellCheckService single-writer custom.dic) + PR #2315 (Marlinspike .nss content search #2314 + Radoub.Dictionary concurrency/color-token hardening #2264) + PR #2317 (MdlPartComposer #1735 — world-transform seam/bounds, no cache mutation, height-scaled seam threshold) + PR #2322 (FileBrowserPanelBase Copy/Rename context menu #2320 — FileBrowserOperations validation seam, FileCopied/FileRenamed/FileRenameRequested events, base owns copy + non-open rename, host owns open-file lock-aware rename) + PR #2326 (#2152 ThemeManager.ResolveEffectiveFontSize — SharedFontSize wins over theme fonts.size) + PR #2328 (#2291 PortraitBrowserWindow extracted to Radoub.UI driven by IPortraitBrowserContext; off-UI-thread thumbnail decode + generation-token cancel; all-asterisk padding skip) + PR #2330 (#2293 shared VariablesPanel + superset VariableViewModel — 5 GFF var types, panel-owned validation, ValueText raw-input keep/flag, float N.N, GridMaxHeight scroll, CanAdd gating, VariablesChanged dirty signal; 4 tools migrated) + PR #2345 (#2341 FilenameSearchProvider honors FileTypeFilter scope + BatchReplacePreview.SkippedNssContentMatches surfaces dropped .nss content matches) + PR #2352 (#2295 Radoub.UI.Undo undo/redo foundation — UndoRedoManager/IUndoableCommand/SetFieldCommand/RelayUndoableCommand, epic #2231; ExternalEditorService + RadoubSettings.CodeEditorPath cross-tool script editor) + PR #2364 (#2297 ExternalEditorService.ResolveResourcePath — generic ResRef→file resolution; ResolveScriptPath delegates; powers Reliquary Conversation→Parley dispatch) + PR #2365 (#2360 extracted pure ItemFilterPredicate / SearchBarCriteriaFactory / PickerSearchHelper test seams; ItemBrowserPanel source-checkbox AutomationIds) + PR #2377 (#2354/#2363/#2372/#2373/#2375/#2376 Reliquary epic follow-ups; ToolDispatchService settings-first DiscoverTool + `.utp`→Reliquary mapping) + PR #2387 (#2224 PendingChange.ComputedNewFieldValue replace-preview value; #2182 BoolToWarningBrushConverter) -->
 

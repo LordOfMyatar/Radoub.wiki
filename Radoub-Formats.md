@@ -49,7 +49,7 @@ Radoub.Formats/
 ├── Jrl/           # JRL high-level API
 ├── Key/           # KEY index reader
 ├── Resolver/      # GameResourceResolver (NWN search order)
-├── Services/      # GameDataService, GarbageFilterService, BaseItemTypeService
+├── Services/      # GameDataService, GarbageFilterService, BaseItemTypeService, PlaceableAppearanceService
 ├── Settings/      # Configuration, path detection, RadoubSettings (BackupRetentionDays, GarbageFilters, etc.)
 ├── Tlk/           # TLK string table reader
 ├── TwoDA/         # 2DA data table reader
@@ -404,6 +404,28 @@ int utmPanel = service.GetStorePanelForBaseItem(baseItemIndex);
 
 ---
 
+## PlaceableAppearanceService
+
+Resolves placeable appearance IDs to model and display names from `placeables.2da` (#2291, Reliquary epic #2289 pre-work). Cascade-aware via `IGameDataService` so CEP/PRC custom rows resolve. Mirrors Quartermaster's creature `AppearanceService` access pattern.
+
+**Usage**:
+```csharp
+using Radoub.Formats.Services;
+
+IPlaceableAppearanceService svc = new PlaceableAppearanceService(gameDataService);
+string? mdl  = svc.GetModelName(64);     // ModelName column, null if padding
+string  name = svc.GetDisplayName(64);   // StrRef→TLK, else LABEL, else "Placeable {id}"
+var all      = svc.GetAll();             // cached, padding rows skipped
+```
+
+**`PlaceableAppearance` record**: `(uint Id, string Label, string ModelName, string DisplayName)`.
+
+**Resolution order for `GetDisplayName`**: `StrRef` column → `GetString(strRef)` (TLK), fall back to `LABEL`, final fallback `"Placeable {id}"`. `GetById` returns null for `****`/empty `LABEL` rows. `GetAll()` is lock-cached (`InvalidateCache()` clears) and WARN-logs per-row parse failures.
+
+**Consumer**: Reliquary's appearance combo (Sprint 5). The model name feeds `ModelPreviewGLControl` directly — see the Sprint 1 spike (Outcome A) for why no MDL-loader factor-out was needed.
+
+---
+
 ## UnifiedLogger
 
 Shared logging service for all Radoub tools. Provides session-based organization and privacy protection.
@@ -649,4 +671,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-05-29* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) -->
+*Page freshness: 2026-05-31* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) + PR #2328 (#2291 PlaceableAppearanceService — placeables.2da model/display name, StrRef→TLK with LABEL fallback) -->

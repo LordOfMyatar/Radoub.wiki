@@ -663,4 +663,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-05-29*
+*Page freshness: 2026-06-03* <!-- updated by PR #2330 (#2293 store variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded store) -->
