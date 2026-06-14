@@ -15,6 +15,7 @@ Code organization and data flow for the Manifest journal editor.
 - [Data Flow: Add Entry](#data-flow-add-entry)
 - [Data Flow: Delete](#data-flow-delete)
 - [Data Flow: Property Edit](#data-flow-property-edit)
+- [Undo/Redo](#undoredo)
 - [TLK Resolution](#tlk-resolution)
 - [Unit Tests](#unit-tests)
 
@@ -213,6 +214,7 @@ sequenceDiagram
     participant AF as AtomicFile
 
     User->>MW: File → Save (Ctrl+S)
+    MW->>MW: CommitFocusedEdit() (push focused text edit to model, #2461)
     MW->>MW: Check _currentJrl not null, not read-only
     alt First save of this file this session
         MW->>BS: BackupFilesAsync([path], moduleName)
@@ -248,16 +250,16 @@ sequenceDiagram
     User->>MW: Edit → Add Category
     MW->>MW: Generate unique tag
     MW->>MW: Create JournalCategory
-    MW->>MW: TryMutateWithRollback(Categories, newCategory, UpdateTree)
+    MW->>MW: ExecuteStructural(AddCategoryCommand)
     MW->>JRL: Categories.Add(newCategory)
-    MW->>MW: UpdateTree()
-    Note over MW: If UpdateTree throws,<br/>Categories.Remove(newCategory)<br/>and abort (#2254)
+    MW->>MW: UpdateTree() (via wrapper)
+    Note over MW: If UpdateTree throws,<br/>command is undone (model rolled back)<br/>and not recorded (#2254 preserved)
     MW->>MW: MarkDirty()
     MW->>MW: SelectNewCategory()
     MW->>MW: Focus CategoryNameBox
 ```
 
-**Rollback guard (#2254)**: `TryMutateWithRollback<T>(IList<T>, T item, Action refresh)` adds the item, runs the refresh, and removes the item (rolling the model back) if the refresh throws — the canonical #2166 pattern. `MarkDirty()` only fires after a successful refresh, so a failed `UpdateTree` can never leave the model dirty behind a half-rendered tree.
+**Undo + rollback (#2231, #2254)**: Add routes through `AddCategoryCommand` via `ExecuteStructural`, which wraps it in a `RefreshingCommand`. That wrapper preserves the #2254 discipline: if `UpdateTree` throws on Do(), the add is undone (model rolled back) and the command returns false so it is not recorded — a failed refresh can never leave the model dirty behind a half-rendered tree. (`TryMutateWithRollback<T>` remains as a tested helper but is no longer on the add path.)
 
 **Tag Generation**:
 ```csharp
@@ -288,10 +290,10 @@ sequenceDiagram
     MW->>MW: Get selected category
     MW->>MW: Calculate next ID (auto-increment by 100)
     MW->>MW: Create JournalEntry
-    MW->>MW: TryMutateWithRollback(Entries, newEntry, UpdateTree)
+    MW->>MW: ExecuteStructural(AddEntryCommand)
     MW->>Cat: Entries.Add(newEntry)
-    MW->>MW: UpdateTree()
-    Note over MW: Rolls back Entries.Remove(newEntry)<br/>if UpdateTree throws (#2254)
+    MW->>MW: UpdateTree() (via wrapper)
+    Note over MW: Undone + not recorded<br/>if UpdateTree throws (#2254 preserved)
     MW->>MW: MarkDirty()
     MW->>MW: SelectNewEntry()
     MW->>MW: Focus EntryTextBox
@@ -317,17 +319,17 @@ sequenceDiagram
 
     User->>MW: Delete key or Edit → Delete
     MW->>MW: Check _selectedItem type
-    alt Category selected
-        MW->>JRL: Categories.Remove(category)
-    else Entry selected
-        MW->>MW: Get parent category
-        MW->>MW: ParentCategory.Entries.Remove(entry)
-    end
     MW->>MW: _selectedItem = null
+    alt Category selected
+        MW->>MW: ExecuteStructural(DeleteCategoryCommand)
+    else Entry selected
+        MW->>MW: ExecuteStructural(DeleteEntryCommand)
+    end
+    Note over MW: command removes item (records index),<br/>wrapper rebuilds tree + panel
     MW->>MW: MarkDirty()
-    MW->>MW: UpdateTree()
-    MW->>MW: UpdatePropertyPanel()
 ```
+
+Add and delete are routed through undoable commands (#2231): `ExecuteStructural` wraps the command so Do/Undo/Redo rebuild the tree and panel. Delete records the original index so undo restores the item to its prior position.
 
 ---
 
@@ -349,28 +351,13 @@ sequenceDiagram
 
 **Property Change Flow**:
 1. User edits field in property panel
-2. LostFocus event fires
+2. Text fields commit on LostFocus / save; combos, numerics, and the End checkbox commit on their change event
 3. Check `_isUpdatingPanel` to prevent feedback loops
 4. Compare old vs new value
-5. Update model if changed
-6. Mark dirty and update tree display
+5. Update model if changed via the pure `JournalFieldEditor` kernel (returns whether it changed)
+6. Mark dirty, update tree display, and record a whole-field undo step
 
-**Handler Example**:
-```csharp
-private void OnCategoryNameChanged(object? sender, RoutedEventArgs e)
-{
-    if (_isUpdatingPanel || _selectedItem is not CategoryTreeItem catItem)
-        return;
-
-    var newName = CategoryNameBox.Text ?? "";
-    if (catItem.Category.Name.GetDefault() != newName)
-    {
-        catItem.Category.Name.SetString(0, newName);
-        MarkDirty();
-        UpdateTreeItemHeader(catItem);
-    }
-}
-```
+**Commit kernel (#2461)**: text-field commits route through `Manifest.Services.JournalFieldEditor` (`ApplyEntryText`/`ApplyCategoryName`/`ApplyCategoryTag`/`ApplyCategoryComment`) — pure functions that write the value and return whether it changed. The same kernel runs on LostFocus AND on `CommitFocusedEdit()` (called at the top of `SaveFile`), so saving while a text box still has focus persists the visible value instead of reverting (the #2461 data-loss bug). Typing also marks the document dirty immediately (TextChanged) so the close guard sees unsaved edits before focus leaves.
 
 **Duplicate entry-ID handling (#2253)**: `OnEntryIdChanged` resolves a collision by bumping to the next free ID rather than reverting the edit. Two pure helpers (static, unit-tested via `MainWindow.X`):
 
@@ -378,6 +365,46 @@ private void OnCategoryNameChanged(object? sender, RoutedEventArgs e)
 - `NextFreeEntryId(category, editing, proposedId)` — increments `proposedId` by 1 until free.
 
 Entries are spaced by 100 on add, so a +1 bump drops the moved entry just after the colliding one (or fills a gap) — better UX than rejecting the input. The box is updated to the resolved ID with `_isUpdatingPanel` guarded, and the status bar reports the substitution.
+
+---
+
+## Undo/Redo
+
+Wired in #2231 Sprint 3 (#2253). Lives in `MainWindow.Undo.cs`. Uses the shared `Radoub.UI.Undo.UndoRedoManager` + `RecordedFieldEditCommand<T>` plus Manifest-local structural commands.
+
+**Policy**: Manifest is a writing tool, but every editable field records **one whole-field document undo step per focus session** — matching what Parley already does for dialogue prose. There is no native per-character undo: Ctrl+Z reverts the whole previous committed value of a field, not character-by-character.
+
+| Edit | Undo mechanism |
+|------|----------------|
+| Category name / tag / comment, entry text | Whole-field via `RecordedFieldEditCommand<string>`; baseline snapshotted on GotFocus (from the box's displayed text), recorded on LostFocus / `CommitFocusedEdit` |
+| Category priority / XP, entry ID / End | `RecordedFieldEditCommand<T>`; old value captured before the model mutation in the change handler |
+| Add / delete category or entry | `AddCategoryCommand` / `DeleteCategoryCommand` / `AddEntryCommand` / `DeleteEntryCommand` (`Manifest.Services.JournalStructuralCommands`) — delete records the original index for restore; returns false from `Do()` when the target is absent (refuse-to-push) |
+
+**Key implementation points (and the UAT bugs they fix)**:
+
+- **Tunnel key handler.** Ctrl+Z/Y is attached via `AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel, handledEventsToo: true)`, NOT a bubbling AXAML `KeyDown=`. A focused `ComboBox`/`NumericUpDown` consumes Ctrl+Z on the bubbling route, so priority/XP/ID/End undo silently did nothing until the handler tunneled.
+- **Baseline from the box, not the model.** Text-field undo snapshots `box.Text` on GotFocus. Reading `model.GetDefault()` is wrong for TLK-resolved names (GetDefault is empty while the box shows resolved text), which made undo blank the field.
+- **Field undo repaints the panel only.** `OnUndoClick`/`OnRedoClick` do not rebuild the tree; the field command setter calls `UpdatePropertyPanel()` (skipped on the initial Execute via a `firstDo` flag so it doesn't reset the caret mid-edit). A blanket `UpdateTree()` cleared the TreeView selection and blanked the panel. Structural commands DO rebuild the tree (selection legitimately changes).
+- **Per-document history.** `ClearUndo()` is called on file open and new-journal so undo never crosses documents.
+- **Refresh-rollback preserved.** `RefreshingCommand` wraps structural commands: if the tree refresh throws on Do(), the inner command is undone and Do() returns false (not recorded) — the #2254 mutate→refresh→rollback discipline.
+- **Re-entrancy / bind-time guards.** `_suppressUndo` stops undo-driven setters from re-recording; `_isUpdatingPanel` stops bind-time change events (during repopulate) from recording.
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant MW as MainWindow (tunnel KeyDown)
+    participant UM as UndoRedoManager
+    participant Cmd as RecordedFieldEditCommand / structural cmd
+
+    User->>MW: Ctrl+Z
+    MW->>MW: CommitFocusedEdit() (commit in-progress text)
+    MW->>UM: Undo()
+    UM->>Cmd: Undo() (restore old value / re-insert at index)
+    Cmd->>MW: field cmd → UpdatePropertyPanel() (keep selection)<br/>structural cmd → UpdateTree()
+    MW->>MW: MarkDirty(); RefreshUndoMenu()
+```
+
+The Undo/Redo menu items (`UndoMenuItem`/`RedoMenuItem`) have no static `IsEnabled` — `RefreshUndoMenu()` sets enablement + "Undo {description}" hint text on every `StateChanged`. (Static `IsEnabled="False"` would trip the repo dead-stub lint, #2362.)
 
 ---
 
@@ -456,7 +483,9 @@ internal class EntryTreeItem
 | Shortcut | Action |
 |----------|--------|
 | Ctrl+O | Open file |
-| Ctrl+S | Save file |
+| Ctrl+S | Save file (commits the focused text edit first, #2461) |
+| Ctrl+Z | Undo (whole-field / structural; tunnel handler) |
+| Ctrl+Y | Redo |
 | Ctrl+N | New journal (releases current file lock) |
 | Ctrl+Shift+N | Add category |
 | Ctrl+E | Add entry |
@@ -480,6 +509,8 @@ Located in `Manifest.Tests/` (xUnit framework):
 | **CommandLineServiceTests** | 15 | Argument parsing, help/safemode/file/quest/entry flags |
 | **EditOpsTests** | 9 | Edit operations (tag generation + TryMutateWithRollback guard #2254) |
 | **PropertyPanelTests** | 13 | FormatStrRef + IsEntryIdDuplicate/NextFreeEntryId duplicate-ID logic (#2253) |
+| **JournalFieldEditorTests** | 9 | Pure text-commit kernel (apply name/tag/comment/entry-text, change detection) (#2461) |
+| **JournalStructuralCommandTests** | 7 | Add/delete category+entry undo commands: Do/Undo/Redo, index preservation, refuse-to-push (#2253/#2231) |
 
 **Running Tests**:
 ```bash
@@ -506,5 +537,5 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-06-07* <!-- PR #2410 (#2383 sprint, #2253): atomic JRL save (temp + AtomicFile.Replace) with once-per-session backup to ~/Radoub/Backups/ (no in-module .bak); OnEntryIdChanged bumps duplicate IDs to next free via IsEntryIdDuplicate/NextFreeEntryId; dead Ctrl+Shift+S stub removed; PropertyPanelTests 5→13. Undo/Redo deferred to Epic #2231. Prior PR #2316 (#2254 TryMutateWithRollback) -->
+*Page freshness: 2026-06-14* <!-- PR #2469 (#2231 Sprint 3, #2253, #2461): Undo/Redo wired (whole-field per focus session via RecordedFieldEditCommand + structural Add/Delete commands; tunnel KeyDown; baseline from box.Text; field undo repaints panel only; per-document Clear; RefreshingCommand preserves #2254 rollback). #2461 focus-commit revert + dirty-on-type fixed via JournalFieldEditor kernel. #2253 closed (all parts). New tests: JournalFieldEditorTests (9), JournalStructuralCommandTests (7). Relique has same tunnel-key bug (#2470). Prior PR #2410 (#2253): atomic JRL save + dup-ID bump + Save As stub removed (Manifest has no Save As) -->
 
