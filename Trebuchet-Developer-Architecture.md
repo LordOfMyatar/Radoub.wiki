@@ -235,6 +235,9 @@ Key behaviors:
 | **ModuleFileLockService** | Detects if .mod file is locked by another process |
 | **PaletteCacheWarmupService** | Pre-warms shared item palette cache on startup (#1633) |
 | **ErfImportService** | Selective resource extraction from ERF/HAK/MOD/SAV archives (#2016) |
+| **HakConflictCheckerService** | Detects resources (ResRef+type) present in 2+ of a module's HAKs; winner is the first HAK in priority order (#1162) |
+| **WizardGapService** | Decides whether first-run / version-gate setup fires and in which mode (Welcome / WelcomeBack). Inputs: `WizardHasRun`, `AcknowledgedWizardGaps`, gap registry, and a version gate comparing `RadoubSettings.LastSetupVersion` against `SetupReviewVersion` (#1020, #2419). The tabbed `SettingsWindow` is the setup UI (the standalone FirstRunWizard was removed in #2419) |
+| **DesktopShortcutService** | Creates a desktop shortcut for Trebuchet — Windows `.lnk` (WScript.Shell COM) / Linux `.desktop` (freedesktop) (#1437) |
 
 ### ErfImportService
 
@@ -264,6 +267,24 @@ Pre-warms the shared item palette cache (`~/Radoub/Cache/ItemPalette/`) from Tre
 **Event handler discipline (#2034)**: All Trebuchet window-lifetime event subscriptions use named methods (not anonymous lambdas) so `OnWindowClosing` can unsubscribe by reference. Lambda closures capture `this` and prevent the window from being garbage-collected after close. The same pattern applies to `MainWindowViewModel.Cleanup()`, `FactionEditorPanel.OnPanelUnloaded`, and `LaunchTestPanel.OnPanelUnloaded`. `MarlinspikePanel._searchCts` is disposed before reassignment in the cancel-recreate pattern and on panel `Unloaded`.
 
 **Dependencies**: `ISharedPaletteCacheService`, `HakPaletteScannerService`, `IGameDataService`, `ItemViewModelFactory`
+
+### Unsaved-changes guard (#2453)
+
+Every path that abandons the current module — closing the window, or switching modules via Open / the recent list — prompts before discarding unsaved Module or Faction (IFO) edits. Before #2453 the close handler did teardown only and the module-switch commands set `CurrentModulePath` directly, so dirty edits were silently lost.
+
+Decision logic is isolated in the pure `CloseGuard` static (`Services/CloseGuard.cs`, unit-tested) so it carries no Avalonia dependency:
+
+- `CloseGuard.Evaluate(hasUnsavedChanges)` → `CloseDecision { NeedsPrompt, Action }` (no changes → `Proceed`, no prompt).
+- `CloseGuard.Resolve(ClosePromptResult)` → `CloseAction` (`Save`→`SaveThenProceed`, `Discard`→`Proceed`, `Cancel`→`Abort`).
+
+The prompt is the three-way `UnsavedChangesDialog` (Save / Discard / Cancel) — a destructive-action modal, the sanctioned exception to the non-modal rule.
+
+| Path | Wiring |
+|------|--------|
+| Window close | `MainWindow.OnWindowClosing` — if `_viewModel.HasAnyUnsavedEditorChanges` and not already confirmed, `e.Cancel = true`, await `HandleUnsavedChangesOnCloseAsync`, then re-issue `Close()` behind a `_closeConfirmed` guard (Avalonia's `Closing` can't await). |
+| Module switch | `MainWindowViewModel.OpenModule` / `OpenRecentModule` (now `async Task`) — `await ConfirmDiscardOrSaveAsync()`; `false` aborts the switch. |
+
+`MainWindowViewModel` owns the shared pieces: `HasAnyUnsavedEditorChanges` (module OR faction dirty), `SaveDirtyEditorsAsync` (saves each dirty editor via its `SaveCommand`, returns `false` if any stays dirty so the caller aborts), and `ConfirmDiscardOrSaveAsync` (runs the dialog + `CloseGuard.Resolve`, reused by the switch paths). The close path keeps its own copy of the dialog/save sequence because it also needs the cancel/re-close mechanics.
 
 ### ToolLauncherService
 
@@ -347,6 +368,22 @@ Tracked settings:
 **Font-size slider (#2152)**: the Settings font slider is an absolute point size (8–32) bound to `SettingsWindowViewModel.FontSizePoints`, which writes `RadoubSettings.SharedFontSize` directly (live preview on drag, restore on Cancel). `App.ApplyFontSettings` applies `SharedFontSize` verbatim and listens to `RadoubSettings.PropertyChanged` for `SharedFontSize`/`SharedFontFamily`. The previous Trebuchet-local `FontSizeScale` percent (which never touched `SharedFontSize`, so other tools never saw slider changes) was removed entirely — field, property, load/save, `SettingsData` member, and its unit tests. Combined with `ThemeManager.ResolveEffectiveFontSize` (Radoub.UI), the slider now propagates to every tool on launch.
 
 **Backups section** (#1937): SettingsWindow exposes a Backups panel for managing search-and-replace backup retention. Controls `RadoubSettings.BackupRetentionDays` (1-90 day slider) and a "Delete All Backups" button. Cleanup runs at startup via `BackupCleanupService`.
+
+**Tabbed Settings doubles as first-run setup (#2419)**: SettingsWindow is a 5-tab window — Game/Home, Logging, Backups, Appearance, Review — with a Next / Save / Cancel footer. It serves both normal settings (toolbar) and the first-run / version-gate setup flow; the standalone FirstRunWizard was removed. `SettingsWindowViewModel` takes a `SettingsSetupMode` (Normal / Welcome / WelcomeBack):
+
+- **Normal** — toolbar-opened settings; no banner, no module picker.
+- **Welcome** — true first run; shows a welcome banner and the Review tab's "Choose a module…" picker (reuses `ModuleBrowserWindow`) and desktop-shortcut offer.
+- **WelcomeBack** — a newer build raised `SetupReviewVersion` above the user's `LastSetupVersion`, or a required no-default setting is unfilled; shows a "new settings" review banner.
+
+On launch, `App.OnMainWindowOpenedShowSetupIfNeeded` builds the gap registry, calls `WizardGapService.Decide` (with `LastSetupVersion` + `SetupReviewVersion`), and opens `SettingsWindow` in the decided mode if `ShouldShow`. Save and Cancel in setup mode both call `RadoubSettings.AcknowledgeWizardGaps(keys, appVersion)` — stamping `WizardHasRun` and `LastSetupVersion` so setup does not re-nag (B1). Save only writes the theme when the user actually changed it, so an auto-opened setup never clobbers the active theme.
+
+```mermaid
+flowchart LR
+    App[App.OnMainWindowOpened] --> Decide[WizardGapService.Decide]
+    Decide -->|ShouldShow| SW[SettingsWindow setup mode]
+    Decide -->|None| Main[MainWindow]
+    SW -->|Save/Cancel| Ack[RadoubSettings.AcknowledgeWizardGaps<br/>WizardHasRun + LastSetupVersion]
+```
 
 ### AreaScanService
 
@@ -477,7 +514,7 @@ The workspace tabs each host an embedded UserControl (not a separate window):
 
 All panels auto-load data when a module is opened. MarlinspikePanel defers service creation to first search — `EnsureServices()` creates `ItemResolutionService` (from shared Radoub.UI) with `GameDataService` for UTM item name resolution, then creates `ModuleSearchService` with a resolver lambda. Services are nulled on module change and recreated on next search. Dialog operations (script browser, TLK browser, file pickers) route through the parent window via `TopLevel.GetTopLevel(this)`.
 
-**Rename dispatch (PR #2169)**: When "Include filename/ResRef" is on, Replace dispatches to `ResRefRenameOrchestrator` instead of `BatchReplaceService.ExecuteReplaceAsync`. Per-row tree selection (read via `SelectedItem.Tag`, not `DataContext` — see [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture#rename-subsystem-pr-2169-issue-1926)) scopes which files get rewritten. Auto-suffix collision dialog (`Views/AutoSuffixCollisionDialog`) handles `_2`..`_99` filename collisions. Dispatch logic lives in `Services/RenameDispatchHelpers` (pure static helpers).
+**Rename dispatch (PR #2169)**: When "Include filename/ResRef" is on, Replace dispatches to `ResRefRenameOrchestrator` instead of `BatchReplaceService.ExecuteReplaceAsync`. Per-row tree selection (read via `SelectedItem.Tag`, not `DataContext` — see [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture#rename-subsystem-pr-2169-issue-1926)) scopes which files get rewritten. Filename collisions (`_2`..`_99`) and validator-skipped names surface in one consolidated `Views/RenameConflictDialog` (PR #2454, built from `Services/RenameConflictSummary`); the old per-collision `AutoSuffixCollisionDialog` was deleted. Dispatch logic lives in `Services/RenameDispatchHelpers` (pure static helpers).
 
 **Marlinspike Bug Bash (PR #2221, sprint #2216)**: closed four followups from PR #2169.
 - **ITP refs in rename + standard replace** (#2178): `ResRefReferenceScanner.ScanItpPaletteTree` walks `MAIN` + nested `LIST` to emit `"MAIN > {indexPath} > RESREF"` references; `GffReferenceLocationApplier.ApplyItpPaletteNode` mirrors the walk to write. `ItpSearchProvider.Replace` (formerly stubbed) covers the standard non-rename replace path. `RenameDispatchHelpers.BuildResidualPreview` produces a sub-preview of non-filename rows that are processed via `BatchReplaceService.ExecuteReplaceAsync` immediately after the orchestrator returns — so ITP Name (Text field, outside the rename scanner's ResRef scope) is updated in the same operation. Eliminates the previous "click Replace All twice" workaround.
@@ -487,7 +524,7 @@ All panels auto-load data when a module is opened. MarlinspikePanel defers servi
 
 **Launcher UX Polish (PR #2223, sprint #2219)**:
 - **Stale tool paths after in-place update** (#2079): `ToolLauncherService` singleton ctor now invokes `RefreshPathsFromSiblingDirectory` before `DiscoverTools()` — see the [ToolLauncherService](#toollauncherservice) section above for the full ctor sequence.
-- **`AutoSuffixCollisionDialog` accessibility** (#2184): `Views/AutoSuffixCollisionDialog.axaml` switched from fixed `Width/Height` + `CanResize="False"` to `SizeToContent="WidthAndHeight"` + `MinWidth/MinHeight="480/220"` + `CanResize="True"`. Dialog stays modal (rename is destructive — CLAUDE.md exception applies); `MarlinspikePanel.DispatchResRefRenameAsync` per-plan loop with `await dialog.ShowDialog(_parentWindow)` is unchanged. `TextWrapping="Wrap"` was already in place.
+- **`AutoSuffixCollisionDialog` accessibility** (#2184): `Views/AutoSuffixCollisionDialog.axaml` switched from fixed `Width/Height` + `CanResize="False"` to `SizeToContent="WidthAndHeight"` + `MinWidth/MinHeight="480/220"` + `CanResize="True"`. Dialog stays modal (rename is destructive — CLAUDE.md exception applies); `MarlinspikePanel.DispatchResRefRenameAsync` per-plan loop with `await dialog.ShowDialog(_parentWindow)` is unchanged. `TextWrapping="Wrap"` was already in place. **(Superseded by PR #2454: this dialog was deleted; collisions now show in the consolidated `RenameConflictDialog`.)**
 
 Save in the toolbar coordinates across panels: IFO save + faction save + module pack.
 
@@ -672,4 +709,4 @@ Located in `Radoub.IntegrationTests/Trebuchet/` (13 tests):
 
 ---
 
-*Page freshness: 2026-06-03* <!-- updated by PR #2169 (Marlinspike rename dispatch) + PR #2221 (Marlinspike Bug Bash sprint) + PR #2223 (Launcher UX Polish: ToolLauncherService sibling refresh + AutoSuffixCollisionDialog accessibility) + PR #2274 (ErfImportService path traversal hardening) + PR #2279 (Relique integration gaps: ToolRecentFilesService + About dialog dynamic + cache-name symmetry) + PR #2281 (ModulePackService extraction + safe-write contract for pack & faction reindex: pre-read, ~/Radoub/Backups/ snapshot, temp + File.Replace; UI-thread deadlock fix; IFileBytesReader test seam) + PR #2312 (process launch + lifecycle hygiene #2248: ProcessArgumentBuilder/ArgumentList, DefaultBic save routing, Timer Dispose(WaitHandle), UpdateService TryParse/timeout/dispose/SanitizePath, narrowed bare-catch) + PR #2326 (#2152 font slider → SharedFontSize pt, dead FontSizeScale removed) + PR #2330 (#2293 module variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd bound to IsModuleLoaded; live validation via panel self-subscribe) + PR #2345 (#2343 ScriptCompilerService chunks batch compile under the 32K command-line limit) -->
+*Page freshness: 2026-06-14* <!-- updated by PR #2169 (Marlinspike rename dispatch) + PR #2221 (Marlinspike Bug Bash sprint) + PR #2223 (Launcher UX Polish: ToolLauncherService sibling refresh + AutoSuffixCollisionDialog accessibility) + PR #2274 (ErfImportService path traversal hardening) + PR #2279 (Relique integration gaps: ToolRecentFilesService + About dialog dynamic + cache-name symmetry) + PR #2281 (ModulePackService extraction + safe-write contract for pack & faction reindex: pre-read, ~/Radoub/Backups/ snapshot, temp + File.Replace; UI-thread deadlock fix; IFileBytesReader test seam) + PR #2312 (process launch + lifecycle hygiene #2248: ProcessArgumentBuilder/ArgumentList, DefaultBic save routing, Timer Dispose(WaitHandle), UpdateService TryParse/timeout/dispose/SanitizePath, narrowed bare-catch) + PR #2326 (#2152 font slider → SharedFontSize pt, dead FontSizeScale removed) + PR #2330 (#2293 module variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd bound to IsModuleLoaded; live validation via panel self-subscribe) + PR #2345 (#2343 ScriptCompilerService chunks batch compile under the 32K command-line limit) + PR #2452 (#1985 Utility & Polish sprint: HakConflictCheckerService + HakConflictWindow on the Module Editor HAK tab; first-run/welcome-back FirstRunWizardWindow gated by WizardGapService + RadoubSettings WizardHasRun/AcknowledgedWizardGaps; DesktopShortcutService for the wizard's shortcut offer) + PR #2454 (#2179/#2182 consolidated RenameConflictDialog replaces deleted AutoSuffixCollisionDialog; #2389 ToolRecentFilesService Trebuchet exclusion documented + tested) + PR #2456 (#2453 unsaved-changes guard: pure CloseGuard decision static + UnsavedChangesDialog 3-way Save/Discard/Cancel; MainWindow.OnWindowClosing cancel-then-reclose guard; OpenModule/OpenRecentModule now async + await ConfirmDiscardOrSaveAsync; MainWindowViewModel.HasAnyUnsavedEditorChanges/SaveDirtyEditorsAsync. #2455 flaky LaunchTab_HasBuildStatusSection fixed — scroll-and-retry find, not a content regression) + PR #2463 (#2419 first-run setup folded into a 5-tab SettingsWindow: Game/Home, Logging, Backups, Appearance, Review; standalone FirstRunWizardWindow/ViewModel removed; SettingsSetupMode Normal/Welcome/WelcomeBack; WizardGapService gains a version gate vs RadoubSettings.LastSetupVersion/SetupReviewVersion; Save honors existing theme) -->
