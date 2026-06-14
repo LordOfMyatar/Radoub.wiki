@@ -56,8 +56,29 @@ Trebuchet is included in the Radoub package. Download from the [Releases](https:
 
 ### First launch
 
-1. Run `Trebuchet.exe` (Windows) or `Trebuchet` (Linux/macOS) from the Radoub folder.
-2. Set your NWN installation path in Settings.
+The first time you run Trebuchet, the Settings window opens automatically in setup mode with a welcome banner:
+
+> Welcome to the Radoub toolset — confirm your setup below. You can change any of these later in Settings.
+
+![First-run setup: Game / Home tab](images/Trebuchet_Setup_GameHome.png)
+
+Step through the tabs with **Next ▶** (or click a tab directly), confirm the values, then finish:
+
+1. **Run Trebuchet** — `Trebuchet.exe` (Windows) or `Trebuchet` (Linux/macOS) from the Radoub folder.
+2. **Game / Home** — set the Base Game Installation path and NWN Documents path. **Auto-Detect** fills each in if NWN is installed in a standard location; a green check confirms a valid path.
+3. **Logging**, **Backups**, **Appearance** — adjust if you like, or accept the defaults.
+4. **Review** — confirm the detected tools, optionally pick a module to open now, and optionally create a desktop shortcut.
+5. Click **Save** to finish. (**Cancel** also completes setup using the current values, so you are not prompted again.)
+
+Everything here can be changed later from the Settings button in the toolbar — nothing is locked in.
+
+### Setup re-prompt after an update
+
+When a newer build adds settings, Trebuchet re-opens Settings in setup mode on the next launch with a different banner:
+
+> New settings were added — please review the values below. You can change any of these later in Settings.
+
+This is informational. Review the values and click **Save** (or **Cancel**) to continue. Your existing theme and other choices are preserved — the re-prompt does not reset them.
 
 ---
 
@@ -76,7 +97,6 @@ Trebuchet [options]
 | Argument | Description |
 |----------|-------------|
 | `--module <path>` | Open with specific module |
-| `--safemode` | Start in safe mode (light theme, system fonts) |
 | `-h, --help` | Show help and exit |
 
 ---
@@ -379,42 +399,63 @@ When the compiler is missing from the `tools/` subfolder next to `Trebuchet.exe`
 
 [TOC](#table-of-contents)
 
-Open through the Settings button in the toolbar.
+Open through the Settings button in the toolbar. This window manages Radoub settings — toolset-wide values shared across all Radoub tools. Per-module values (the IFO, factions, custom TLK, etc.) are module settings and are edited in the workspace tabs, not here. Radoub settings are organized into five tabs. During first-run setup the same window opens automatically with a Next / Save / Cancel footer; outside of setup, Save / Cancel.
 
-### Game paths
+### Game / Home tab
 
-| Setting | Description |
-|---------|-------------|
-| **NWN Install Path** | NWN:EE installation path |
-| **Modules Path** | Default modules folder |
-
-### TLK configuration
+![Settings: Game / Home tab](images/Trebuchet_Setup_GameHome.png)
 
 | Setting | Description |
 |---------|-------------|
-| **Language** | TLK language (English, German, French, etc.) |
-| **Gender** | TLK gender variant for languages with masculine/feminine forms |
-| **Override Sub-Tools** | When checked, these settings apply to Parley, Manifest, and the others. Unchecked, each tool uses its own TLK settings. |
+| **Base Game Installation (Steam/GOG)** | Path to the NWN:EE installation (the folder containing `data\`). **Browse...** to pick it, or **Auto-Detect** to find a standard install. A green check confirms a valid path. |
+| **NWN Documents (User Data)** | Path to your `Documents\Neverwinter Nights` folder. **Browse...** or **Auto-Detect**, with the same validation indicator. |
 
-### Display
+### Logging tab
 
-| Setting | Description |
-|---------|-------------|
-| **Theme** | Visual theme |
-| **Font Family** | UI font |
-| **Font Size** | UI font size |
-| **Apply to All Tools** | Applies theme and font settings to every Radoub tool |
+![Settings: Logging tab](images/Trebuchet_Setup_Logging.png)
 
-### Logging
-
-Trebuchet manages logging for every Radoub tool:
+Logging is managed centrally for every Radoub tool (the level is marked **Shared**).
 
 | Setting | Description |
 |---------|-------------|
-| **Log Level** | Minimum severity (ERROR, WARN, INFO, DEBUG, TRACE) |
-| **Retain Sessions** | Number of log session folders to keep before auto-pruning |
+| **Log Level** | Minimum severity (ERROR, WARN, INFO, DEBUG, TRACE). Shared across all tools. |
+| **Session Retention** | Number of log session folders to keep before auto-pruning. |
+
+Buttons: **Open Radoub Folder**, **Cleanup Logs**, and **Export Logs for Support...** (bundles logs for a support request).
 
 All tools read these settings at startup. Changes take effect on the next tool launch.
+
+### Backups tab
+
+![Settings: Backups tab](images/Trebuchet_Setup_Backups.png)
+
+Manages backup files created by search-and-replace operations (Marlinspike).
+
+| Setting | Description |
+|---------|-------------|
+| **Retention (Days)** | How many days of backups to keep. |
+
+Button: **Delete All Backups**.
+
+### Appearance tab
+
+![Settings: Appearance tab](images/Trebuchet_Setup_Appearance.png)
+
+| Setting | Description |
+|---------|-------------|
+| **Theme** | Visual theme. **Create Theme...** opens the theme editor. |
+| **Font Size** | UI font size in points. |
+
+### Review tab
+
+Summary of your settings with an **Edit** button beside each to jump back to the relevant tab.
+
+During first-run setup the Review tab also offers:
+
+- **Open a Module** — **Choose a module...** to start working with one immediately, or skip and open one later.
+- **Create a desktop shortcut for Trebuchet** — checkbox.
+
+It also lists **Detected Tools** (read-only). Tools are detected automatically; run each tool once to register its location.
 
 ---
 
@@ -456,4 +497,4 @@ The editor is read-only for packed modules. Click **Unpack** to extract and enab
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-06-14*
