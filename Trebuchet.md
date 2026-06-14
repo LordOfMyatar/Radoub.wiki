@@ -60,8 +60,6 @@ The first time you run Trebuchet, the Settings window opens automatically in set
 
 > Welcome to the Radoub toolset — confirm your setup below. You can change any of these later in Settings.
 
-![First-run setup: Game / Home tab](images/Trebuchet_Setup_GameHome.png)
-
 Step through the tabs with **Next ▶** (or click a tab directly), confirm the values, then finish:
 
 1. **Run Trebuchet** — `Trebuchet.exe` (Windows) or `Trebuchet` (Linux/macOS) from the Radoub folder.
@@ -403,16 +401,12 @@ Open through the Settings button in the toolbar. This window manages Radoub sett
 
 ### Game / Home tab
 
-![Settings: Game / Home tab](images/Trebuchet_Setup_GameHome.png)
-
 | Setting | Description |
 |---------|-------------|
 | **Base Game Installation (Steam/GOG)** | Path to the NWN:EE installation (the folder containing `data\`). **Browse...** to pick it, or **Auto-Detect** to find a standard install. A green check confirms a valid path. |
 | **NWN Documents (User Data)** | Path to your `Documents\Neverwinter Nights` folder. **Browse...** or **Auto-Detect**, with the same validation indicator. |
 
 ### Logging tab
-
-![Settings: Logging tab](images/Trebuchet_Setup_Logging.png)
 
 Logging is managed centrally for every Radoub tool (the level is marked **Shared**).
 
@@ -427,8 +421,6 @@ All tools read these settings at startup. Changes take effect on the next tool l
 
 ### Backups tab
 
-![Settings: Backups tab](images/Trebuchet_Setup_Backups.png)
-
 Manages backup files created by search-and-replace operations (Marlinspike).
 
 | Setting | Description |
@@ -438,8 +430,6 @@ Manages backup files created by search-and-replace operations (Marlinspike).
 Button: **Delete All Backups**.
 
 ### Appearance tab
-
-![Settings: Appearance tab](images/Trebuchet_Setup_Appearance.png)
 
 | Setting | Description |
 |---------|-------------|
