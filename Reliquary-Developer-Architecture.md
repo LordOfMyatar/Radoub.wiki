@@ -27,8 +27,8 @@ MainWindow is split into partials by concern (QM/Relique pattern): `.axaml.cs` (
 
 | Panel | Binds | Notes |
 |-------|-------|-------|
-| `IdentityCombatPanel` | name/tag/resref/appearance, combat stats, flags | 3D model preview (fixed-square Border so the GL control gets real bounds, #2375); Static/Plot disable combat fields; portrait Browse → shared `PortraitBrowserWindow` (#2370); single "= Name" checkbox syncs Tag (UPPER) + ResRef (lower ≤16) via `PlaceableNamingService` (#2372) |
-| `BehaviorPanel` | 13 event scripts (2 columns), advanced, shared `VariablesPanel` | Browse/Edit per script slot; Save/Load Script Set presets; Faction combo (blank until picked) + Conversation Browse + Initial State named-dropdown; events raised to host |
+| `IdentityCombatPanel` | name/tag/resref/appearance, combat stats, flags, Faction/Conversation/Initial State/Treasure Model | 3D model preview via the shared `Radoub.UI.ModelPreviewPanel` — rotate/zoom/pan/reset camera controls + optional state selector (#2430/#2431), replacing the bare GL control (real bounds via explicit Height, #2375); Static/Plot disable combat fields; portrait Browse → shared `PortraitBrowserWindow` (#2370); single "= Name" checkbox syncs Tag (UPPER) + ResRef (lower ≤16) via `PlaceableNamingService` (#2372). Faction combo (blank until picked) + Conversation Browse/Edit→Parley + Initial State named-dropdown moved here from Behavior (#2425); Faction/Conversation are fixed-width, not full-stretch |
+| `BehaviorPanel` | 13 event scripts (2 columns) + shared `VariablesPanel` | Renamed "Scripts & Variables"; sits at the bottom of the editor (Identity → Text → Inventory → Behavior, #2425). Browse/Edit per script slot; Save/Load Script Set presets; events raised to host |
 | `TextPanel` | Description (TLK) + Comment | shared `SpellCheckTextBox`; Description has right-click token insert (#2075) |
 | `InventoryPanel` | backpack + UTI palette + read-only details | visible only when `HasInventory`; undoable add/remove |
 | `PlaceableBrowserPanel` | `.utp` list (Module/HAK/BIF) | `FileBrowserPanelBase` subclass; Name/Tag indexing + read-only archive preview |
@@ -67,11 +67,19 @@ A startup `--file` is opened from `MainWindow.Services.OnWindowOpened` (after ga
 
 ### Conversation dispatch (→ Parley)
 
-`BehaviorPanel` raises `EditConversationRequested` (Edit → Parley) and `ConversationBrowseRequested` (Browse…, #2373). Edit resolves the Conversation ResRef to a `.dlg` near the file/module via `ExternalEditorService.ResolveResourcePath` and launches Parley through the shared `ToolDispatchService` (`ResourceTypes.Dlg`); Browse opens the shared `DialogBrowserWindow` and routes the selection through undo. `.utp` is registered in `ToolDispatchService` so other tools can dispatch placeables back to Reliquary. (Tool-path discovery is settings-first as of #2377 — see Radoub-UI-Developer.)
+`IdentityCombatPanel` raises `EditConversationRequested` (Edit → Parley) and `ConversationBrowseRequested` (Browse…, #2373; moved from Behavior in #2425). Edit resolves the Conversation ResRef to a `.dlg` near the file/module via `ExternalEditorService.ResolveResourcePath` and launches Parley through the shared `ToolDispatchService` (`ResourceTypes.Dlg`); Browse opens the shared `DialogBrowserWindow` and routes the selection through undo. `.utp` is registered in `ToolDispatchService` so other tools can dispatch placeables back to Reliquary. (Tool-path discovery is settings-first as of #2377 — see Radoub-UI-Developer.)
 
 ### Faction + animation-state catalogs
 
-`FactionService.Load(moduleDir)` reads the module's `repute.fac` via shared `FacReader` into `(Id, Name)` pairs, with the five standard NWN factions as fallback (no hardcoded faction data when a module file is present, #2354). The Behavior panel's Faction combo starts blank — the user opens the dropdown to assign — and routes the pick through `SetFieldCommand<uint>`. Initial State is a named dropdown backed by `PlaceableAnimationState.All` (the six engine-fixed states from BioWare Door/Placeable GFF Table 4.1.2: Default/Open/Closed/Destroyed/Activated/Deactivated = 0–5), writing the byte to `UtpFile.AnimationState` (#2376).
+`FactionService.Load(moduleDir)` reads the module's `repute.fac` via shared `FacReader` into `(Id, Name)` pairs, with the five standard NWN factions as fallback (no hardcoded faction data when a module file is present, #2354). The Identity & Combat panel's Faction combo (moved from Behavior, #2425) starts blank — the user opens the dropdown to assign — and routes the pick through `SetFieldCommand<uint>`. Initial State is a named dropdown backed by `PlaceableAnimationState.All` (the six engine-fixed states from BioWare Door/Placeable GFF Table 4.1.2: Default/Open/Closed/Destroyed/Activated/Deactivated = 0–5), writing the byte to `UtpFile.AnimationState` (#2376).
+
+### Preview state selector (#2431)
+
+Separate from the stored Initial State, the preview has its own state selector (in the shared `ModelPreviewPanel`) for *viewing* the model in each state. `PlaceableStateResolver.AvailableStates(model)` offers Default plus any state whose required MDL animation exists (`open`/`close`/`on`/`off`; Table 4.1.2). `MainWindow.Services.PosePreviewState` sets that animation on the GL control and holds the end frame (the resting pose); Default clears the animation. The selector defaults to the placeable's stored `AnimationState`. **Destroyed (3) is excluded** (`PlaceableStateResolver.SelectorExcludedStates`) — stock placeable `dead` animations are ~33 ms single-frame stubs with no debris geometry, so the preview is indistinguishable from Default and real destruction is engine/script-driven.
+
+### Status bar (#2428)
+
+`MainWindow` uses the shared `Radoub.UI.StatusBarControl`. `UpdateModuleIndicator` shows `Module: <name>` (info brush) / `No module` (warning brush) from `RadoubSettings.CurrentModulePath`, and `OnRadoubSettingsChanged` re-points the browser + refreshes the indicator when Trebuchet switches modules (mirrors Relique).
 
 ### Dirty tracking
 
@@ -80,6 +88,10 @@ Two edit paths feed one dirty flag (guarded by `_isLoading`):
 - Command edits (appearance/scripts/variables/inventory) → `UndoRedoManager.StateChanged` → `MarkDirty`
 
 Open / browser-select / window-close gate on `_isDirty` and prompt Save / Don't Save / Cancel.
+
+### Open-file rename (#2424)
+
+The editor ResRef field is read-only for a saved file; renaming goes through the F4 browser. `FileBrowserPanelBase` prompts + validates the new name and raises `FileRenameRequested` for the currently-open file. The host (`MainWindow.RenameOpenFileAsync`) owns the rename because it holds the model + any session lock; the sequence — save (if dirty) → release lock → move → reopen — lives in the pure, unit-tested `OpenFileRenameCoordinator` (`Reliquary/Services`), so ordering and the selection-changed / move-failed guards are verifiable without FlaUI. Mirrors Relique's `RenameOpenFileAsync`.
 
 ### Inventory palette
 
@@ -99,7 +111,9 @@ First inventory use builds missing BIF/Override source caches + scans module HAK
 
 ## Key Services
 
-- `PlaceableViewModel` — two-way facade over `UtpFile` (model is single source of truth, no shadow copy). Derived enablement: `IsCombatEnabled` (!Static), `IsDamageEnabled` (!Static && !Plot).
+- `PlaceableViewModel` — two-way facade over `UtpFile` (model is single source of truth, no shadow copy). Derived enablement: `IsCombatEnabled` (!Static), `IsDamageEnabled` (!Static && !Plot), `IsUseableEnabled` (!Static — Static and Useable are mutually exclusive, #2412). Exposes `PaletteID` (category, #2416). `NewPlaceable()` seeds game-safe defaults via `PlaceableDefaults`.
+- `PlaceableDefaults` (Reliquary.Services) — pure seed/backfill of game-safe combat fields (HP/CurrentHP 15, Hardness 5, Fort 16; verified vs toolset UTPs). `Seed` on New; `EnsureGameSafe` clamps HP>0 for damageable placeables at save to avoid Aurora divide-by-zero (#2417).
+- `PaletteCategoryComboBinder` + `ComboBoxHelper` (Radoub.UI.Utils) — shared category combo glue; category source `GetPaletteCategories(Utp)` → `placeablepal.itp` (#2416).
 - `PlaceableAppearanceService` (Radoub.Formats) — placeables.2da → model/display name.
 - `PlaceableModelLoader` + `TextureService` — 3D preview MDL load.
 - `ItemViewModelFactory` (Radoub.UI) — UTI → ItemViewModel + cache display helpers.
@@ -117,8 +131,8 @@ First inventory use builds missing BIF/Override source caches + scans module HAK
 
 ## Status
 
-Sprints 4-7 complete: scaffolding; IdentityCombat + Behavior; Text + Inventory + browser metadata; cross-tool dispatch (Conversation → Parley) + FlaUI smoke + UI uniformity audit (12/12). Post-epic audit (PR #2371) added New flow, Recent Files/MRU, script-set presets, and portrait Browse. Epic follow-ups (PR #2377) closed the remaining gaps: faction combo from `repute.fac` (#2354), resizable window + inventory pane fixes + F4 browser collapse (#2363), Tag/ResRef name-sync (#2372), conversation Browse (#2373), model-preview fit (#2375), and Initial State named dropdown (#2376).
+Sprints 4-7 complete: scaffolding; IdentityCombat + Behavior; Text + Inventory + browser metadata; cross-tool dispatch (Conversation → Parley) + FlaUI smoke + UI uniformity audit (12/12). Post-epic audit (PR #2371) added New flow, Recent Files/MRU, script-set presets, and portrait Browse. Epic follow-ups (PR #2377) closed the remaining gaps: faction combo from `repute.fac` (#2354), resizable window + inventory pane fixes + F4 browser collapse (#2363), Tag/ResRef name-sync (#2372), conversation Browse (#2373), model-preview fit (#2375), and Initial State named dropdown (#2376). Inventory/defaults sprint (PR #2420): game-safe New defaults (#2417), Static⊻Useable (#2412), palette parity + HAK source labels + detail icons (#2411), F4 add-row on Save As (#2413), palette height cap (#2414), double-click/context add + Edit→Relique (#2415), configurable PaletteID category (#2416). Plus UAT follow-ups: dirty-on-open guard (deferred `_isLoading` reset), read-only ResRef on saved files (rename via #2424), window size+position persistence, name-first New flow (save immediately), creature/internal items hidden by default via shared filter toggle, always-visible scroll bars. Browser/layout sprint (PR #2427): wired into the `radoub-release.yml` bundle; editor layout reorg — Faction/Conversation/Initial State/Treasure Model moved into Identity & Combat (Faction/Conversation fixed-width), Scripts & Variables dropped to the bottom (#2425); open-file rename via the F4 browser through the unit-tested `OpenFileRenameCoordinator` (#2424).
 
 ---
 
-*Page freshness: 2026-06-06* <!-- updated by PR #2377 (epic follow-ups: #2354 faction combo, #2363 window/inventory/F4, #2372 name-sync, #2373 conversation Browse, #2375 preview fit, #2376 Initial State dropdown); prior PR #2371 post-epic audit; PR #2364 Sprints 4-7 -->
+*Page freshness: 2026-06-10* <!-- updated by PR #2438 (#2428 shared StatusBarControl + module indicator from RadoubSettings.CurrentModulePath, reacts to Trebuchet module switch; #2430 IdentityCombatPanel preview now wraps shared ModelPreviewPanel — rotate/zoom/pan/reset camera + state selector; #2431 PlaceableStateResolver state→animation (open/close/on/off, Destroyed excluded as no-op stub) + PosePreviewState end-frame hold); prior PR #2427 (layout reorg #2425: Faction/Conversation/InitialState/Treasure→Identity, Scripts&Vars to bottom; open-file rename #2424 via OpenFileRenameCoordinator; release-bundle wiring); prior PR #2420 inventory/defaults sprint; PR #2377 epic follow-ups; PR #2364 Sprints 4-7 -->

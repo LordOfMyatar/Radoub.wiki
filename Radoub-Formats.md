@@ -485,11 +485,13 @@ SearchProviderFactory
 └── GenericGffSearchProvider   # Fallback: walks any GFF tree
 
 SearchProviderBase (shared)
-├── ReplaceInString()          # Plain string replacement
+├── ReplaceInString()          # Plain string replacement (+ CaseStyle preserve, #2180)
 ├── ReplaceResRef()            # ResRef replacement (16-char limit)
 ├── ReplaceStringField()       # CExoString field replacement
 ├── ReplaceLocStringField()    # CExoLocString field replacement
 └── SortReverseOffset()        # Process matches bottom-up to preserve offsets
+
+CaseStyle                       # Pure: Detect/Apply case style for case-preserving replace (#2180)
 
 SearchFieldRegistry
 ├── DLG fields (Text, Speaker, Scripts, Params, Sound, Quest, Comment)
@@ -556,12 +558,14 @@ All 8 providers (DLG, UTC, UTI, UTM, JRL, ARE, GIT, GenericGFF) implement `Repla
 **Models**: `ReplaceOperation` (pattern, replacement, criteria) and `ReplaceResult` (success, modified GFF, changes made).
 
 **Shared helpers**:
-- `ReplaceInString()` — plain string replacement with case/whole-word support
-- `ReplaceResRef()` — ResRef replacement with 16-char overflow warning
+- `ReplaceInString()` — plain string replacement; single write chokepoint for case preservation (see below)
+- `ReplaceResRef()` — ResRef replacement with 16-char overflow warning (funnels through `ReplaceInString`)
 - `ReplaceStringField()` / `ReplaceLocStringField()` — GFF field-level replacement
 - `SortReverseOffset()` — process matches bottom-up to preserve string offsets
 
 **ResRef exclusion**: ResRef fields are marked `IsReplaceable = false`. Replacing a ResRef requires renaming the underlying file, which is tracked separately (#1926).
+
+**Case preservation (#2180)**: `CaseStyle` (`Search/CaseStyle.cs`) is a pure helper — `Detect(matched) → {AllUpper, AllLower, TitleCase, Mixed}`, `Apply(kind, replacement)`. When `ReplaceOperation.PreserveCase` is true, `ReplaceInString` applies `CaseStyle.Apply(Detect(MatchedText), ReplacementText)` so the replacement adopts each match's case (`louis`/`Louis`/`LOUIS` → `lewie`/`Lewie`/`LEWIE`). Gated off for `FieldType == SearchFieldType.ResRef` (ResRefs stay lowercase). Mixed/ambiguous → verbatim. Model default false; consumers opt in.
 
 ### Phased Delivery
 
@@ -631,6 +635,12 @@ AtomicFile.Replace(tmp, path, backupPath: path + ".bak");
 
 Used by `ErfWriter.UpdateResource` (`.mod`/`.hak` resource updates) and Fence's UTM save. Replaced the prior inline Delete-then-Move logic that could lose the original file on a mid-save failure.
 
+### Module Working Directory (#2355)
+
+`Radoub.Formats.Common.PathHelper.FindWorkingDirectoryWithFallbacks(modulePath, requireModuleIfo = false)` resolves a module's unpacked working directory. For a `.mod` file it checks, in priority order, a sibling directory named after the module, then `temp0`, then `temp1`; for an existing directory it returns it directly; otherwise null. With `requireModuleIfo: true` a candidate only matches if it contains `module.ifo` (case-insensitive via `FileExistsInDirectory`).
+
+Consolidated from four near-identical per-tool copies in the script-browser contexts (Quartermaster, Fence, Reliquary, Parley). Trebuchet's `ModulePathHelper.FindWorkingDirectoryWithFallbacks` now delegates here. Parley calls it with `requireModuleIfo: true` to keep its stricter check; the other tools use the default loose behavior.
+
 ---
 
 ## Testing
@@ -671,4 +681,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-05-31* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) + PR #2328 (#2291 PlaceableAppearanceService — placeables.2da model/display name, StrRef→TLK with LABEL fallback) -->
+*Page freshness: 2026-06-14* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) + PR #2328 (#2291 PlaceableAppearanceService — placeables.2da model/display name, StrRef→TLK with LABEL fallback) + PR #2454 (#2180 CaseStyle case-preserving content replace at SearchProviderBase.ReplaceInString chokepoint, ReplaceOperation.PreserveCase, ResRef-gated) -->

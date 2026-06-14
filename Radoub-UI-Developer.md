@@ -22,6 +22,7 @@ Radoub.UI provides reusable UI controls and shared infrastructure for all Radoub
 | [ItemDetailsPanel](#itemdetailspanel) | Read-only item detail view (icon, name, type, ResRef, tag, value, source, properties) |
 | [EquipmentSlotsPanel](#equipmentslotspanel) | Visual equipment slot layout |
 | [ModelPreviewGLControl](#modelpreviewglcontrol) | OpenGL 3D model renderer for creatures, items, placeables (#2156) |
+| [ModelPreviewPanel](#modelpreviewpanel) | Wraps `ModelPreviewGLControl` with camera controls + optional state selector (#2430) |
 | [FileBrowserPanelBase](#filebrowserpanelbase) | Collapsible file browser panel (base class) |
 | [ScriptBrowserWindow](#scriptbrowserwindow) | Shared script discovery and assignment window |
 | [PortraitBrowserWindow](#portraitbrowserwindow) | Shared portrait picker driven by `IPortraitBrowserContext` (#2291) |
@@ -261,6 +262,38 @@ All co-located in `Radoub.UI`:
 | `VertexWelder` | `Radoub.UI.Controls` | Post-corner-expansion deduplication of `(position, normal, uv)` triples |
 | `ModelViewController` | `Radoub.UI.Services` | Pure-math camera/orbit/zoom-at-cursor + animation-pose evaluation; no GL dependency |
 | `TextureService` | `Radoub.UI.Services` | PLT/TGA/DDS texture loading, palette layered texture rendering, LRU caches (palette 128, rendered 64) |
+| `TextureSourcePolicy` | `Radoub.UI.Services` | Static helper — decides `PreferBifTextures` from the model's resolved source tier (#1758) |
+| `MdlPartComposer` | `Radoub.UI.Services` | Composes a skeleton + body-part MDLs into one model; per-mesh bone attach for ordinary parts, whole-subtree graft for full-body parts (robes, #1989) |
+
+### Texture resolution & rendering (sprint #2381)
+
+NWN:EE creature skins resolve textures two ways — an explicit `.mtr` material file, or a fixed suffix convention `<name>_d` (diffuse) / `_n` / `_r` / `_i`. The preview does not parse `.mtr` (gap; see epic #2400); it uses the suffix convention:
+
+- **PBR diffuse fallback (#1755)**: `TextureService.LoadTextureWithKind` falls back to `<name>_d` when the bare name has no PLT/TGA/DDS. Fixes white CEP3-from-NWN2 creatures (Txpple beetles, CEP `una` spiders/rat).
+- **Source-tier policy (#1758)**: `PreferBifTextures` is now driven by `TextureSourcePolicy.PreferBif(modelSource)` — HAK/Module models use the HAK-first chain (CEP texture wins); base/Override models keep BIF-prefer (#1867 bat-wing fix). `ModelService.LastLoadedModelSource` exposes the model's resolved tier. When a non-base model still falls back to a BIF texture, `ModelPreviewGLControl.TextureSourceChanged` fires so the host can warn the preview may be inaccurate. General resolver-level generalization tracked in #2397.
+- **Lighting (#1762)**: ambient `0.95→0.70`, midtone gamma `1/1.6→1/1.1` — the old values bleached textures pale (most visible once `_d` diffuse loaded on many creatures).
+- **Full-body part graft (#1989)**: a robe is a near-complete posed body (own torso/limb hierarchy + coat/arms skin meshes), not a single part. `MdlPartComposer` grafts the robe's whole subtree preserving internal transforms (`IsFullBodyPart` → `GraftPartSubtree`) instead of splicing meshes onto skeleton bones (which collapsed/ballooned limbs). `CloneTrimeshShallow` preserves `MdlSkinNode` type. QM-side `RobePartSuppression` skips the body parts the robe replaces, but only when the robe actually resolved. Per-variant residuals (#2398), robe/skin animation (#2399, #2400).
+
+Skinned-mesh deformation (`ApplySkinTransform`) is still not wired — skin meshes render at bind pose. Snakes/robe-animation/4-leg anim depend on it; tracked in skinning epic #2400.
+
+### Particle emitter rendering (#2395)
+
+Emitter nodes (glow orbs, sparkle trails, ghost wisps) now simulate and render. Aurora particle behavior was ported from the MIT-licensed **rollnw** (`github.com/jd28/rollnw`) and **nwn_mdl_webviewer** (`github.com/dunahan/nwn_mdl_webviewer`) projects, with binary node layout from **nwnexplorer** (credited in the repo README + `THIRD-PARTY-NOTICES.md`).
+
+Pipeline (`Radoub.UI/Particles/` is pure/CPU and unit-tested; the GL render lives in `ModelPreviewGLControl.Particles.cs`):
+
+```
+MdlEmitterNode → EmitterCompiler.Compile → CompiledEmitter
+              → ParticleSystem.Update(dt, worldPos, worldRot)  [spawn/age/integrate]
+              → billboard VBO + blend  [ModelPreviewGLControl.Particles.cs]
+```
+
+- **Parse** (`Radoub.Formats`): emitter controllers (birthrate, lifeExp, velocity, randvel, spread, mass, size/color/alpha Start/Mid/End, percent times, fps, frame*) parse into typed `MdlEmitterNode` fields in both binary and ASCII readers. Fixed a pre-existing emitter texture-field width bug (32→64 bytes). Mid color/alpha/size track `Has*Mid` presence flags — when unauthored they default to the start/end midpoint (not the white field default), matching rollnw.
+- **Compile** (`EmitterCompiler`): maps update/render/blend strings to enums, builds 3-key over-life curves at the percent times. `IsTinted` (flag 0x0008) is NOT a color gate (it means tint-by-scene-ambient per rollnw) — emitter color always applies.
+- **Sim** (`ParticleSystem`, seeded `ParticleRng`): spawn accumulator, cone emission (local +Z rotated by the emitter node's world rotation), gravity `(0,0,-1)·9.81·mass·dt`, exponential drag `(1-drag)^dt`, over-life lerp. `dt` clamped (`MaxFrameDt`) + spawn capped (`MaxSpawnPerFrame`) against bad/huge frames. `PreWarm` advances to steady-state so emitters look already-running. NWN creature MDLs are modeled at true size (`node.Scale=1.0`), so MDL units == render units — velocity/gravity/size are used directly, no meter↔MDL conversion (#2434).
+- **Render** (`ModelPreviewGLControl.Particles.cs`): billboards (own GL program + dynamic VBO), blend additive `(SRC_ALPHA,ONE)` / alpha / cutout, sprite-sheet UV subrect, particle textures loaded into `_textureCache` alongside mesh textures. Particle size is the **authored MDL size directly** (#2434 — the prior model-radius multiply crushed small creatures' particles to specks; authored sizes are already MDL-unit, same space as the mesh). Oversized emitters are clamped to a fraction of model radius so a stationary glow emitter doesn't swallow the model. Quad orientation per render mode via pure `ParticleBillboard.QuadBasis` (`Billboard_to_Local_Z` → emitter's local frame; others → camera-facing). Emitter world transform samples the active animation pose (`AppearancePanel` auto-plays `cpause1` when `HasAnimatedEmitters()`). Driven by the ~30fps `OnAnimTick` clock, which runs when the model `HasEmitterNodes()`.
+
+MVP scope: continuous (Fountain) emission; camera-facing + `Billboard_to_Local_Z` render modes. Other render/emission modes log once and fall back to billboard. The "Preview incomplete" indicator still fires for emitter models (#2433 follow-up). Open visual refinements: the fairy's stationary wing-glow emitters (`fxpa_dot01`, spread 0 / velocity 0, size 0.5) cannot be reproduced as Aurora's wing-blade from their params alone — Aurora's `Billboard_to_Local_Z` blade render is undocumented and no public tool reproduces it (research gap, see `NonPublic/Quartermaster/Research/2026-06-09-fairy-emitter-2434.md`); transparent creature bodies / `c_zod_rat` bones (#2435 — a mesh-alpha gap, not emitters).
 
 ### Memory hardening (preserved across the move)
 
@@ -275,7 +308,7 @@ There is no DI container in this repo. `TextureService` is constructed per-MainW
 
 ### Tech debt
 
-- `ModelPreviewGLControl.cs` is 1542 lines — tracked in **#2127** for partial-class split (`Input.cs`, `Animation.cs`, `Textures.cs`, core). Independent cleanup, not blocking renderer reuse.
+- `ModelPreviewGLControl.cs` is ~1758 lines (grew with #2395 particle wiring) — tracked in **#2127** for partial-class split (`Input.cs`, `Animation.cs`, `Textures.cs`, core; particle render already split into `.Particles.cs`). Independent cleanup, not blocking renderer reuse.
 
 ### Usage (host pattern)
 
@@ -293,6 +326,32 @@ ModelPreviewGL.SetModel(mdlModel);
 ```
 
 See `Quartermaster/Quartermaster/Views/Panels/AppearancePanel.axaml.cs` for the canonical wrapper pattern.
+
+---
+
+## ModelPreviewPanel
+
+Shared `UserControl` (PR #2438, #2430) that wraps `ModelPreviewGLControl` with the camera-control surface that previously lived only in Quartermaster's `AppearancePanel`: a transparent input overlay (the GL control has no Background, so pointer/wheel/key must hit a sibling) plus a rotate/zoom/reset button bar. Reliquary adopts it; Quartermaster and Relique migration is a noted follow-up.
+
+The camera math is unchanged — it still lives in `ModelViewController` / `ModelPreviewGLControl`. This panel only forwards user input to it.
+
+### Surface
+
+| Member | Purpose |
+|--------|---------|
+| `Preview` | The inner `ModelPreviewGLControl` (hosts load models / set the texture service through this) |
+| `ShowStateSelector(states, selected)` | Show the optional state dropdown; ≤1 state hides the row |
+| `HideStateSelector()` | Hide + clear the dropdown |
+| `StateSelected` (event `EventHandler<byte>`) | Raised on user state pick (never on populate); host owns posing the model |
+| `PreviewState(byte Value, string Label)` | Item record for the state dropdown |
+
+### Interaction
+
+Left-drag rotate, middle-drag or Shift+left-drag pan, wheel zoom-at-cursor, arrows/WASD rotate, Home reset. The rotate-vs-pan decision is the pure `PreviewDragModeDecider.Decide(isLeft, isMiddle, shift)` (unit-tested). Models default to facing the camera (`ModelViewController` initializes `RotationY = π`); fit-to-view is automatic on load when the GL control computes the model bounds.
+
+### Named-control resolution
+
+This control has a hand-written `InitializeComponent` (calls `AvaloniaXamlLoader.Load` only), so the Avalonia name-generator's x:Name fields are declared but never assigned. Named children are resolved via `FindControl` in the constructor and cached — accessing the generated fields directly NREs at startup (PR #2438 fix). This is the established pattern for controls in this repo with a hand-written `InitializeComponent`.
 
 ---
 
@@ -573,6 +632,22 @@ Loads NWN palette TGA files for color swatch UI (used by the `ColorPickerWindow`
 | Tattoo1, Tattoo2 | `pal_tattoo01.tga` |
 
 There is no `pal_*02.tga` in NWN. The "1"/"2" suffix on color *fields* refers to which PLT layer pixel uses the looked-up color, not to a separate palette file. The matching mapping in `Radoub.Formats.Plt.PltLayers.GetPaletteResRef` was fixed in the same PR. `GetPalette` now logs DEBUG entries on TGA load failure (was silently returning null + gray fallback).
+
+### BaseToolSettingsService
+
+Generic base for the monolithic per-tool settings services (`Quartermaster`, `Manifest`, `Fence`, `Trebuchet`, `Relique`, `Reliquary`). Provides singleton-friendly JSON persistence, `INotifyPropertyChanged`, window geometry, logging, and recent files. Subclasses supply `ToolName`, env-var name, filename, and tool-specific `LoadToolSettings`/`SaveToolSettings` hooks. Parley does **not** use this base — it has a DI-based `SettingsService` with sub-services, but reads/writes the same JSON keys for cross-compatibility.
+
+Shared settings hoisted into the base (sprint #2441):
+
+| Property | Default | Clamp | Notes |
+|---|---|---|---|
+| `SpellCheckEnabled` | `true` | — | #2390. Spell-check toggle (backed by Radoub.Dictionary). Manifest migrated off its local field; same `"SpellCheckEnabled"` JSON key. |
+| `BrowserPanelWidth` | `250` | `[Min,Max]BrowserPanelWidth` (150–500) | #2356. Width of the in-window F4 list panel. Relique + Reliquary migrated off local fields; same `"BrowserPanelWidth"` key. |
+| `BrowserPanelVisible` | `true` | — | #2356. Optional visibility companion. |
+
+Clamp/default are `protected virtual` (`Min/Max/DefaultBrowserPanelWidth`, mirroring the existing `Min/DefaultWindowWidth` pattern) so a tool can override the range. Tools with differently-named panels (QM `CreatureBrowserPanelWidth`, Fence's two panels, Manifest `TreePanelWidth`, Parley `DialogBrowserPanelWidth`) keep their own keys for now.
+
+SafeMode (`--safemode` / `SafeModeService`) was **removed** entirely (#2403, supersedes #2011) — theme and fonts resolve solely from Trebuchet shared settings on startup and focus. `CommandLineParser` no longer carries a `SafeMode` option.
 
 ---
 
@@ -1318,6 +1393,8 @@ Orchestrates preview, backup, execute, and changelog for multi-file replace. Loc
 
 `FilenameSearchProvider` honors `SearchCriteria.FileTypeFilter` (#2341): null/empty matches all searchable types (surgical filename-only workflow), non-empty restricts to the checked types — so a filename rename scoped to one type no longer sweeps `.nss` scripts. Matches the `ModuleSearchService` discovery convention.
 
+**Case preservation (#2180)**: `PreviewReplace(..., bool preserveCase = false)` carries the flag onto `BatchReplacePreview.PreserveCase` and each `PendingChange.PreserveCase`; `ExecuteReplaceAsync` propagates it onto `ReplaceOperation.PreserveCase`. When set, content replace adopts each match's case style via `Radoub.Formats.Search.CaseStyle` — applied at the single write chokepoint `SearchProviderBase.ReplaceInString` and mirrored in `PendingChange.ComputedNewFieldValue` so preview == write. Gated off for `FieldType == SearchFieldType.ResRef` (ResRefs + filename field stay lowercase). Model default false; Marlinspike sets it true (default-on checkbox), Parley's `ModuleSearchWindow` leaves it false (verbatim). See [Marlinspike-Developer-Architecture](Marlinspike-Developer-Architecture#case-preservation-2180).
+
 ### ToolDispatchService
 
 Maps Aurora resource types to Radoub tool executables for "open in editor" from search results. Location: `Services/Search/ToolDispatchService.cs`.
@@ -1354,10 +1431,11 @@ Shared, tool-agnostic undo/redo foundation. First consumer is Reliquary (#2295);
 
 | Type | Role |
 |------|------|
-| `IUndoableCommand` | `Do()` / `Undo()` / `Description`. Every model mutation is one command. |
-| `UndoRedoManager` | Two-stack history. `Execute(cmd)` runs `Do` + pushes to undo, clears redo. `Undo()` / `Redo()`, `CanUndo` / `CanRedo`, `UndoDescription` / `RedoDescription`, `Clear()`, `StateChanged` event. |
-| `SetFieldCommand<T>` | Property edit. Captures the old value at `Do` time (not construction), restores on `Undo`. Workhorse for field edits. |
-| `RelayUndoableCommand` | Delegate-backed command for one-off mutations not worth a dedicated class. |
+| `IUndoableCommand` | `bool Do()` / `Undo()` / `Description`. Every model mutation is one command. `Do()` returns `true` when the change applied and should be recorded; `false` when it self-rolled-back (e.g. a refresh threw and the model was reverted) so the manager must not record it (#2231). |
+| `UndoRedoManager` | Two-stack history. `Execute(cmd)` runs `Do`; **only if it returns `true`** does it push to undo + clear redo + fire `StateChanged` (refuse-to-push). `Redo()` honors the same contract — a re-applied `Do()` returning `false` is dropped, not re-pushed. `Undo()` / `Redo()`, `CanUndo` / `CanRedo`, `UndoDescription` / `RedoDescription`, `Clear()`, `StateChanged` event. |
+| `SetFieldCommand<T>` | Property edit for the "about to change" flow. Captures the old value at `Do` time (not construction), restores on `Undo`. Use when the handler fires *before* the model mutates (event-driven combos). |
+| `RecordedFieldEditCommand<T>` | Records an edit that has **already been applied** (explicit `oldValue` + `newValue`). Use for TwoWay-bound fields where the binding mutates the model as the user edits, so the old value is gone by record time. `Do()` re-applies new (idempotent / redo); `Undo()` restores the whole previous value (#2231). |
+| `RelayUndoableCommand` | Delegate-backed command for one-off mutations not worth a dedicated class. `Action`-ctor always records; a `Func<bool>`-ctor overload lets the do-action self-roll-back (return `false`) for the refuse-to-push contract. |
 
 ### Host pattern
 
@@ -1369,6 +1447,21 @@ _undo.Execute(new SetFieldCommand<short>(() => vm.HP, v => vm.HP = v, 50, "chang
 ```
 
 The shared `VariablesPanel` is undo-agnostic (#2293): it raises Add/Replace/Delete events; the host turns them into commands (e.g. Reliquary's `AddVariableCommand` / `RemoveVariableCommand` keep the model `List<Variable>` and the UI collection index-aligned across undo/redo). Linear history — executing a new command after an undo clears the redo stack. Do not ship disabled Undo/Redo menu stubs; wire them or omit them.
+
+### Field-granularity policy (#2231)
+
+Undo granularity differs by tool type:
+
+- **Blueprint/data editors (Relique, Reliquary, Quartermaster, Fence): document / whole-field undo.** Ctrl+Z always undoes at the document level — even with a text field focused (do NOT add a TextBox-focus guard). Text fields commit one `RecordedFieldEditCommand` on focus-loss/Enter and revert the whole previous value, not char-by-char. Combos/checkboxes/numerics route through commands too.
+- **Writing tools (Parley, Manifest): keep native per-character text undo** in prose boxes (dialogue/journal).
+
+Wiring gotchas surfaced in Relique Sprint 1 (PR #2466, the first consumer to cover all fields):
+
+- TwoWay-bound controls may not have flushed the new value to the VM when their change event fires — read the **control** (`box.IsChecked` / `box.Text` / `e.NewValue`), never the bound VM, when recording. Reading the VM caused flags to silently skip recording.
+- Add a re-entrancy guard: undo/redo drives the setter → fires the change event again → would re-record. Suppress recording while the undo-driven setter runs.
+- Guard the editor's populate path with the loading flag and `Clear()` undo **after** binding, so bind-time change events on document load aren't recorded as phantom steps.
+
+The shared `VariablesPanel` is **not** yet undo-aware; routing only add/delete (without per-field edits) gives a misleading half-undo, so variable undo is deferred until the panel becomes undo-aware (#2467).
 
 ## ExternalEditorService (#2295)
 
@@ -1431,5 +1524,18 @@ Every test in the assembly runs on the Avalonia dispatcher thread. New test clas
 
 ---
 
-*Page freshness: 2026-06-07* <!-- updated by PR #2160 + PR #2157 + PR #2165 + PR #2204 + PR #2208 + PR #2209 + PR #2213 + PR #2214 + PR #2222 + PR #2225 + PR #2230 + PR #2283 + PR #2284 + PR #2288 + PR #2308 (SpellCheckService single-writer custom.dic) + PR #2315 (Marlinspike .nss content search #2314 + Radoub.Dictionary concurrency/color-token hardening #2264) + PR #2317 (MdlPartComposer #1735 — world-transform seam/bounds, no cache mutation, height-scaled seam threshold) + PR #2322 (FileBrowserPanelBase Copy/Rename context menu #2320 — FileBrowserOperations validation seam, FileCopied/FileRenamed/FileRenameRequested events, base owns copy + non-open rename, host owns open-file lock-aware rename) + PR #2326 (#2152 ThemeManager.ResolveEffectiveFontSize — SharedFontSize wins over theme fonts.size) + PR #2328 (#2291 PortraitBrowserWindow extracted to Radoub.UI driven by IPortraitBrowserContext; off-UI-thread thumbnail decode + generation-token cancel; all-asterisk padding skip) + PR #2330 (#2293 shared VariablesPanel + superset VariableViewModel — 5 GFF var types, panel-owned validation, ValueText raw-input keep/flag, float N.N, GridMaxHeight scroll, CanAdd gating, VariablesChanged dirty signal; 4 tools migrated) + PR #2345 (#2341 FilenameSearchProvider honors FileTypeFilter scope + BatchReplacePreview.SkippedNssContentMatches surfaces dropped .nss content matches) + PR #2352 (#2295 Radoub.UI.Undo undo/redo foundation — UndoRedoManager/IUndoableCommand/SetFieldCommand/RelayUndoableCommand, epic #2231; ExternalEditorService + RadoubSettings.CodeEditorPath cross-tool script editor) + PR #2364 (#2297 ExternalEditorService.ResolveResourcePath — generic ResRef→file resolution; ResolveScriptPath delegates; powers Reliquary Conversation→Parley dispatch) + PR #2365 (#2360 extracted pure ItemFilterPredicate / SearchBarCriteriaFactory / PickerSearchHelper test seams; ItemBrowserPanel source-checkbox AutomationIds) + PR #2377 (#2354/#2363/#2372/#2373/#2375/#2376 Reliquary epic follow-ups; ToolDispatchService settings-first DiscoverTool + `.utp`→Reliquary mapping) + PR #2387 (#2224 PendingChange.ComputedNewFieldValue replace-preview value; #2182 BoolToWarningBrushConverter) -->
+## Item palette & category helpers (Utils)
+
+Shared glue extracted so item/placeable editors stay in sync (PR #2420):
+
+- `ComboBoxHelper` (`Utils`, moved from Quartermaster) — generic `SelectByTag<T>` / `GetSelectedTag<T>` for Tag-keyed combos.
+- `PaletteCategoryComboBinder` (`Utils`) — populate a category combo from `IGameDataService.GetPaletteCategories(resourceType)` (the `*pal.itp` skeleton, never hardcoded), `SelectById(paletteId)`, `GetSelectedId()`; `DefaultFallback` when the skeleton is missing. Tools wrap it; per-tool migrations tracked #2421 (QM), #2422 (Fence), #2423 (Relique).
+- `ItemPaletteExclusions` (`Utils`) — creature natural weapons (69-73) + invalid marker (255). `IsExcluded(baseItem)`. NOT a hard drop: items stay in cache; `ItemFilterPredicate` hides them unless the palette's `ShowCreatureItems` toggle (default off) is on, so a custom monster's natural weapons remain reachable (#2411 follow-up).
+- `ItemFilterPredicate.Matches(..., showCreatureItems = true)` — new optional param; the `ItemFilterPanel` "Creature/internal" checkbox drives it.
+- `ItemListView` — `DoubleTapped` raises `ItemOpenRequested` (was context-only); `ShowEquipMenuItem` (hide Equip for slot-less tools) + `AddToBackpackHeader` (e.g. "Add to Inventory") styled properties.
+- `BrowserSaveNotifier.NotifyOrAddAsync(panel, path)` — refreshes an existing row in place, or full-reloads + selects a new row on Save As of a not-yet-listed file (#2413). Prefer over `NotifyAsync`, which no-ops for new files.
+
+---
+
+*Page freshness: 2026-06-14* <!-- updated by PR #2449 (#2434 fairy/pixie emitter fidelity: particle size = authored MDL size directly, removed model-radius multiply that crushed small creatures to specks (MDL units==render units, node.Scale=1.0); ParticleBillboard.QuadBasis honors Billboard_to_Local_Z; emitter transform samples active anim pose + AppearancePanel auto-plays cpause1 on HasAnimatedEmitters; oversized-emitter size clamp so stationary wing glow doesn't orb; Aurora's Billboard_to_Local_Z wing-blade render undocumented = research gap) + PR #2438 (#2430 ModelPreviewPanel — shared wrapper around ModelPreviewGLControl: transparent input overlay + rotate/zoom/reset bar + optional state selector; pure PreviewDragModeDecider for rotate-vs-pan; FindControl-cached named children since hand-written InitializeComponent leaves name-gen fields unassigned (startup-NRE fix); adopted by Reliquary, QM/Relique migration follow-up) + PR #2432 (#2395 particle emitter rendering: emitter controller parse binary+ASCII + texture-width 32→64 fix + Has*Mid presence flags w/ start-end midpoint default; Radoub.UI/Particles EmitterCompiler/ParticleSystem/ParticleRng ported from rollnw+nwn_mdl_webviewer MIT; billboard render in ModelPreviewGLControl.Particles.cs — additive/alpha/cutout blend, model-radius size scale, node-rotation emission, pre-warm; clock runs at idle on HasEmitterNodes. Follow-ups #2433/#2434/#2435) + PR #2420 (#2411 ItemPaletteExclusions + creature-filter toggle in ItemFilterPredicate/ItemFilterPanel + HAK source labels; #2416 PaletteCategoryComboBinder + ComboBoxHelper moved to Utils; #2413 BrowserSaveNotifier.NotifyOrAddAsync + FileBrowserPanelBase.SelectEntryByFilePath; #2415 ItemListView DoubleTapped→ItemOpenRequested + ShowEquipMenuItem/AddToBackpackHeader) + PR #2160 + PR #2157 + PR #2165 + PR #2204 + PR #2208 + PR #2209 + PR #2213 + PR #2214 + PR #2222 + PR #2225 + PR #2230 + PR #2283 + PR #2284 + PR #2288 + PR #2308 (SpellCheckService single-writer custom.dic) + PR #2315 (Marlinspike .nss content search #2314 + Radoub.Dictionary concurrency/color-token hardening #2264) + PR #2317 (MdlPartComposer #1735 — world-transform seam/bounds, no cache mutation, height-scaled seam threshold) + PR #2322 (FileBrowserPanelBase Copy/Rename context menu #2320 — FileBrowserOperations validation seam, FileCopied/FileRenamed/FileRenameRequested events, base owns copy + non-open rename, host owns open-file lock-aware rename) + PR #2326 (#2152 ThemeManager.ResolveEffectiveFontSize — SharedFontSize wins over theme fonts.size) + PR #2328 (#2291 PortraitBrowserWindow extracted to Radoub.UI driven by IPortraitBrowserContext; off-UI-thread thumbnail decode + generation-token cancel; all-asterisk padding skip) + PR #2330 (#2293 shared VariablesPanel + superset VariableViewModel — 5 GFF var types, panel-owned validation, ValueText raw-input keep/flag, float N.N, GridMaxHeight scroll, CanAdd gating, VariablesChanged dirty signal; 4 tools migrated) + PR #2345 (#2341 FilenameSearchProvider honors FileTypeFilter scope + BatchReplacePreview.SkippedNssContentMatches surfaces dropped .nss content matches) + PR #2352 (#2295 Radoub.UI.Undo undo/redo foundation — UndoRedoManager/IUndoableCommand/SetFieldCommand/RelayUndoableCommand, epic #2231; ExternalEditorService + RadoubSettings.CodeEditorPath cross-tool script editor) + PR #2364 (#2297 ExternalEditorService.ResolveResourcePath — generic ResRef→file resolution; ResolveScriptPath delegates; powers Reliquary Conversation→Parley dispatch) + PR #2365 (#2360 extracted pure ItemFilterPredicate / SearchBarCriteriaFactory / PickerSearchHelper test seams; ItemBrowserPanel source-checkbox AutomationIds) + PR #2377 (#2354/#2363/#2372/#2373/#2375/#2376 Reliquary epic follow-ups; ToolDispatchService settings-first DiscoverTool + `.utp`→Reliquary mapping) + PR #2387 (#2224 PendingChange.ComputedNewFieldValue replace-preview value; #2182 BoolToWarningBrushConverter) + PR #2394 (#2381 model-preview rendering sprint: PBR `_d` diffuse fallback #1755; TextureSourcePolicy source-tier texture preference + TextureSourceChanged warning #1758; softer lighting #1762; MdlPartComposer full-body-part subtree graft + MdlSkinNode-preserving clone #1989; skinning gap → epic #2400) + PR #2454 (#2180 BatchReplaceService.PreviewReplace preserveCase param → BatchReplacePreview/PendingChange/ReplaceOperation.PreserveCase; case-preserving content replace via Radoub.Formats CaseStyle at ReplaceInString chokepoint, mirrored in ComputedNewFieldValue, ResRef-gated) + PR #2465 (#2362 Utils/MenuStubAnalyzer — pure XAML lint flagging top-level Menu items with hardcoded IsEnabled="False" (disabled "Not yet implemented" stub anti-pattern); ignores bindings, non-menu controls, ContextMenu items; repo-walk characterization test pins current Manifest+Fence Undo/Redo stubs as #2231 guard; closes UI-wiring epic #2359) + PR #2466 (#2231 Sprint 1 — IUndoableCommand.Do()→bool + UndoRedoManager refuse-to-push in Execute AND Redo; new RecordedFieldEditCommand<T> for already-applied TwoWay-field edits; field-granularity policy = blueprint editors whole-field/no focus-guard, writing tools native text undo; variable undo deferred #2467) -->
 

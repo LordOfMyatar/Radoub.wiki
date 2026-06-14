@@ -584,12 +584,14 @@ AppearancePanel → ModelService → TextureService → ModelPreviewGLControl
 
 ### Texture Fallback Chain
 
-PLT → TGA → DDS → Human fallback bitmap
+PLT → TGA → DDS → PBR `_d` diffuse → Human fallback bitmap
 
 - BioWare proprietary DDS format conversion (20-byte → standard 128-byte header)
 - Grayscale TGA support (type 3/11) for ghost creatures
 - PLT-only invalidation on color change — `SetColorIndices()` deletes only PLT-backed entries from the GL texture cache; flat TGA/DDS textures (color-independent) survive (#2058). Tracked via `_pltTextureNames` populated during `UpdateTextures()` from the `isPlt` flag returned by `LoadTextureWithKind`/`LoadTexturePreferBIFWithKind`.
-- `LoadTexturePreferBIF()` for creature models — Override → BIF (skip HAK), falls back to full resolution for CEP-only textures
+- **PBR `_d` diffuse fallback (#1755)**: NWN:EE PBR textures store the diffuse as `<name>_d` (with `_n`/`_r`/`_i` companions). When the bare name has no PLT/TGA/DDS, `LoadTextureWithKind` tries `<name>_d`. Fixes white CEP3-from-NWN2 creatures (Txpple beetles, CEP `una` spiders/rat).
+- **Source-tier preference (#1758)**: `PreferBifTextures` is set per-model from `TextureSourcePolicy.PreferBif(_modelService.LastLoadedModelSource)` in `AppearancePanel.DataLoading`. HAK/Module models use the HAK-first chain (their own pack's texture wins); base/Override models keep BIF-prefer (#1867). When a non-base model still falls back to a base-game texture, `ModelPreviewGLControl.TextureSourceChanged` fires and the panel shows an inaccurate-preview warning. Replaces the old unconditional `PreferBifTextures = true` that gave CEP models a stale base stub. Resolver-level generalization tracked in #2397.
+- `LoadTexturePreferBIF()` (base/Override models only now) — Override → BIF (skip HAK), falls back to full resolution for CEP-only textures
 
 ### Texture Orientation and Channel Handling
 
@@ -633,8 +635,10 @@ NWN textures already carry painted-in shading (skin highlights, cloth folds, eye
 | Uniform | Value | Role |
 |---|---|---|
 | `lightDir` | `Normalize(0.3, -0.5, 0.8)` | Directional source |
-| `lightColor` | `(0.15, 0.15, 0.15)` | Gentle directional cue only |
-| `ambientColor` | `(0.95, 0.95, 0.95)` | Texture dominates |
+| `lightColor` | `(0.25, 0.25, 0.25)` | Gentle directional cue only |
+| `ambientColor` | `(0.70, 0.70, 0.70)` | Texture dominates |
+
+Fragment-shader gamma lift is `pow(result, 1/1.1)`. Earlier values (ambient `0.95`, gamma `1/1.6`) over-brightened and bleached textures — most visible once the PBR `_d` fallback (#1755) loaded real diffuse maps on many creatures; lowered in #1762.
 
 ### Debug Visualisation
 
@@ -738,9 +742,9 @@ Head, Neck, Chest (torso), Robe, Pelvis, Belt, Shoulders (L/R), Biceps (L/R), Fo
 
 Each part model name follows pattern: `{prefix}_{partType}{number:D3}` (e.g., `pmh0_chest036`).
 
-**Armor overrides**: Equipped chest armor's `ArmorPart_*` fields override creature body part numbers. Robe is armor-only (no creature body part) — loaded from `ArmorPart_Robe` when >0. Robe attaches to `torso_g` bone.
+**Armor overrides**: Equipped chest armor's `ArmorPart_*` fields override creature body part numbers. Robe is armor-only (no creature body part) — loaded from `ArmorPart_Robe` when >0.
 
-**Known limitation**: Robe models are designed to replace torso/pelvis/upper legs as a single mesh, but current implementation loads robe additively alongside other parts. See #1989.
+**Robe handling (#1989)**: A robe model is a near-complete posed body — it carries its own `torso_g`/`rbicep_g`/`rforearm_g`/`rhand_g`/`rthigh_g`/`rshin_g` bone-mesh hierarchy plus `coat`/`arms` skin meshes. `LoadPartBasedCreatureModel` loads the robe first; if it actually resolved, `RobePartSuppression` skips the body parts the robe replaces (chest, pelvis, legs, shoulders, biceps, forearms, hands, shins) — suppression is conditional so a missing robe doesn't strip the body to nothing. The shared `MdlPartComposer` then grafts the robe as a whole subtree (`IsFullBodyPart` → `GraftPartSubtree`) preserving internal transforms, rather than splicing meshes onto skeleton bones (which collapsed/ballooned limbs). Per-variant residuals (Render=false limb meshes, cloak placement) #2398; robe/skin animation #2399/#2400.
 
 ### Model Source Logging
 
@@ -1164,5 +1168,5 @@ Use `[Quartermaster]` prefix (changes tracked in Quartermaster CHANGELOG):
 
 ---
 
-*Page freshness: 2026-06-03* <!-- updated by PR #2160 + PR #2213 + PR #2275 + PR #2284 + PR #2326 (#2096 MASTERFEAT subtype class-eligibility filter) + PR #2328 (#2291 PortraitBrowserWindow → Radoub.UI; new QuartermasterPortraitBrowserContext with all-asterisk padding skip) + PR #2330 (#2293 AdvancedPanel variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded creature) -->
+*Page freshness: 2026-06-07* <!-- updated by PR #2160 + PR #2213 + PR #2275 + PR #2284 + PR #2326 (#2096 MASTERFEAT subtype class-eligibility filter) + PR #2328 (#2291 PortraitBrowserWindow → Radoub.UI; new QuartermasterPortraitBrowserContext with all-asterisk padding skip) + PR #2330 (#2293 AdvancedPanel variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded creature) + PR #2394 (#2381 rendering sprint: PBR `_d` diffuse fallback #1755; source-tier texture preference #1758; softer lighting ambient 0.70/gamma 1/1.1 #1762; conditional robe suppression + full-body subtree graft #1989; Edit-menu stubs removed #2250) -->
 

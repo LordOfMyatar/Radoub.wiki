@@ -292,13 +292,17 @@ Fence's right-hand details column is composed of two stacked controls:
 | Control | DataContext | Purpose |
 |---------|-------------|---------|
 | `Radoub.UI.Controls.ItemDetailsPanel` | `ItemViewModel` | Shared cross-tool detail view (icon, name, type, ResRef, tag, value, source, properties) |
-| `MerchantEditor.Controls.StoreItemExtrasPanel` | `StoreItemViewModel` (or null) | Fence-only fields (sell price, buy price, infinite, store panel) — IsVisible binds to non-null DataContext |
+| `MerchantEditor.Controls.StoreItemExtrasPanel` | `StoreItemExtrasViewModel` (or null) | Fence-only fields (sell price, buy price, infinite, store panel) — IsVisible binds to non-null DataContext |
 
 `MainWindow.ItemDetails.cs` retains the selection routing (reciprocal-clear between `StoreInventoryGrid` and `ItemPaletteGrid`) and the details-column visibility toggle. Field rendering is fully data-driven through bindings — no imperative `*.Text = ...` updates remain.
 
-When a store item is selected, `ShowStoreItemDetails` builds an `ItemViewModel` from `StoreItemViewModel` (resolving `PropertiesDisplay` via `ItemResolutionService.ResolveItem`) and assigns both DataContexts. Selecting a palette item assigns `ItemDetailsView.DataContext = item; StoreItemExtrasView.DataContext = null;` so the merchant-only block hides itself.
+When a store item is selected, `ShowStoreItemDetails` builds an `ItemViewModel` from `StoreItemViewModel` (resolving `PropertiesDisplay` via `ItemResolutionService.ResolveItem`) for the shared panel, and wraps the store item in a `StoreItemExtrasViewModel` for the merchant-only panel via `SetStoreItemExtras`. Selecting a palette item assigns `ItemDetailsView.DataContext = item` and `SetStoreItemExtras(null)` so the merchant-only block hides itself.
 
-**Tech debt**: `StoreItemExtrasPanel` is currently read-only. Two-way binding for `SellPrice`/`BuyPrice` requires a `StoreItemExtrasViewModel` that decouples display values from the markup-driven pipeline (#2153).
+### StoreItemExtrasViewModel (#2153)
+
+`StoreItemExtrasViewModel` is a read-only projection of the selected `StoreItemViewModel`'s store-listing fields (`SellPrice`, `BuyPrice`, `Infinite`, `PanelId`). It replaced the previous arrangement where `StoreItemExtrasPanel` bound directly to the grid-row `StoreItemViewModel` — the dedicated VM keeps the panel's DataContext separate from the inventory grid's concern.
+
+The VM forwards the source's `PropertyChanged` for the four projected properties, so the panel updates live when the source changes (e.g. the context-menu Infinite toggle). `SetStoreItemExtras` calls `Detach()` on the outgoing VM before swapping DataContext so the old VM stops tracking its source. Sell/Buy remain computed values owned by the source (markup/markdown pipeline unchanged); the VM only exposes them — this was a plumbing-only refactor, not a behavior change.
 
 ### SelectableBaseItemTypeViewModel
 
@@ -523,6 +527,7 @@ Fence's `MainWindow.OnWindowClosing` is the single shutdown chokepoint. It runs 
    - `_windowCts` (cancels in-flight `InitializeAndLoadAsync`, etc.)
    - `_tlkService.Dispose()` (unsubscribes from settings events)
    - `_sharedCacheService` (kernel-handle cleanup via `IDisposable`)
+   - `_storePaletteCache` (the second `SharedPaletteCacheService` for the UTM palette — previously leaked on close, fixed in #2255)
 
 **Pattern discipline**: All event subscriptions on objects with longer-than-window lifetime (singletons, shared services, `_documentState`) MUST use named methods so `OnWindowClosing` can `-=` them. Inline lambdas capture `this` and prevent the window from being garbage-collected.
 
@@ -575,6 +580,12 @@ public async Task SaveFileAsync()
 **Atomic save (#2256)**: the real save path writes to a sibling temp file (`path + ".tmp"`, same volume) then swaps it into place via the shared `Radoub.Formats.Common.AtomicFile.Replace(temp, path, path + ".bak")`. The helper performs a single `File.Move(overwrite:true)` — atomic on the same volume on Windows (MoveFileEx) and Unix (rename(2)) — so the original is never missing mid-save. The previous Delete-then-Move sequence opened a window where the file could be lost if the move failed. A `.bak` of the prior contents is written before the swap.
 
 **Modal/non-modal**: informational windows are non-modal (`Show()`). Resource-selection pickers (`StoreBrowserWindow` open) and destructive-action confirms (delete) are correctly modal — see Fence `CLAUDE.md` carve-out.
+
+**Save-on-close race (#2255)**: Save As is extracted to `Task<bool> SaveAsAsync()` (returns true only if a file was written). The close-path save callback `await`s it instead of firing the old `async void OnSaveAsClick`, so the close decision no longer races the file picker — previously the callback returned `!IsDirty` before the picker had even opened, reporting a phantom "saved". `OnSaveClick`'s new-file redirect also awaits `SaveAsAsync`.
+
+### New File and Browser Sync (#2307)
+
+`OnNewClick` calls `UpdateStoreBrowserCurrentFile(null)` after clearing the store, which sets `StoreBrowserPanel.CurrentFilePath = null` → `HighlightCurrentFile()` deselects the grid row. Without this the browser kept the previously-loaded file's row selected, so the panel and the new unsaved in-memory document drifted out of sync.
 
 ---
 
@@ -663,4 +674,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-06-03* <!-- updated by PR #2330 (#2293 store variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded store) -->
+*Page freshness: 2026-06-07* <!-- updated by PR #2410 (#2383 sprint): #2153 StoreItemExtrasViewModel read-only projection replaces direct StoreItemViewModel binding (SetStoreItemExtras + Detach); #2255 SaveAsAsync awaited in close path (no save-on-close race) + _storePaletteCache disposed on close; #2307 OnNewClick deselects browser row. Prior PR #2330 (#2293 shared VariablesPanel) -->

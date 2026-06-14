@@ -274,6 +274,20 @@ Reads `parts_*.2da` tables for armor slots (Neck/Torso/Belt/Pelvis/Shoulder/Bice
 
 Lists composite-weapon model parts (ModelType 2 — double axes, two-bladed swords) by scanning all MDL resources via `IGameDataService.ListResources(ResourceTypes.Mdl)` and extracting parts whose ResRef matches `<itemClass>_<b|m|t>_NNN`. `PositionForPartIndex(1|2|3) → "b"|"m"|"t"`. `TryParseCompositeResRef(resRef, itemClass, position, out int)` is a static pure helper for case-insensitive ResRef parsing; `ExtractPartNumbers(resRefs, itemClass, position)` filters, dedupes, and sorts ascending — both are exposed for unit tests so the filter logic is testable without a live GameDataService.
 
+### ItemCostCalculator (#2235)
+
+Reproduces the Aurora engine item-cost formula (wiki Ch4 §4.4) so the editor displays/saves the value the game recomputes on load, instead of trusting the stored `Cost`. Returns `uint?` — null when game data is unconfigured or the base-item row is missing, so the caller keeps the stored value.
+
+```
+ItemCost = [BaseCost + 1000·(Σpos² − Σneg²) + SpellCosts] · MaxStack · ItemMultiplier + AddCost
+```
+
+Key deviation from the BioWare doc prose: a property's `itempropdef.2da` Cost is a **multiplier** on its magnitude (`PropertyCost × CostValue`), not an additive term — NWN:EE behavior, verified against the Aurora toolset (studded leather +2 AC → 0.9 × 1.9 = 1.71; 15 + 1000·1.71² = 2939). A zero/`****` PropertyCost is treated as a multiplier of 1 so magnitude-only properties still count. Armor BaseCost resolves through `parts_chest[Torso].ACBONUS → armor.2da[baseAC].COST`. Weapons apply `baseitems.ItemMultiplier` (= 2), doubling the bracket. Cast-spell properties are tiered (most expensive 100%, second 75%, rest 50%). 13 unit tests, 7 toolset-verified. `MainWindow.EditorPopulation` calls `RecomputeCost()` on base-item and armor-part change; the recompute is guarded by `_isLoading` so opening a file doesn't false-dirty it (#2235 load bug).
+
+### MannequinPoseAdjuster (#2232)
+
+Static, pure pose relaxer for the armor-preview mannequin. The stock skeleton stands at attention (arms down, occluded by hips; legs together). `ApplyRelaxedPose(model)` premultiplies a local-frame delta rotation (`orientation = orientation · delta`) onto named bones so attached meshes and child bones follow: arm abduction (`lbicep_g`/`rbicep_g`, ±18° about Y), leg separation (`lthigh_g`/`rthigh_g`, ±9° about Y), and slight elbow/knee flexion (`lforearm_g`/`rforearm_g` +5°, `lshin_g`/`rshin_g` −4° about X). Angles are named constants for visual tuning. Applied by `ItemPreviewController` only when `resolution.HasArmorParts`, mutating the composite's cloned bones — `MdlPartComposer` and other consumers (QM creature preview) are unaffected. Missing bones skipped silently. Bone names verified against `MdlPartBoneMap`. Follow-ups: gender models (#2407), larger viewport (#2408), rotation (#2409).
+
 ---
 
 ## MVVM Layer
@@ -399,10 +413,29 @@ sequenceDiagram
 
 ---
 
+## Undo / Redo (#2231, Sprint 1)
+
+Relique is the first blueprint editor to adopt the shared `Radoub.UI.Undo` foundation (see [Radoub.UI Developer](Radoub-UI-Developer#undo--redo-radoubuiundo-2295-epic-2231)). Policy: **document / whole-field undo** — Ctrl+Z always undoes at the document level (no TextBox-focus guard), reverting a field to its previous committed value, not char-by-char.
+
+Wiring lives in `MainWindow.Undo.cs` (`_undo` manager, `WireEditor`, `RefreshUndoMenu`, per-control helpers) with handlers in `MainWindow.ItemProperties.cs` and `MainWindow.EditorPopulation.cs`.
+
+| Surface | Command | Notes |
+|---------|---------|-------|
+| Property add / batch-add / remove / clear | `AddPropertyCommand`, `BatchAddPropertiesCommand`, `RemovePropertyCommand`, `ClearPropertiesCommand` (`Relique/Commands/`) | Wrap `PropertyListMutator` so the #2258 rollback-on-refresh-failure seam guards Do + Undo; `Do()` returns the mutator bool → manager refuses to record a self-rolled-back add/remove. Added `PropertyListMutator.InsertAt` as the inverse of `RemoveAt` for undo. |
+| Text fields (name, tag, descriptions, comment) | `RecordedFieldEditCommand<string>` | `WireFieldUndo`: snapshot on GotFocus, record whole-value on LostFocus/Enter (reads `box.Text`, not the VM). |
+| Flags (Plot/Cursed/Stolen/Identified/Droppable) | `RecordedFieldEditCommand<bool>` | `WireFlagUndo`: tracks the checkbox's own baseline (never reads the VM at event time — binding may not have flushed), drives `IsChecked` on undo. |
+| Numerics (AddCost, StackSize, Charges) + 6 colors | `RecordedFieldEditCommand<decimal?>` | `WireNumericUndo`: uses `NumericUpDownValueChangedEventArgs` old/new directly. |
+| Category, icon (ModelPart1), model parts 1/2/3 | `SetFieldCommand<byte>` | Event-driven (handler fires before mutation); setter re-syncs the combo/preview on undo. |
+
+Each wired control has a re-entrancy guard so undo-driven setters do not re-record. `PopulateEditor` runs under the loading flag and clears undo **after** binding, so bind-time events on document load are not recorded.
+
+Out of scope: local variables (shared `VariablesPanel` not yet undo-aware) — deferred to #2467.
+
 ## Testing
 
 | Category | Focus | Key Files |
 |----------|-------|-----------|
+| Undo/Redo | Command round-trips + refuse-to-push | PropertyCommandTests, PropertyListMutatorTests (InsertAt) |
 | Service tests | Business logic isolation | ItemPropertyServiceTests, ItemNamingServiceTests, ItemStatisticsServiceTests, BaseItemCategoryServiceTests, BaseItemTypeServiceTests, TreeExpansionTrackerTests (#2227), EditAutoApplyDeciderTests (#2226), ArmorPartCatalogServiceTests (#2164), CompositeWeaponPartCatalogServiceTests (#2164) |
 | ViewModel tests | Data binding, property changes | ItemViewModelTests, VariableViewModelTests |
 | Conditional logic | Field visibility by base item type | ItemViewModelConditionalTests |
@@ -526,4 +559,4 @@ Read-only field next to the Armor Parts header. Per the Aurora item format spec 
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-06-06* <!-- updated by PR #2157, #2165, #2208, #2225, #2230, #2283 + PR #2330 (#2293 item variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded item; removed redundant ValidationChanged→dirty wire) + PR #2345 (#2347 item delete backs up via FileDeletionService; #2348 delete-confirm dialog SizeToContent + resizable) + PR #2379 (#2258 PropertyListMutator extracts mutate-refresh-rollback for batch-add/remove/clear handlers; OnWindowClosing _cleanedUp re-entry guard) -->
+*Page freshness: 2026-06-07* <!-- updated by PR #2157, #2165, #2208, #2225, #2230, #2283 + PR #2330 (#2293 item variables now use shared Radoub.UI VariablesPanel; local VariableViewModel deleted; CanAdd gated on loaded item; removed redundant ValidationChanged→dirty wire) + PR #2345 (#2347 item delete backs up via FileDeletionService; #2348 delete-confirm dialog SizeToContent + resizable) + PR #2379 (#2258 PropertyListMutator extracts mutate-refresh-rollback for batch-add/remove/clear handlers; OnWindowClosing _cleanedUp re-entry guard) + PR #2402 (#2235 ItemCostCalculator reproduces Aurora cost formula — multiplicative PropertyCost, weapon ItemMultiplier; load _isLoading false-dirty fix; #2232 MannequinPoseAdjuster relaxed armor pose; #2234 single Add button) + PR #2466 (#2231 Sprint 1 undo/redo: document/whole-field undo for properties + all scalar fields via MainWindow.Undo.cs; Commands/ wrap PropertyListMutator + InsertAt inverse; SetFieldCommand for category/icon/model-parts; PopulateEditor loading-guard + clear-after-bind; variables deferred #2467) -->

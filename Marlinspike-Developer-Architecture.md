@@ -416,8 +416,8 @@ Trebuchet/
   Services/RenameScopeSelection.cs — pure checkbox-per-row rename scope model (#2179): groups files by extension, derives group tri-state (None/Partial/All), cascades group toggles to children, yields the checked file-path set. Case-insensitive paths. Tested without FlaUI.
   Services/ResultDispatcher.cs  — pure dispatch decision for double-clicked Marlinspike result rows (ToolLaunch / ExternalEditor / OsDefault / NoFile / FileMissing)
   Services/SearchIndexStaleness.cs — pure IsStale(currentMtime, lastIndexedMtime) check used by MarlinspikePanel.EnsureServices to invalidate cached search/item-resolution services after ERF import or external file changes
-  Views/AutoSuffixCollisionDialog.axaml(.cs) — Continue / PickAnother / Cancel
-  Views/RenameConfirmDialog.axaml(.cs) — pre-rename confirmation (#2346): lists every old → new name, Confirmed flag; shown before execute (collision dialog remains a sub-step)
+  Views/RenameConfirmDialog.axaml(.cs) — pre-rename confirmation (#2346): lists every old → new name, Confirmed flag; shown before execute on the no-conflict path
+  Views/RenameConflictDialog.axaml(.cs) — consolidated conflict dialog (#2179/#2182): one window with three buckets (Will rename / Auto-suffixed + why / Skipped + validator reasons), Continue / Cancel; replaces the old per-collision AutoSuffixCollisionDialog loop (that dialog was deleted in PR #2454)
   Views/ErfImportWindow.axaml.cs — raises ImportSucceeded event on successful import; MainWindow wires it to MarlinspikePanel.InvalidateSearchIndex()
   Controls/MarlinspikePanel.axaml.cs — DispatchResRefRenameAsync wires the orchestrator + post-rename residual replace; results tree builds a CheckBox in each group/file row header driving RenameScopeSelection (#2179) — OnReplaceSelectedClick reads the checked set (not the tree highlight); highlight still drives OnResultDoubleTapped (ResultDispatcher)
   ViewModels/MarlinspikePanelViewModel.cs — SearchFilenameResRef + IncludeNss (18th file-type) flags; CanSearch widened to allow filename-only search; StatusIsWarning + SetWarningStatus (#2182) render validator/rejection status in the theme warning color (auto-cleared by any plain StatusText set), bound via shared Radoub.UI BoolToWarningBrushConverter
@@ -431,7 +431,15 @@ Trebuchet/
 
 ### Replace Preview value (#2224)
 
-`ReplacePreviewWindow` shows the **post-replace field value**, not the bare replacement term. `PendingChange.ComputedNewFieldValue` (Radoub.UI `BatchReplaceModels.cs`) computes `FullFieldValue[..MatchOffset] + ReplacementText + FullFieldValue[MatchOffset+MatchLength..]` — the same literal substring substitution `SearchProviderBase.ReplaceInString` writes, with **no case folding** (the write path does not lowercase, so the preview must not either, or preview would diverge from reality). The view keeps its own 50-char truncation on the computed value. This window only ever shows generic GFF content replace — filename/ResRef rename is dispatched to `DispatchResRefRenameAsync` before it opens.
+`ReplacePreviewWindow` shows the **post-replace field value**, not the bare replacement term. `PendingChange.ComputedNewFieldValue` (Radoub.UI `BatchReplaceModels.cs`) computes `FullFieldValue[..MatchOffset] + ReplacementText + FullFieldValue[MatchOffset+MatchLength..]` — the same literal substring substitution `SearchProviderBase.ReplaceInString` writes. The view keeps its own 50-char truncation on the computed value. This window only ever shows generic GFF content replace — filename/ResRef rename is dispatched to `DispatchResRefRenameAsync` before it opens.
+
+Both the preview and the write apply the same case-preservation transform when `PreserveCase` is set (see Case Preservation below), so preview always matches what gets written.
+
+### Case Preservation (#2180)
+
+Content replace preserves each match's case by default. `CaseStyle` (Radoub.Formats `Search/CaseStyle.cs`) is a pure helper: `Detect(matchedText) → {AllUpper, AllLower, TitleCase, Mixed}` and `Apply(kind, replacement)`. `SearchProviderBase.ReplaceInString` is the single write chokepoint (four wrappers funnel through it, incl. `ReplaceResRef`); it applies `CaseStyle.Apply(Detect(MatchedText), ReplacementText)` when `op.PreserveCase` is true, **gated off for `FieldType == SearchFieldType.ResRef`** (ResRefs and the filename virtual field stay lowercase). `PendingChange.ComputedNewFieldValue` mirrors the same call so preview == write. Mixed/ambiguous spans fall back to verbatim.
+
+`louis`/`Louis`/`LOUIS` → `lewie`/`Lewie`/`LEWIE`. The flag rides on `ReplaceOperation.PreserveCase` (model default false) and `BatchReplacePreview.PreserveCase`; `MarlinspikePanelViewModel.PreserveCase` defaults true and is the only consumer that sets it on. Parley's `ModuleSearchWindow` (the other `BatchReplaceService` consumer) leaves it false → verbatim, unchanged. `BuildResidualPreview` carries the flag through the post-rename residual content pass.
 
 ### IsReplaceable Bypass
 
@@ -449,9 +457,10 @@ Per-row tree selection scopes the rename. `RenameDispatchHelpers.PopulateReferen
 
 ```
 DispatchResRefRenameAsync(preview, selectionFilter)
-  → BuildRenamePlansFromPreview  (filename matches → plans)
-  → RenameConfirmDialog(plans)  (#2346: confirm before touching files; Cancel aborts)
-  → auto-suffix dialog per plan (if Validation.AutoSuffixApplied)
+  → BuildRenamePlansFromPreview  (filename matches → plans; rejectedReasons sink)
+  → RenameConflictSummary.Build(plans, rejected)  (#2179/#2182: buckets into rename/suffixed/skipped)
+  → if summary.HasConflicts: RenameConflictDialog(summary)  (Continue/Cancel)
+    else: RenameConfirmDialog(plans)  (#2346: lightweight confirm; Cancel aborts)
   → PopulateReferencesAsync(plans, moduleDir, includeNss, criteria, allowedFilePaths)
   → CaptureSnapshots(paths)  (mtime+size for preflight)
   → ResRefRenameOrchestrator.ExecuteAsync(plans, moduleName, snapshots)
@@ -476,10 +485,10 @@ Rollback (on any Phase 3+ exception):
 ### Known Gaps (filed as followups)
 
 - ~~#2178 — ITP references not yet scanned~~ (closed via PR #2221: scanner branch `ScanItpPaletteTree` walks `MAIN` + nested `LIST`; applier branch `ApplyItpPaletteNode` mirrors; `ItpSearchProvider.Replace` covers the non-rename path; `BuildResidualPreview` runs residual non-filename content rows after rename)
-- #2179 — Multi-select via row checkboxes + conflict popup (current tree is single-select)
-- #2180 — Optional case-preservation (currently always lowercases per Aurora convention)
+- ~~#2179 — Multi-select via row checkboxes + conflict popup~~ (checkboxes closed via PR #2387; consolidated `RenameConflictDialog` closed via PR #2454)
+- ~~#2180 — Case-preservation~~ (closed via PR #2454: `CaseStyle` helper, content fields preserve case by default; ResRefs stay lowercase — re-scoped from the original inverted ticket)
 - ~~#2181 — Reverse rename orphan bug when filenames are substring of each other~~ (closed via PR #2221: `FileVerifyWithRetry` retry window + .tmp residue cleanup in Phase 3c)
-- #2182 — Validator error wording clarity
+- ~~#2182 — Validator error wording clarity~~ (closed via PR #2454: auto-suffix "why" wording folded into `RenameConflictDialog`)
 - ~~#2183 — `.nss` "no editor" — wire default external editor~~ (closed via PR #2221: `ResultDispatcher` fallback chain — tool → `SettingsService.CodeEditorPath` → OS default)
 - #2184 — Auto-suffix dialog sizing/resize
 
@@ -538,4 +547,4 @@ When the user presses F3/Enter, the `SearchBar.NavigateToMatch` event fires. Eac
 
 ---
 
-*Page freshness: 2026-06-07* <!-- updated by PR #2221 (Marlinspike Bug Bash: ITP refs, search staleness, reverse-rename retry, .nss editor) + PR #2315 (.nss content search now live #2314) + PR #2345 (#2341 filename search honors FileTypeFilter scope; #2346 RenameConfirmDialog pre-rename confirm; .nss content-match skip banner) + PR #2387 (#2224 ComputedNewFieldValue replace-preview value; #2179 RenameScopeSelection checkbox-per-row scope + tri-state group cascade; #2182 ResRefValidator wording + rejectedReasons sink + StatusIsWarning warning-color status) -->
+*Page freshness: 2026-06-14* <!-- updated by PR #2221 (Marlinspike Bug Bash: ITP refs, search staleness, reverse-rename retry, .nss editor) + PR #2315 (.nss content search now live #2314) + PR #2345 (#2341 filename search honors FileTypeFilter scope; #2346 RenameConfirmDialog pre-rename confirm; .nss content-match skip banner) + PR #2387 (#2224 ComputedNewFieldValue replace-preview value; #2179 RenameScopeSelection checkbox-per-row scope + tri-state group cascade; #2182 ResRefValidator wording + rejectedReasons sink + StatusIsWarning warning-color status) + PR #2454 (#2180 CaseStyle case-preserving content replace, default on, ResRef-gated; #2179/#2182 consolidated RenameConflictDialog replaces per-collision AutoSuffixCollisionDialog loop, now deleted; #2389 Trebuchet recent-files exclusion documented) -->

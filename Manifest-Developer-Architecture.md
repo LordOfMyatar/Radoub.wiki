@@ -208,21 +208,32 @@ sequenceDiagram
 sequenceDiagram
     participant User
     participant MW as MainWindow
+    participant BS as BackupService
     participant JW as JrlWriter
+    participant AF as AtomicFile
 
     User->>MW: File → Save (Ctrl+S)
-    MW->>MW: Check _currentJrl not null
-    MW->>JW: JrlWriter.Write(jrl, filePath)
-    JW-->>MW: Success
-    MW->>MW: _isDirty = false
-    MW->>MW: UpdateTitle()
-    MW->>MW: UpdateStatus("Saved")
+    MW->>MW: Check _currentJrl not null, not read-only
+    alt First save of this file this session
+        MW->>BS: BackupFilesAsync([path], moduleName)
+        BS-->>MW: snapshot in ~/Radoub/Backups/
+        MW->>MW: _backedUpThisSession.Add(path)
+    end
+    MW->>JW: JrlWriter.Write(jrl, path + ".tmp")
+    MW->>AF: AtomicFile.Replace(tmp, path, backupPath: null)
+    AF-->>MW: single File.Move(overwrite:true)
+    MW->>MW: ClearDirty(), UpdateTitle(), UpdateStatus("Saved")
 ```
 
-**Key Points**:
+**Atomic save + backup (#2253)**:
 - Save blocked when file is read-only (lock not held)
-- Dirty flag cleared on success
-- Title updated to remove asterisk
+- Writes to a sibling temp file (`path + ".tmp"`, same volume) then swaps via `Radoub.Formats.Common.AtomicFile.Replace` (single `File.Move(overwrite:true)`) — the original is never missing mid-write. The previous direct write to `_currentFilePath` could corrupt the journal if `JrlWriter.Write` failed partway.
+- **No in-module `.bak`** (`backupPath: null`): a journal module holds exactly one `.jrl`, so backups must not clutter the module folder.
+- Instead, a **once-per-session** snapshot goes to the shared `~/Radoub/Backups/{module}/{timestamp}/` (under `BackupCleanupService` retention) via `BackupService.BackupFilesAsync`, gated by `_backedUpThisSession`. Atomic write protects every save; the backup is a per-file-per-session safety net, not a per-save copy.
+- Backup is best-effort — a failed snapshot logs WARN but does not block the save.
+- Dirty flag cleared on success; title asterisk removed.
+
+The dead unwired `Ctrl+Shift+S` "Save As - future feature" stub was removed (#2253) — Manifest has no Save As.
 
 ---
 
@@ -361,6 +372,13 @@ private void OnCategoryNameChanged(object? sender, RoutedEventArgs e)
 }
 ```
 
+**Duplicate entry-ID handling (#2253)**: `OnEntryIdChanged` resolves a collision by bumping to the next free ID rather than reverting the edit. Two pure helpers (static, unit-tested via `MainWindow.X`):
+
+- `IsEntryIdDuplicate(category, editing, proposedId)` — true if another entry in the same category already uses `proposedId` (the entry being edited never counts against itself).
+- `NextFreeEntryId(category, editing, proposedId)` — increments `proposedId` by 1 until free.
+
+Entries are spaced by 100 on add, so a +1 bump drops the moved entry just after the colliding one (or fills a gap) — better UX than rejecting the input. The box is updated to the resolved ID with `_isUpdatingPanel` guarded, and the status bar reports the substitution.
+
 ---
 
 ## TLK Resolution
@@ -461,7 +479,7 @@ Located in `Manifest.Tests/` (xUnit framework):
 | **SpellCheckServiceTests** | 13 | Dictionary loading, word checking, suggestions |
 | **CommandLineServiceTests** | 15 | Argument parsing, help/safemode/file/quest/entry flags |
 | **EditOpsTests** | 9 | Edit operations (tag generation + TryMutateWithRollback guard #2254) |
-| **PropertyPanelTests** | 5 | Property panel population and change handling |
+| **PropertyPanelTests** | 13 | FormatStrRef + IsEntryIdDuplicate/NextFreeEntryId duplicate-ID logic (#2253) |
 
 **Running Tests**:
 ```bash
@@ -488,5 +506,5 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-05-30* <!-- PR #2316 (#2254): TryMutateWithRollback in Add Category/Entry flows, async lifecycle hygiene; EditOpsTests 6→9 -->
+*Page freshness: 2026-06-07* <!-- PR #2410 (#2383 sprint, #2253): atomic JRL save (temp + AtomicFile.Replace) with once-per-session backup to ~/Radoub/Backups/ (no in-module .bak); OnEntryIdChanged bumps duplicate IDs to next free via IsEntryIdDuplicate/NextFreeEntryId; dead Ctrl+Shift+S stub removed; PropertyPanelTests 5→13. Undo/Redo deferred to Epic #2231. Prior PR #2316 (#2254 TryMutateWithRollback) -->
 
