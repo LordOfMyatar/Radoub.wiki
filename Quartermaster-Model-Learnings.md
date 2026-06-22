@@ -30,7 +30,7 @@ All mesh types inherit from `MdlTrimeshNode` and share a **512-byte (0x200) mesh
 | Type | Flag | Extension Size | Purpose | Static Preview |
 |------|------|----------------|---------|----------------|
 | **Trimesh** | 0x00000021 | None | Basic textured triangle mesh | Full render |
-| **Skin** | 0x00000061 | 0x64 bytes | Skeletal animation mesh | Bind-pose only (no bone weighting) |
+| **Skin** | 0x00000061 | 0x64 bytes | Skeletal animation mesh | Bind-pose when static; linear-blend skinned when animated (#2399) |
 | **Dangly** | 0x00000121 | 0x0C bytes | Physics mesh (hair, cloth, flags) | Static (no physics sim) |
 | **Anim** | 0x000000A1 | Variable | Vertex animation frames | First frame only |
 | **AABB** | 0x00000221 | Variable | Collision detection tree | Skipped (not rendered) |
@@ -43,7 +43,7 @@ Vertex data in raw section: position (3 floats), normal (3 floats), UV (2 floats
 
 ### Skin Mesh
 
-Trimesh + bone weight/index arrays + inverse bind-pose transforms. **Critical lesson**: For static preview, use bind-pose vertices directly (same as trimesh). The inverse bind matrices (`m_aQBoneRefInv`/`m_aTBoneRefInv`) are for runtime animation only. Learned by comparing against NWNExplorer's approach (#1519).
+Trimesh + bone weight/index arrays + inverse bind-pose transforms. **Static preview** uses bind-pose vertices directly (same as trimesh) — at bind pose every skin matrix collapses to the mesh's bind-world transform, so unanimated skins are unchanged (the #1519 lesson still holds for the static case). **Animated preview** (#2399) now applies linear-blend skinning so skin bodies (robes, snakes) deform with the animated skeleton instead of freezing at bind pose. The stored `m_aQBoneRefInv`/`m_aTBoneRefInv` arrays remain unused — inverse bind is recomputed from the bind-pose hierarchy (matching rollnw and nwn_mdl_webviewer). See `Radoub.UI/Services/SkinDeformer.cs` + `SkinMatrixBuilder.cs`.
 
 Two **separate** raw data arrays (NOT interleaved):
 - `m_pafSkinWeights`: 4 floats per vertex (16 bytes)
@@ -113,6 +113,24 @@ Read `module.ifo` HakList to determine active HAKs — scan only those, not all 
 
 Model and texture caches must be cleared when switching modules. Stale HAK configuration persisting across module loads causes texture corruption (bat wings reversed, #1867).
 
+### 16-Character ResRef Truncation at Lookup (#2029)
+
+Aurora caps ResRefs at 16 characters and truncates both stored resource names and the references that point at them. A model can therefore reference a >16-char texture whose stored resource is the truncated form — e.g. the CEP dire tiger's mesh bitmap `N_Tiger_LaoHu02_D` (17 chars) resolves to the stored `N_Tiger_LaoHu02_` (16 chars). `GameResourceResolver` now truncates lookup keys to 16 chars (`NormalizeResRef`) at `FindResourceWithSource`/`FindBaseResource`, matching the engine. Without this, the lookup missed and the preview fell back to the wrong model-name texture (the dire-tiger "holes"). Symptom signature: a creature renders with black gaps/wrong texture while its named texture exists in a HAK under a 16-char name.
+
+### Preview Warnings: Compute from Rendered Meshes Only (#2029)
+
+The "using base-game textures" warning and the mesh-skip status must be derived from the **rendered** mesh set, not all `GetMeshNodes()`. `Render=false` bone/internal meshes carry stub bitmaps (often the model name, e.g. boar legs use `c_boar`) that resolve to a base-game stub no visible surface uses. Including them produced a false "base-game textures" warning. The flag is also computed in a single pass over the final texture set (not inside the cache-gated load loop) so it does not flicker across reloads when a texture was already cached.
+
+### Mesh Visibility = Render Flag Only; No Vertex-Count Heuristic (#2498)
+
+Mesh visibility is now gated solely by `MeshVisibility.ShouldRender(render, vertexCount, faceCount)` — render iff the MDL `Render` flag is set and the mesh has geometry. This matches the Aurora engine (nwnexplorer `MdlRtNode.cpp` gates on `m_ulRender`; borealis renders every mesh node honoring its `render` bool). No vertex-count or shared-bitmap test.
+
+The removed `MeshSkipHeuristic` (#1676/#2057) had skipped tiny (<30 vert) trimeshes sharing a skin bitmap, on the assumption they were bone-visualization overlays. A census of all creature MDLs showed that assumption is false: real cosmetic parts routinely reuse the body texture — humanoid hands/necks/hair (e.g. Antoine's `lhand_g`/`rhand_g`/`Hair_bangs`), dragon spikes/fins, snake tongues are all `<30 verts`, share the body bitmap, and are `Render=true`. The heuristic hid ~2857 such `Render=true` meshes across ~442 skinned models. The true bone-viz-vs-real signal is *spatial coincidence with the skin surface*, which no cheap proxy (verts/bitmap/name) captures without false positives — so the heuristic was removed rather than re-tuned. The feared #1676/#2057 z-fighting did not regress (beholder construction boxes now render but are not visually objectionable). **Do not reintroduce a vertex-count/bitmap skip.**
+
+### MdlReader Must Be Thread-Safe (#2510)
+
+`MdlBinaryReader`/`MdlAsciiReader` hold per-parse mutable state (`BinaryReader`, pointer base, raw-data buffers). `ModelService` holds one shared `MdlReader`, and the #1485 background wing/tail loader calls `LoadModel` concurrently with the main render's parse. A shared reader corrupted that state mid-parse, truncating the node tree (dire tiger 24→19 meshes → exploded geometry) and caching the bad model for the session. Fix: `MdlReader.Parse` constructs a fresh `MdlBinaryReader`/`MdlAsciiReader` per call. Symptom signature: intermittent garbled/exploded model that renders correctly after reopening (a fresh parse).
+
 ---
 
 ## Rendering Pipeline
@@ -175,9 +193,11 @@ Skin extension header (0x64 bytes at meshHeader + 0x200):
 
 **Quaternion storage**: (W,X,Y,Z) on disk → converted to `Quaternion(X,Y,Z,W)` in code.
 
-**NodeToBoneMap**: Maps node indices to bone slot indices. Per-vertex bone references are node indices that go through this map to index into the quaternion/translation arrays.
+**NodeToBoneMap**: Maps node indices to bone slot indices (`NodeToBoneMap[depthFirstNodeIndex] = boneSlot`, root at index 0; -1 for non-bone nodes). Per-vertex `m_pasSkinBoneRefs` are **bone slots** indexing the quaternion/translation arrays directly. Inverting this map gives slot → bone node name, populated post-parse into `MdlSkinNode.BoneNodeNames` (#2399) — the bridge the renderer needs to find a slot's animated bone. `m_asBoneNodeNumbers` (the stored slot→node table) is not parsed; the inverted NodeToBoneMap supplies the same data.
 
-**Key lesson**: These transforms are inverse bind-pose for animation. Static preview ignores them entirely — vertices are already in bind-pose space.
+**Key lesson (static)**: The stored inverse bind-pose transforms (`m_aQBoneRefInv`/`m_aTBoneRefInv`) are NOT used — static preview keeps vertices in bind-pose space, and animated preview recomputes inverse bind from the hierarchy.
+
+**Key lesson (animation, #2399)**: Skin transform in System.Numerics row-vector order is `v · meshBindWorld · inverse(boneBindWorld) · boneAnimWorld`. Two gotchas that pass bind-pose/rigidity unit tests but distort under animation: (1) the matrix multiply ORDER — a swapped order collapses to the right answer at bind pose only; use an order-sensitive test (offset bone + animated rotation). (2) A composite holds duplicate bone names (skeleton's `torso_g` AND a grafted robe's `torso_g`) — resolve a skin's bones to the part's OWN grafted clones (`MdlSkinNode.BoneNodes`, set in `MdlPartComposer.BindSkinBonesWithinSubtrees`), not by global name lookup.
 
 ---
 
@@ -209,6 +229,17 @@ Measured overlaps by race:
 ### Composite Mesh Reparenting
 
 Body part meshes must be reparented to prevent double-transform when applying hierarchy transforms (#1153).
+
+### Wings and Tail (#1485)
+
+Wings (`Wings_New` / `wingmodel.2da`) and tail (`Tail_New` / `tailmodel.2da`) are standalone supermodel MDLs named by the 2DA `MODEL` column — not `{prefix}_{part}` body parts. Key facts learned:
+
+- **Attach to a named bone, not the root.** The wing/tail MDL is authored at local origin (Z≈0) and the body skeleton (`pmh0`) carries a dedicated `wings` bone (upper back, under `torso_g`) and `tail` bone (rear, under `pelvis_g`). Graft the subtree under that bone — grafting at the composite root puts the wings at the model origin (the creature's feet).
+- **Preserve the authored texture.** Unlike body parts, wing/tail meshes carry their own correct bitmap (`c_dmsucubus`, `c_wingsangel`, `c_oldwara`). The body-part name-override rule does NOT apply here — overriding points the renderer at the non-existent model resref and the wings render grey.
+- **Flap = the wing MDL's own animations, merged by name.** Wing/tail MDLs ship a full animation set named to match the body (`cwalkf`, `cidle`, ...), keyframing their internal bones. The renderer plays one animation by node-name pose; merge each wing animation's keyframed nodes INTO the same-named body animation so one playhead drives both. The skeleton supermodel merge (dedup-by-name) is wrong here — it drops the wing's `cwalkf`. Load wings/tail with supermodel anims so inheritors (`c_tail_brs` → `c_tail_sil`, 0 own anims) still flap.
+- **WING_TAIL_SCALE** (`appearance.2da`, default 1.0) scales the grafted subtree root.
+
+**List discrimination.** `tailmodel.2da` reuses the slot for mounted horses (rows 15-95+, `c_horse*`) and `c_nulltail`. The data-driven filter: a real tail MDL has a top-level node literally named `tail` (wings have `wings`); horses have `horsebody`/`horsetail` (≠ `tail`) and 40+ nodes. `ModelService.HasConnectorNode` + `IsRealAttachment` filter `GetAllTails`/`GetAllWings`. No hardcoded name lists — verified identical on base-game and CEP3 model variants.
 
 ---
 
@@ -272,6 +303,12 @@ Textures matching `_body`, `_head`, `_neck`, `_hand` patterns render behind armo
 | Too dark compared to toolset | No gamma correction | pow(1/1.6) + ambient boost | #1583 |
 | 146 models render wrong | Render=false meshes displayed | Honor MDL Render flag | #1866 |
 | Head shading misaligned / faceted bodies | Wrong normal source per mesh kind; too-strong directional light | Per-mesh strategy (smoothgroup-aware vs stored) + vertex welding + texture-dominant lighting | #2026 |
+| Wings at the creature's feet | Grafted at composite root (model origin) instead of the body's back-attach bone | Attach under the skeleton's named `wings`/`tail` bone via `FindBoneByName` | #1485 |
+| Wings render grey/untextured | Body-part bitmap override clobbered the wing's authored texture with the model resref | Preserve the mesh `Bitmap`; tag part type without overwriting | #1485 |
+| Horses/liches in the tail dropdown | `tailmodel.2da` reuses the slot for mounts; no filter | Filter by top-level `tail` connector node (`HasConnectorNode`) | #1485 |
+| Wing/tail filter never ran | `SetDisplayService` (starts list population) called before `SetModelService` | Reorder service init; resolve `_modelService` inside the population task | #1485 |
+| Hands/hair/spikes/tongues missing | 30-vertex shared-bitmap skip heuristic hid real parts reusing the body texture | Remove the heuristic; gate on the Render flag only (`MeshVisibility.ShouldRender`) | #2498 |
+| Intermittent exploded/garbled model | Shared `MdlReader` raced by the #1485 background loader corrupted a parse | Per-parse fresh reader (thread-safe `MdlReader.Parse`) | #2510 |
 
 ### Normal Source Selection (#2026)
 
@@ -323,7 +360,7 @@ NWN MDL encodes surface smoothing in two incompatible ways. Picking the wrong da
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| Skeletal animation | Not implemented | Skin meshes render in bind-pose only |
+| Skeletal animation (skin meshes) | Implemented (#2399) | Linear-blend skinning; skin bodies deform with the animated skeleton |
 | Physics simulation | Not implemented | Dangly meshes rendered static |
 | Vertex animation | Not implemented | Anim meshes use first frame only |
 | Backface culling | Disabled | NWN models have inconsistent winding |
@@ -368,7 +405,8 @@ NWN MDL encodes surface smoothing in two incompatible ways. Picking the wrong da
 | #1748 | #1519 | Skin mesh (dragon wings) fix |
 | #1866 | #1754 | Standalone model Render flag |
 | #1877 | #1867 | CEP texture cache invalidation |
+| #2502 | #1485 | Wings & tail in 3D preview (named-bone attach, texture preserve, anim merge, list filter) |
 
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-06-21*

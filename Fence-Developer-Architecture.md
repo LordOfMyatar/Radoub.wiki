@@ -23,6 +23,11 @@ Fence/
 ├── Fence/
 │   ├── App.axaml(.cs)
 │   ├── Program.cs
+│   ├── Commands/ (undo command classes, #2255)
+│   │   ├── AddStoreItemsCommand.cs / RemoveStoreItemsCommand.cs
+│   │   ├── SetInfiniteCommand.cs / SetResRefCommand.cs
+│   │   ├── AddVariableCommand.cs / RemoveVariablesCommand.cs
+│   │   └── BuyRestrictionsSnapshot.cs (BuyMode enum + whole-state snapshot)
 │   ├── Controls/
 │   │   └── StoreItemExtrasPanel.axaml(.cs) (Fence-only companion to shared ItemDetailsPanel)
 │   ├── Converters/
@@ -38,6 +43,7 @@ Fence/
 │   │   ├── MainWindow.Scripts.cs (partial - script browser)
 │   │   ├── MainWindow.StoreBrowser.cs (partial - store browser panel)
 │   │   ├── MainWindow.StoreOperations.cs (partial - store editing)
+│   │   ├── MainWindow.Undo.cs (partial - undo/redo wiring, #2255)
 │   │   ├── MainWindow.Variables.cs (partial - variable editing)
 │   │   └── SettingsWindow.axaml(.cs)
 │   ├── ViewModels/
@@ -514,6 +520,29 @@ Flow: `UI Change → MarkDirty() → Title bar asterisk + save prompt on close`
 
 ---
 
+## Undo/Redo (#2255, epic #2231)
+
+Fence is a blueprint editor → **document/whole-field undo**: Ctrl+Z always undoes at the document level (no TextBox-focus guard), and each field edit becomes one undo step. Built on the shared `Radoub.UI.Undo` types (`UndoRedoManager`, `RecordedFieldEditCommand<T>`, `RelayUndoableCommand`, `IUndoableCommand`). Wiring lives in `MainWindow.Undo.cs`; per-collection command classes live in `Fence/Commands/`.
+
+**Source-of-truth note**: Unlike Relique (VM-bound), Fence's store-property controls are NOT bound to a ViewModel — the control's own value is the live state, and the UTM model is rebuilt from the UI at save (`UpdateStoreFromUI`). So field/flag undo setters drive the control directly; inventory and variable commands operate on the single UI `ObservableCollection`, with no parallel model list to keep aligned during editing.
+
+**Coverage**:
+
+| Edit | Mechanism |
+|------|-----------|
+| Text fields (name, tag, prices, scripts, comment) | `WireFieldUndo` — snapshot on GotFocus, record `RecordedFieldEditCommand<string>` on LostFocus/Enter |
+| Flags (BlackMarket, MaxBuyPrice, LimitedGold) | `WireFlagUndo` — baseline tracked on the control; `_suppressFlagUndo` re-entrancy guard |
+| Script browse/clear (programmatic Text set) | `RecordProgrammaticFieldEdit` (commits any focused edit first) |
+| Inventory add/remove (incl. double-tap) | `AddStoreItemsCommand` / `RemoveStoreItemsCommand` (batch = one step; remove restores positions) |
+| Infinite toggle (cell, set/clear, set-all) | `SetInfiniteCommand` (captures each item's prior value) |
+| Inline ResRef grid edit | `SetResRefCommand` via DataGrid `PreparingCellForEdit` / `CellEditEnding` |
+| Variables add/remove | `AddVariableCommand` / `RemoveVariablesCommand` |
+| Buy restrictions (mode + checkboxes) | whole-state `BuyRestrictionsSnapshot` wrapped in `RelayUndoableCommand`; bulk ops suppress per-checkbox recording via `_suppressBuyRestrictionsUndo` |
+
+**Lifecycle**: `_undo.StateChanged` refreshes the Edit-menu Undo/Redo enablement + hint text and marks the document dirty. History is cleared per document (`_undo.Clear()` on new/open/close). Ctrl+Z/Y are dispatched from `OnWindowKeyDown` and commit any pending focused field edit before undoing. The buy-restrictions baseline is reset after load via `ResetBuyRestrictionsBaseline()`.
+
+---
+
 ## Window Lifecycle and Event Cleanup
 
 Fence's `MainWindow.OnWindowClosing` is the single shutdown chokepoint. It runs once per window (gated by `_isClosing`) and performs cleanup in this order:
@@ -674,4 +703,4 @@ Use `[Fence]` prefix (changes tracked in Fence CHANGELOG):
 
 ---
 
-*Page freshness: 2026-06-07* <!-- updated by PR #2410 (#2383 sprint): #2153 StoreItemExtrasViewModel read-only projection replaces direct StoreItemViewModel binding (SetStoreItemExtras + Detach); #2255 SaveAsAsync awaited in close path (no save-on-close race) + _storePaletteCache disposed on close; #2307 OnNewClick deselects browser row. Prior PR #2330 (#2293 shared VariablesPanel) -->
+*Page freshness: 2026-06-19* <!-- updated by PR #2512 (#2422 palette-category combo migrated onto shared Radoub.UI PaletteCategoryComboBinder — deleted Fence _storeCategories index-map + FindIndex select + index-based save read-back; PopulateCategoryDropdownFromList/PopulateStoreProperties/UpdateStoreFromUI now call Populate/SelectById/GetSelectedId; PaletteID save uses selected category Id not dropdown index. #2418 New Store flow: new NewStoreWindow modal (Name/Tag/ResRef + sync-all-three checkbox, BlueprintNamingService-sanitized, select-all on focus) replaces hardcoded "New Store"/new_store; OnNewClick now async — shows dialog, builds store, saves immediately, drops to file + selects F4 row via BrowserSaveNotifier.NotifyOrAddAsync (upgraded from NotifyAsync which no-op'd on new files). Empty-Tag validation gap fixed (Create was enabled but no-op'd). Pre-existing gap #2516 (New lacks discard-confirm). Save still OS picker — #2515 module-default) + PR #2504 (#2383 sprint close-out, #2255 final part): Undo/Redo wired across all editable fields per epic #2231 — document/whole-field undo via shared UndoRedoManager + RecordedFieldEditCommand/RelayUndoableCommand; Fence/Commands/ adds AddStoreItemsCommand, RemoveStoreItemsCommand, SetInfiniteCommand, SetResRefCommand, Add/RemoveVariablesCommand, BuyRestrictionsSnapshot; MainWindow.Undo.cs wiring; disabled Edit-menu stubs replaced. Prior PR #2410 (#2383): #2153 StoreItemExtrasViewModel projection; #2255 SaveAsAsync awaited + _storePaletteCache disposed; #2307 OnNewClick deselects browser row. Prior PR #2330 (#2293 shared VariablesPanel) -->

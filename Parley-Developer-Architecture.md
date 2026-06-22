@@ -415,7 +415,7 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 | Service | Purpose |
 |---------|---------|
 | **TreeRefreshCoordinator** | Unified tree refresh with state machine (Idle→Refreshing→RestoringState→Idle), composite key selection matching, and fallback chain (#2050) |
-| **PropertyAutoSaveService** | Auto-save property changes (uses TreeRefreshCoordinator) |
+| **PropertyAutoSaveService** | Auto-save property changes (uses TreeRefreshCoordinator). Applies `PropertyFlushGuard` via `getLastPopulatedNode` — refuses to flush when the panel's source node ≠ the selected node, so a focus-change save cannot write stale TextBox text onto the wrong node (#2521; mirrors the #2382 guard on SaveCurrentNodeProperties) |
 | **ScriptParameterUIManager** | Parameter UI row management |
 | **ParameterValidationService** | Duplicate key validation, theme-aware error colors |
 | **ParameterPersistenceService** | UI-to-model sync, auto-trim, parameter caching |
@@ -433,9 +433,11 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 |---------|---------|
 | **ConversationSimulatorViewModel** | Core conversation state and properties (3 partials) |
 | **ConversationSimulatorViewModel.ConversationFlow** | StartConversation, AdvanceConversation, SelectReply |
-| **ConversationSimulatorViewModel.CoverageAnalysis** | Path tracking, entry/reply coverage calculation |
+| **ConversationSimulatorViewModel.CoverageAnalysis** | Path tracking, entry/reply coverage calculation. Builds both a full-subtree reply map (`CollectRepliesUnderNode`) and a direct-child map (`CollectDirectReplies`) per start entry (#482) |
 | **ConversationManager** | Low-level dialog traversal logic |
-| **CoverageTracker** | Persists visited node tracking per dialog file |
+| **CoverageTracker** | Persists visited node tracking per dialog file. `GetCoverageStats` returns per-entry direct-child coverage alongside subtree coverage; reports per-entry totals even for never-visited files (0/N not 0/0) (#482) |
+
+The start-entry selection menu shows dual coverage per entry: `(x/y direct, x/y all)`. The 4 TTS toggles (TtsEnabled, TtsRate, AutoSpeak, AutoAdvance) persist via SettingsService/EditorPreferencesService and are restored on simulator reopen (#1570).
 
 ```mermaid
 sequenceDiagram
@@ -474,6 +476,8 @@ sequenceDiagram
 | **TtsServiceFactory** | Creates platform-appropriate TTS service |
 
 All command-line TTS backends (Espeak / MacOsSay / Piper) and the external-editor / Manifest launch paths build process arguments via `ProcessStartInfo.ArgumentList` (per-token, no shell escaping) so spoken text and paths with spaces or shell metacharacters pass verbatim (#2260). Each command service exposes a pure `static BuildArguments(...)` returning the token list for unit testing.
+
+The simulator routes text through `Radoub.Formats.Tokens.TokenParser.GetSpeechText` before speaking (#1570): markup tags are stripped but inner content of highlight/color tokens is kept; standard tokens resolve via `TokenDefinitions.SpeechPlaceholders` (names → "Adventurer", pronouns → they/them/their, gendered nouns → neutral nouns; descriptive tokens fall back to the literal token name); custom tokens are dropped. The map covers both case variants of each gendered token.
 
 ```mermaid
 graph TD
@@ -1144,5 +1148,5 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-06-07* <!-- PR #2388 (#2382 sprint): #2109 full drag-drop unification (DialogDragDropValidator owns ResolveParent/AreSiblings/ResolveSiblingReorder/GetSiblingInsertIndex/IsDescendant; TreeView+FlowView thin adapters); #2357 ExternalEditorPath/ManifestPath → RadoubSettings passthrough + SettingsPathMigration; #2324 DeleteNodeRecursive reflection trampoline → typed internal; #2382 DropZoneHeightService (expanded-thread header zone) + PropertyFlushGuard (reparent data-loss). PR #2393 (#2392) TreeRefreshCoordinator lazy-load fix — reparent selects moved node not sibling. Prior: PR #2323 (#2260) AddNode rollback, UndoManager O(1) trim, TTS ArgumentList -->
+*Page freshness: 2026-06-20* <!-- PR #2519 (#2445 sprint): #482 dual coverage (CollectDirectReplies + per-entry direct/subtree in CoverageTracker); #1570 TTS persistence (4 simulator toggles via SettingsService) + TokenParser.GetSpeechText/SpeechPlaceholders; #2521 PropertyAutoSaveService flush guard (Ctrl+D stale-text capture). PR #2388 (#2382 sprint): #2109 full drag-drop unification; #2357 RadoubSettings path passthrough; #2324 DeleteNodeRecursive typed; #2382 DropZoneHeightService + PropertyFlushGuard. PR #2393 (#2392) TreeRefreshCoordinator lazy-load fix. Prior: PR #2323 (#2260) AddNode rollback, UndoManager O(1) trim, TTS ArgumentList -->
 

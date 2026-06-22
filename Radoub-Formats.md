@@ -31,10 +31,13 @@ Radoub.Formats provides .NET 9.0 parsers for Aurora Engine binary formats used b
 | [UTP](Radoub-Formats-UTP) | .utp | Placeable Blueprint (GFF-based) | Yes | Yes |
 | [UTD](Radoub-Formats-UTD) | .utd | Door Blueprint (GFF-based) | Yes | Yes |
 | [ARE](Radoub-Formats-ARE) | .are | Area Properties + Tile Layout (GFF-based) | Yes | Yes |
+| [ITP](Bioware-Legacy-PaletteITP_Format) | .itp | Palette category tree (GFF-based; nested categories) | Yes | Yes |
 | BIC | .bic | Player Character (extends UTC with player fields) | Yes | Yes |
 | IFO | .ifo | Module information file (GFF-based) | Yes | Yes |
 | FAC | .fac | Faction reputation table | Yes | Yes |
 | SSF | .ssf | Soundset file | Yes | No |
+| MDL | .mdl | Model geometry (binary + ASCII); creature/placeable preview | Yes | No |
+| MTR | .mtr | NWN:EE material file (PBR shader/texture bindings; restype 3007) | Yes | No |
 
 ---
 
@@ -59,10 +62,13 @@ Radoub.Formats/
 ├── Utp/           # UTP placeable blueprint reader/writer
 ├── Utd/           # UTD door blueprint reader/writer
 ├── Are/           # ARE area properties + tile layout reader/writer
+├── Itp/           # ITP palette category tree reader/writer (nested categories)
 ├── Bic/           # BIC player character reader/writer (extends UTC)
 ├── Ifo/           # IFO module information reader/writer
 ├── Fac/           # FAC faction reputation reader/writer
 ├── Ssf/           # SSF soundset reader
+├── Mdl/           # MDL model reader (binary + ASCII); materialname = trimesh texture3 (#2496)
+├── Mtr/           # MTR material reader (texture0 = diffuse; restype 3007, #2496)
 ├── Gff/Variable/  # VarTableHelper for local variable read/write
 └── Search/        # Module-wide search engine (Marlinspike)
     ├── Models/    # SearchCriteria, SearchMatch, FieldDefinition, enums
@@ -311,6 +317,7 @@ Common resource type constants are defined in `ResourceTypes`:
 | `Tlk` | 2018 | .tlk | Talk table |
 | `Utm` | 2030 | .utm | Store/Merchant |
 | `Bic` | 2042 | .bic | Player Character |
+| `Mtr` | 3007 | .mtr | NWN:EE material file (#2496) |
 
 See [ResourceTypes.cs](https://github.com/LordOfMyatar/Radoub/blob/main/Radoub.Formats/Radoub.Formats/Common/ResourceTypes.cs) for full list.
 
@@ -681,4 +688,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-06-14* <!-- updated by PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) + PR #2328 (#2291 PlaceableAppearanceService — placeables.2da model/display name, StrRef→TLK with LABEL fallback) + PR #2454 (#2180 CaseStyle case-preserving content replace at SearchProviderBase.ReplaceInString chokepoint, ReplaceOperation.PreserveCase, ResRef-gated) -->
+*Page freshness: 2026-06-22* <!-- updated by PR #2554 (#2544 MdlBinaryReader.TypeParsing.ParseEmitterNode now decodes the EmitterFlags bitfield (0x144) into discrete bools — P2P/P2PSel(→P2PBezier)/AffectedByWind/Bounce/Random/Inherit/InheritLocal/IsSplat/InheritPart, rollnw EmitterFlag bit constants — and stringifies the spawnType uint (0x84); previously the binary path dropped these while ASCII populated them, so the same emitter yielded different MdlEmitterNode state on the two paths. IsTinted 0x0008 / InheritVel 0x0080 stay UI-compiler-consumed) + PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) + PR #2328 (#2291 PlaceableAppearanceService — placeables.2da model/display name, StrRef→TLK with LABEL fallback) + PR #2454 (#2180 CaseStyle case-preserving content replace at SearchProviderBase.ReplaceInString chokepoint, ReplaceOperation.PreserveCase, ResRef-gated) + PR #2474 (#2280 ItpReader/PaletteCategoryNode preserve categories nested under categories — Children collection + FlattenCategories/GameDataService.ExtractCategories recursion; #2301 new ItpWriter round-trips ITP, guards empty-ResRef blueprint + unknown node subtype; format-layer M1 of ITP palette editor, M2 #2476 / M3 #2477) + PR #2499 (#2496 new Mtr/ reader: MtrFile/MtrReader parse NWN:EE .mtr ASCII — texture0=diffuse, renderhint, params; ResourceTypes.Mtr=3007; MDL materialname now parsed — binary captures trimesh texture3 slot per rollnw, ASCII gains materialname case. Foundation for #2482 white-model fix C/D) -->
