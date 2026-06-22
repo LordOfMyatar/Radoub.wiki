@@ -176,6 +176,8 @@ The new item opens in the editor when the wizard finishes (toggle in Settings).
 
 The editor groups item data into sections.
 
+Relique supports document-level undo/redo. **Edit > Undo** / **Redo** (`Ctrl+Z` / `Ctrl+Y`) step through field edits, property add/remove/edit, icon and model-part changes, and variable edits. The menu items name the action being undone (for example, "Undo edit name").
+
 ### Basic properties
 
 | Field | Description |
@@ -229,9 +231,16 @@ Collapsible section for visual customization:
 | **Item Icon** | **Browse** opens the icon picker, which renders icons at proportional inventory-slot sizes |
 | **Model Parts** | Three numeric indices (Part 1, 2, 3) for the 3D model |
 | **Colors** | Cloth 1/2, Leather 1/2, Metal 1/2 — numeric input, swatch preview, and **Browse** for the color picker |
-| **3D Preview** | Static 3D render of the current model with **Front / Back / Left / Right / Reset** view presets (shows "No 3D model" when no mesh is available) |
+| **3D Preview** | Interactive 3D render of the current model (shows "No 3D model" when no mesh is available) |
 
-The 3D preview supports simple weapons, layered items (single MDL plus Cloth1/2 PLT colors), composite weapons (three ResRefs joined), and armor (full `ArmorParts` set on the `pmh0` mannequin with all six PLT colors). Armor base types reveal extra armor-part fields.
+The 3D preview supports simple weapons, layered items (single MDL plus Cloth1/2 PLT colors), composite weapons (three ResRefs joined), and armor (full `ArmorParts` set on a mannequin with all six PLT colors). Armor base types reveal extra armor-part fields.
+
+Preview controls:
+
+- **Drag** with the left mouse button to rotate; **Shift+left-drag** (or middle-drag) to pan; **mouse wheel** to zoom toward the cursor.
+- Arrow keys or **W / A / S / D** rotate; **Home** resets the view.
+- Control-bar buttons: **↺ / ↻** rotate, **+ / −** zoom, **⟲** reset, and **F / B / L / R** front/back/left/right view presets.
+- **Body:** for armor only — a **Male / Female** toggle previews the armor on a male or female body. The choice persists across sessions.
 
 ### Item statistics
 
@@ -246,8 +255,8 @@ The enchantment editor uses two panels.
 - Hierarchical tree by category
 - Search box with live filtering
 - Category filter dropdown
+- Checkboxes for bulk add. A property that has subtypes is an expander only — tick the individual subtypes beneath it. A property with no subtypes has its own checkbox.
 - Right-click to add
-- Checkboxes for bulk add
 
 **Assigned Properties** (right):
 
@@ -257,21 +266,15 @@ The enchantment editor uses two panels.
 
 **Controls:**
 
-- **Add** — add the selected available property
-- **Add Checked** — add all checked properties at once
-- **Edit** — modify an existing property
-- **Remove** — delete selected assigned properties
-- **Clear All** — remove all properties
+- **Add >** — adds every checked property at once, using default values.
+- **Configure…** — opens the property editor to add a single property with a chosen subtype, value, and parameter.
+- **Edit** — opens the property editor for the selected assigned property (double-clicking a row does the same).
+- **< Remove** — deletes the selected assigned properties.
+- **Clear All** — removes all properties.
 
-**Property configuration:**
+**Property editor:**
 
-Cascading dropdowns appear when you add or edit a property:
-
-```
-Property → Subtype → Cost Value → Parameter
-```
-
-Each dropdown auto-populates from the game's 2DA files based on the selection above. Click **Apply Changes** to confirm.
+**Configure…** and **Edit** open the **Configure Property** / **Edit Property** dialog. It shows the property name and searchable **Subtype**, **Value**, and **Parameter** dropdowns, each populated from the game's 2DA files based on the selection above it. A live **Preview** line shows the result as you choose. Click **OK** to apply or **Cancel** to discard — nothing changes until you click OK.
 
 The Available Properties tree filters by the selected base item type — only valid properties show.
 
@@ -313,6 +316,8 @@ Collapsible multi-line text field for internal notes. The text persists in the `
 | `Ctrl+O` | Open file |
 | `Ctrl+S` | Save |
 | `Ctrl+Shift+S` | Save As |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Y` | Redo |
 | `Ctrl+F` | Find |
 | `Ctrl+H` | Find and Replace |
 | `Ctrl+T` | Insert token (in text fields) |
@@ -394,4 +399,4 @@ Launch with `--safemode` to reset to the light theme and system fonts.
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-06-21*

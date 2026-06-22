@@ -111,7 +111,32 @@ The status bar at the top of the window shows loading progress, the current file
 
 ### Creating new stores
 
-**File > New** (`Ctrl+N`) creates an empty store with default settings. Fence prompts to save unsaved changes first.
+**File > New** (`Ctrl+N`) opens the **New Store** dialog. Fence prompts to save unsaved changes first.
+
+| Field | Description |
+|-------|-------------|
+| **Name** | Display name (required) |
+| **Tag** | Unique script identifier, 1–32 characters (A–Z, 0–9, underscore) |
+| **ResRef** | Resource reference, 1–16 lowercase alphanumeric/underscore characters |
+
+Leave **Set Tag and ResRef from the Name** checked (the default) to derive the Tag and ResRef automatically as you type the name. Uncheck it to edit Tag and ResRef yourself. Each field selects its contents when focused, so the first keystroke replaces the placeholder.
+
+Click **Create** to build the store; Fence then opens the Save dialog so you can save it to disk. **Cancel** leaves the current store untouched.
+
+### Undo and redo
+
+Fence supports document-level undo/redo. **Edit > Undo** / **Redo** (`Ctrl+Z` / `Ctrl+Y`) step through your edits one at a time, and the menu items name the action being undone (for example, "Undo edit Name" or "Undo toggle Buy Stolen Goods").
+
+Undoable edits include:
+
+- Text fields — Name, Tag, Mark Up / Mark Down, Identify Price, Max Buy Price, Store Gold, Black-Market markdown, the OnOpenStore / OnStoreClosed scripts, and the comment
+- Checkboxes — Buy Stolen Goods, Max Buy Price, Limited Gold
+- Inventory — adding and removing items, and the Infinite-stock toggle
+- Inline ResRef edits in the inventory grid
+- Buy restrictions — the mode and selected item types (undone as one step)
+- Local variables — add and remove
+
+History is per document and clears when you open or create a different store.
 
 ### Store properties
 
@@ -290,10 +315,14 @@ Trebuchet manages theme and font settings centrally (Settings > Display > Apply 
 | `Ctrl+N` | New store |
 | `Ctrl+O` | Open file |
 | `Ctrl+S` | Save |
+| `Ctrl+Shift+S` | Save As |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Y` | Redo |
 | `Ctrl+F` | Find |
 | `Ctrl+H` | Find and Replace |
 | `F3` | Find next |
 | `Shift+F3` | Find previous |
+| `Delete` | Delete selected |
 | `F4` | Toggle Store Browser panel |
 | `F5` | Toggle Item Details panel |
 | `F1` | About dialog |
@@ -340,4 +369,4 @@ Launch with `--safemode` to reset to the light theme and system fonts.
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-06-21*

@@ -63,6 +63,7 @@ The status bar shows progress: "Searching file.dlg (5/47)". Click **Cancel** to 
 | **Case Sensitive** | Match exact letter case |
 | **Regex** | Interpret the search pattern as a .NET regular expression |
 | **Whole Word** | Only match complete words (word boundaries) |
+| **Preserve case** | Match each occurrence's case when replacing — `louis` / `Louis` / `LOUIS` become `lewie` / `Lewie` / `LEWIE`. ResRefs and filenames always stay lowercase. On by default. |
 | **Category** | Filter which field types to search: Content, Identity, Script, Metadata, Variable, or All Fields |
 | **Search StrRefs** | Also search TLK-resolved text for StrRef values (requires TLK loaded). This has a performance cost for large modules. |
 
@@ -112,9 +113,9 @@ Checking **Include filename/ResRef** changes Marlinspike from a text-replace too
 - The reference scan respects your file-type checkboxes — what you see in the results is what gets replaced. Unchecking a file type removes it from both the search and the rename.
 - In addition to GFF reference fields, Marlinspike also scans:
   - DLG script parameters (`ActionParams`, `ConditionParams`) when DLG is checked
-  - `.nss` script source for the ResRef as a string literal when NSS is checked. High-confidence matches have surrounding quotes (e.g., `"target_resref"`); low-confidence matches are bare substrings and are flagged in the preview.
+  - `.nss` NWScript source when NSS is checked — matches are reported with line numbers so you can locate each reference in the script.
 - Renamed filenames are normalized to lowercase
-- The Aurora 16-character ResRef limit applies; collisions are auto-suffixed (`_2`, `_3`, etc.) with a confirmation prompt
+- The Aurora 16-character ResRef limit applies. Before any files are renamed, a confirmation dialog lists every old → new name. Name collisions are auto-suffixed (`_2`, `_3`, etc.); the dialog shows which names will rename, which were auto-suffixed, and which were skipped, so you can review the full set before committing.
 
 ### Why You Might Want to Narrow Scope
 
@@ -126,7 +127,7 @@ Sometimes you don't want every reference updated. The classic case is splitting 
 - Multiple developers may have authored references to the same resource at different times; a rename can surface or amplify inconsistencies that nobody knew existed
 - Compiled `.ncs` and 2DA references are never scanned by Marlinspike — they're always out of scope, regardless of checkbox state. If you have script binaries or 2DA columns referencing the renamed resource, you'll need to recompile or update those manually.
 
-Always run a test session of your module after a rename to verify nothing broke. Pay particular attention to `.nss` script matches flagged "low confidence" — substring matches in script source can produce false positives.
+Always run a test session of your module after a rename to verify nothing broke. Review the `.nss` script matches (shown with line numbers) to confirm each one is a real reference before committing.
 
 ---
 
@@ -262,4 +263,4 @@ Replace backups are stored in `~/Radoub/Backups/{ModuleName}/{Timestamp}/`. Each
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-05-16*
+*Page freshness: 2026-06-21*

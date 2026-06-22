@@ -222,8 +222,9 @@ Spell management per class:
 Visual customization with a 3D preview:
 
 - Left-drag rotates freely; right-drag pans; scroll zooms
-- Animation playback for available animations
+- Animation playback for available animations; skinned bodies such as robes and snakes deform with the animation
 - Body-part selection (head, torso, limbs)
+- Wings and tail selection — the dropdowns list valid wing/tail attachments and render them on the creature in the preview
 - PLT color customization (skin, hair, tattoo1/2)
 - Armor-provided body parts shown when equipped
 - Portrait selection
@@ -407,4 +408,4 @@ Launch with `--safemode` to reset to the light theme and system fonts.
 
 [Home](Home) | [Index](Index)
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-06-21*
