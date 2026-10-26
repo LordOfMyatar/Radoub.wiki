@@ -442,27 +442,37 @@ Shared logging service for all Radoub tools. Provides session-based organization
 - Log level filtering (ERROR, WARN, INFO, DEBUG, TRACE)
 - Privacy-safe path sanitization
 - Console + file output
-- Automatic session cleanup
+- Session retention cleanup (deferred — see below)
 
 **Usage**:
 ```csharp
 using Radoub.Formats.Logging;
 
-// Initialize (typically in App.axaml.cs)
-var config = new LoggerConfig
+// Configure once, in Program.Main before the UI starts
+UnifiedLogger.SetAppName("Quartermaster");
+UnifiedLogger.Configure(new LoggerConfig
 {
     AppName = "Quartermaster",
     LogLevel = LogLevel.INFO,
-    MaxSessionsToKeep = 10
-};
-UnifiedLogger.Initialize(config);
+    RetainSessions = 10
+});
 
 // Log messages
 UnifiedLogger.LogApplication(LogLevel.INFO, "Starting application");
 UnifiedLogger.LogApplication(LogLevel.ERROR, "Failed to load file", ex);
 ```
 
-**Log Location**: `~/[AppName]/Logs/[session-timestamp]/`
+**Log Location**: `~/Radoub/[AppName]/Logs/Session_[timestamp]/`
+
+### Session retention (#2647)
+
+`Configure` does **not** sweep old sessions — it runs in `Program.Main` before Avalonia starts, so a recursive session-tree delete there blocks first paint. Tools invoke cleanup after the window opens via `Radoub.UI`'s `StartupCleanupCoordinator`.
+
+`CleanupOldSessions(retainSessionCount, baseDirectory?, protectedSessionDirectory?)`:
+
+- `retainSessionCount` is a **total** including the live session, so it keeps meaning "sessions kept on disk".
+- The live session is never deleted. It is open for appending, and the sweep now runs concurrently with active logging rather than before it. `protectedSessionDirectory` defaults to the live session; protection is **not** keyed off `baseDirectory`, so naming the real log root explicitly cannot silently disarm the guard.
+- Pass the `UnifiedLogger.NoProtectedSession` sentinel to sweep a root that holds no live session (tests).
 
 **Log-level conventions**:
 - `ERROR` / `WARN`: always emitted
@@ -688,4 +698,4 @@ See format-specific pages for binary layout details:
 
 ---
 
-*Page freshness: 2026-06-22* <!-- updated by PR #2554 (#2544 MdlBinaryReader.TypeParsing.ParseEmitterNode now decodes the EmitterFlags bitfield (0x144) into discrete bools — P2P/P2PSel(→P2PBezier)/AffectedByWind/Bounce/Random/Inherit/InheritLocal/IsSplat/InheritPart, rollnw EmitterFlag bit constants — and stringifies the spawnType uint (0x84); previously the binary path dropped these while ASCII populated them, so the same emitter yielded different MdlEmitterNode state on the two paths. IsTinted 0x0008 / InheritVel 0x0080 stay UI-compiler-consumed) + PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) + PR #2328 (#2291 PlaceableAppearanceService — placeables.2da model/display name, StrRef→TLK with LABEL fallback) + PR #2454 (#2180 CaseStyle case-preserving content replace at SearchProviderBase.ReplaceInString chokepoint, ReplaceOperation.PreserveCase, ResRef-gated) + PR #2474 (#2280 ItpReader/PaletteCategoryNode preserve categories nested under categories — Children collection + FlattenCategories/GameDataService.ExtractCategories recursion; #2301 new ItpWriter round-trips ITP, guards empty-ResRef blueprint + unknown node subtype; format-layer M1 of ITP palette editor, M2 #2476 / M3 #2477) + PR #2499 (#2496 new Mtr/ reader: MtrFile/MtrReader parse NWN:EE .mtr ASCII — texture0=diffuse, renderhint, params; ResourceTypes.Mtr=3007; MDL materialname now parsed — binary captures trimesh texture3 slot per rollnw, ASCII gains materialname case. Foundation for #2482 white-model fix C/D) -->
+*Page freshness: 2026-07-20* <!-- updated by PR #2673 (#2647): UnifiedLogger.Configure no longer calls CleanupOldSessions � it runs in Program.Main before Avalonia starts, so the recursive session-tree delete blocked first paint; cleanup moved to Radoub.UI StartupCleanupCoordinator invoked from each tool Opened handler. CleanupOldSessions gained optional baseDirectory + protectedSessionDirectory: the live session is never deleted (sweep is now concurrent with active logging, not sequential-before-it) and CONSUMES a retention slot so retainSessionCount keeps meaning total-on-disk (a first cut excluded it, silently making the setting N+1). Protection is deliberately NOT keyed off baseDirectory � passing the real log root explicitly must not disarm the guard; opt out via the NoProtectedSession sentinel. Also corrected pre-existing drift on this page: the API is Configure/RetainSessions not Initialize/MaxSessionsToKeep, and logs live at ~/Radoub/[AppName]/Logs/ not ~/[AppName]/Logs/. | prior: PR #2554 (#2544 MdlBinaryReader.TypeParsing.ParseEmitterNode now decodes the EmitterFlags bitfield (0x144) into discrete bools — P2P/P2PSel(→P2PBezier)/AffectedByWind/Bounce/Random/Inherit/InheritLocal/IsSplat/InheritPart, rollnw EmitterFlag bit constants — and stringifies the spawnType uint (0x84); previously the binary path dropped these while ASCII populated them, so the same emitter yielded different MdlEmitterNode state on the two paths. IsTinted 0x0008 / InheritVel 0x0080 stay UI-compiler-consumed) + PR #2157 (BaseItemTypeService.WeaponWield/IsHeldWeapon) + PR #2222 (RadoubSettings singleton test wiring for #2051) + PR #2306 (AtomicFile.Replace shared helper #2256) + PR #2328 (#2291 PlaceableAppearanceService — placeables.2da model/display name, StrRef→TLK with LABEL fallback) + PR #2454 (#2180 CaseStyle case-preserving content replace at SearchProviderBase.ReplaceInString chokepoint, ReplaceOperation.PreserveCase, ResRef-gated) + PR #2474 (#2280 ItpReader/PaletteCategoryNode preserve categories nested under categories — Children collection + FlattenCategories/GameDataService.ExtractCategories recursion; #2301 new ItpWriter round-trips ITP, guards empty-ResRef blueprint + unknown node subtype; format-layer M1 of ITP palette editor, M2 #2476 / M3 #2477) + PR #2499 (#2496 new Mtr/ reader: MtrFile/MtrReader parse NWN:EE .mtr ASCII — texture0=diffuse, renderhint, params; ResourceTypes.Mtr=3007; MDL materialname now parsed — binary captures trimesh texture3 slot per rollnw, ASCII gains materialname case. Foundation for #2482 white-model fix C/D) -->

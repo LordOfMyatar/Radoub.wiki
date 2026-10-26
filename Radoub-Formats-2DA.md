@@ -112,6 +112,18 @@ LABEL    VALUE
 var twoDA = TwoDAReader.Parse(content);
 ```
 
+### Writing
+
+`TwoDAWriter` (added #2271) renders a `TwoDAFile` back to 2DA text, matching neverwinter.nim `twoda.nim` formatting: `2DA V2.0` header, optional `DEFAULT:` line, column-aligned rows (width = max of header and cell widths per column), `****` for null cells, CP-1252 encoding, and numeric row indices in the leftmost unnamed column. The round-trip is byte-stable (idempotent) once column widths are normalized.
+
+```csharp
+byte[] bytes = TwoDAWriter.Write(twoDA);        // CP-1252 encoded
+string text  = TwoDAWriter.WriteString(twoDA);  // rendered text
+TwoDAWriter.Write(twoDA, "out.2da");            // to a file path
+```
+
+Cells containing whitespace (or empty strings) are double-quoted; a cell containing a `"` is not representable in the 2DA format and throws `InvalidOperationException`.
+
 ---
 
 ## Common 2DA files
@@ -201,4 +213,5 @@ This is invalid because column 2 would have no name.
 
 ---
 
-*Page freshness: 2026-05-27*
+*Page freshness: 2026-06-25* <!-- updated by PR #2600 (#2271): added Writing section — TwoDAWriter renders TwoDAFile to 2DA text (neverwinter.nim formatting, CP-1252, byte-stable round-trip) -->
+

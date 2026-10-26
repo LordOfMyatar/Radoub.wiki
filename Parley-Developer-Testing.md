@@ -119,6 +119,27 @@ public void CreateDialog_InitializesCorrectly()
 - Tests run in headless mode (no actual UI window)
 - Avalonia application initialized automatically
 
+#### Pumping dispatcher-posted work (auto-advance / TTS completion)
+
+The Conversation Simulator posts follow-up work with `Dispatcher.UIThread.Post` (e.g. auto-advance after a `SpeakCompleted`). Under a plain `[Fact]` those callbacks never run. Use `[AvaloniaFact]` and pump them with `Dispatcher.UIThread.RunJobs()` after each step:
+
+```csharp
+[AvaloniaFact]
+public void StopSpeaking_WhileSpeakingPcReply_DoesNotAdvance()
+{
+    var tts = new MockTtsService();                 // ctor-injectable ITtsService seam (#2523)
+    var vm = new ConversationSimulatorViewModel(dialog, "t.dlg", tts);
+    vm.StartConversation();
+    vm.SelectReply(0); Dispatcher.UIThread.RunJobs();
+    vm.StopSpeaking();  Dispatcher.UIThread.RunJobs();
+    Assert.DoesNotContain("next entry", tts.SpokenTexts);
+}
+```
+
+- `ConversationSimulatorViewModel` takes an optional `ITtsService? ttsService = null` so tests inject `MockTtsService` (DI otherwise resolves the real platform service).
+- `MockTtsService.Stop()` fires `SpeakCompleted` like the Windows synthesizer; set `StopFiresCompleted = false` to model Piper's silent stop.
+- See `ConversationSimulatorTtsStopTests`, `ConversationSimulatorBackNavigationTests`, `ConversationSimulatorAutoAdvanceTests` (#2523/#2524).
+
 ### Async Tests
 
 **When to use**: Testing file I/O, async workflows
@@ -483,5 +504,5 @@ Tests run automatically on PR creation via GitHub Actions:
 
 ---
 
-*Page freshness: 2026-06-07* <!-- verified test count against PR #2388 pre-merge run (900 passed); added DialogDragDropTopologyTests/DropZoneHeightTests/PropertyFlushGuardTests/SettingsPathMigrationTests -->
+*Page freshness: 2026-07-08* <!-- PR #2652 (#2523/#2524): documented dispatcher-pumping pattern (RunJobs) for auto-advance/TTS-completion VM tests + ITtsService ctor seam + MockTtsService.StopFiresCompleted; added ConversationSimulator{TtsStop,BackNavigation,AutoAdvance}Tests (909 passed). Prior 2026-06-07: verified test count against PR #2388 pre-merge run (900 passed); added DialogDragDropTopologyTests/DropZoneHeightTests/PropertyFlushGuardTests/SettingsPathMigrationTests -->
 

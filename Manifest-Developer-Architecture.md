@@ -124,7 +124,13 @@ Persists user preferences to `~/Radoub/Manifest/ManifestSettings.json`:
 
 **Theme/font** (#2006): Font size, font family, and theme ID are no longer stored in per-tool settings. These are read from `RadoubSettings.SharedFontSize`, `SharedFontFamily`, and `SharedThemeId` (managed by Trebuchet).
 
-### SpellCheckService
+### SpellCheckService (shared — not Manifest-local)
+
+Lives in `Radoub.UI/Services/SpellCheckService.cs`, with its editor control at
+`Radoub.UI/Controls/SpellCheckTextBox.cs`. Manifest consumes both; it holds no local copy.
+The Manifest and Parley duplicates were removed in PR #2593 (#2551), leaving the single
+`Radoub.UI` implementation. `Manifest.Tests/SpellCheckServiceTests.cs` still covers the
+behavior Manifest depends on.
 
 Singleton service wrapping `Radoub.Dictionary` for theme-aware spell-checking:
 
@@ -165,6 +171,14 @@ if (options.QuestTag != null) { /* navigate to quest */ }
 - `--file <path>`, `-f <path>` - Open file
 - `--quest <tag>` - Navigate to quest by tag
 - `--entry <id>` - Navigate to entry by ID
+
+### JournalFieldEditor / JournalStructuralCommands
+
+Added by the undo/redo sprint (#2231 S3, PR #2469). `JournalFieldEditor` handles
+field-level edits and the focused-edit revert path; `JournalStructuralCommands` supplies the
+undoable add, delete, and reorder operations for categories and entries. Both sit in
+`Manifest/Services/` and feed the shared `Radoub.UI.Undo` `UndoRedoManager` — see the
+Undo/Redo section below.
 
 ---
 
@@ -537,5 +551,5 @@ dotnet test Manifest/Manifest.Tests/
 
 ---
 
-*Page freshness: 2026-06-14* <!-- PR #2469 (#2231 Sprint 3, #2253, #2461): Undo/Redo wired (whole-field per focus session via RecordedFieldEditCommand + structural Add/Delete commands; tunnel KeyDown; baseline from box.Text; field undo repaints panel only; per-document Clear; RefreshingCommand preserves #2254 rollback). #2461 focus-commit revert + dirty-on-type fixed via JournalFieldEditor kernel. #2253 closed (all parts). New tests: JournalFieldEditorTests (9), JournalStructuralCommandTests (7). Relique has same tunnel-key bug (#2470). Prior PR #2410 (#2253): atomic JRL save + dup-ID bump + Save As stub removed (Manifest has no Save As) -->
+*Page freshness: 2026-07-20* <!-- reviewed against source in PR #2669 post-merge. Two corrections: (1) the SpellCheckService section presented it as a Manifest service, but PR #2593 (#2551) consolidated the Manifest and Parley copies into the single Radoub.UI implementation — Manifest holds none; (2) added JournalFieldEditor and JournalStructuralCommands, present in Manifest/Services since PR #2469 but undocumented. PR #2663 changed Manifest's title bar (shared GetTitle now emits "ToolName - filename.ext") and added Help > Documentation, but this page never described either surface, so nothing there went stale. | prior: PR #2469 (#2231 Sprint 3, #2253, #2461): Undo/Redo wired (whole-field per focus session via RecordedFieldEditCommand + structural Add/Delete commands; tunnel KeyDown; baseline from box.Text; field undo repaints panel only; per-document Clear; RefreshingCommand preserves #2254 rollback). #2461 focus-commit revert + dirty-on-type fixed via JournalFieldEditor kernel. #2253 closed (all parts). New tests: JournalFieldEditorTests (9), JournalStructuralCommandTests (7). Relique has same tunnel-key bug (#2470). Prior PR #2410 (#2253): atomic JRL save + dup-ID bump + Save As stub removed (Manifest has no Save As) -->
 

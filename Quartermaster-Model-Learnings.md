@@ -51,9 +51,38 @@ Two **separate** raw data arrays (NOT interleaved):
 
 Early assumption of interleaved 24-byte records was wrong and caused data misalignment.
 
+**ASCII skin weights reference bones by NAME, not index (#2552).** The ASCII `weights`
+block is `boneName weight [boneName weight ...]` (e.g. `Wolf_ribcage 0.5 Wolf_pelvis 0.5`),
+not integer indices. The reader builds an ordered, de-duplicated slot table (`BoneNodeNames`)
+and stores the slot index per vertex. Reading these as ints collapsed every bone to slot 0 and
+left `BoneNodeNames` empty, which disabled the name-keyed skinning path (`SkinMatrixBuilder`) —
+so ASCII creatures (blinkdog and every `canine_a`-driven creature) rendered frozen. Binary skins
+resolve `BoneNodeNames` in a separate post-parse pass (`ResolveSkinBoneNames`, binary-only); the
+ASCII path populates it inline during `ParseWeightList`.
+
+**Split-vertex unroll must remap bone weights (#2552).** ASCII meshes with split vertex/tvert
+indices get unrolled into unified vertices (`UnrollSplitIndexMesh`); this rebuilds `Vertices` but
+must also rebuild `BoneWeights` per source vertex, or `BoneWeights.Length != Vertices.Length`
+trips the renderer's skinning guard and the creature freezes even with correct bone names
+(blinkdog: 199 weights vs 279 unrolled verts before the fix).
+
 ### Dangly Mesh
 
-Trimesh + per-vertex constraints (0.0=free, 1.0=fixed), displacement, tightness, period. Physics simulation not implemented in preview — rendered as static trimesh.
+Trimesh + per-vertex constraints (0=free, 255=fixed), displacement, tightness, period. Physics
+simulation not implemented in preview — rendered as static trimesh.
+
+**Binary dangly fields live at meshHeaderStart + 0x200 (#2619).** Per nwnexplorer's
+`CNwnMdlDanglyMeshNode`: `m_afConstraints` (CNwnArray at 0x270) then displacement/tightness/period
+floats. The old reader read from the post-mesh-header stream cursor instead, producing denormal
+garbage (~1e-43) and never reading the constraints array. Children parse by absolute offset, so the
+wrong cursor never corrupted siblings — the only symptom was bad scalar values on the dangly node.
+
+**Preview drape at rest = idle pose, not physics (#2619).** Dangly meshes (manes, cloth) have no
+physics sim in the preview, so at bind pose they sit un-draped. `ModelIdlePoseHeuristic` auto-plays
+the creature idle (`cpause1`) when a dangly mesh's parent chain is animated, so the parent bones
+pose it into a draped-ish shape. NOTE: the dire tiger idle rotates `Cat_head` only ~4°, so the
+visible effect is subtle — true constraint-driven sag needs a runtime spring solver (deferred to
+#2626; xoreos/nwnexplorer both leave dangly simulation unimplemented).
 
 ### Anim Mesh
 
@@ -126,6 +155,27 @@ The "using base-game textures" warning and the mesh-skip status must be derived 
 Mesh visibility is now gated solely by `MeshVisibility.ShouldRender(render, vertexCount, faceCount)` — render iff the MDL `Render` flag is set and the mesh has geometry. This matches the Aurora engine (nwnexplorer `MdlRtNode.cpp` gates on `m_ulRender`; borealis renders every mesh node honoring its `render` bool). No vertex-count or shared-bitmap test.
 
 The removed `MeshSkipHeuristic` (#1676/#2057) had skipped tiny (<30 vert) trimeshes sharing a skin bitmap, on the assumption they were bone-visualization overlays. A census of all creature MDLs showed that assumption is false: real cosmetic parts routinely reuse the body texture — humanoid hands/necks/hair (e.g. Antoine's `lhand_g`/`rhand_g`/`Hair_bangs`), dragon spikes/fins, snake tongues are all `<30 verts`, share the body bitmap, and are `Render=true`. The heuristic hid ~2857 such `Render=true` meshes across ~442 skinned models. The true bone-viz-vs-real signal is *spatial coincidence with the skin surface*, which no cheap proxy (verts/bitmap/name) captures without false positives — so the heuristic was removed rather than re-tuned. The feared #1676/#2057 z-fighting did not regress (beholder construction boxes now render but are not visually objectionable). **Do not reintroduce a vertex-count/bitmap skip.**
+
+### Mesh Transparency = Texture Type + Format, Not Per-Pixel Heuristic (#2540)
+
+Hint-less mesh transparency (a mesh with MDL `TransparencyHint == 0`) is decided the way the Aurora engine decides it — by the texture's resource type and pixel format, not by scanning the rendered alpha for a "looks like a cutout" pattern. `MeshTransparency.ClassifyMesh(alpha, hint, profile)`:
+
+| Input | MaterialMode | Draw |
+|---|---|---|
+| `Alpha < 1.0` (controller fade) | Transparent | blend pass |
+| hint > 0 + Binary profile | Cutout | alpha-test |
+| hint > 0 + Graded profile | Transparent | blend pass |
+| **hint = 0 + Binary profile** | **Cutout** | alpha-test (fur/mane: dire-tiger `Mane`, #2507) |
+| **hint = 0 + Graded profile** | **Transparent** | blend (celestial/zodiac creatures, #2435) |
+| Opaque profile (or PLT) | Opaque | depth-write, no blend |
+
+Two rules make this match the engine and avoid the regressions that every per-pixel heuristic hit:
+
+1. **PLT skin is always Opaque.** A PLT's alpha byte is a palette-LAYER index (skin/hair/tattoo selector), never transparency. Scanning the rendered PLT RGBA mis-reads those palette alphas as a cutout/blend and carves solid humanoid heads/bodies. The fix forces `AlphaProfile.Opaque` for `isPlt` textures at the upload sites in `ModelPreviewGLControl` — do NOT call `AnalyzeAlphaProfile` on a PLT. This is why the engine never has this bug: it reads the resource type, not the pixels. Authoritative reference: xoreos `modelnode.cpp` `loadTextures` (hint-less → `isTransparent = hasAlpha`; PLT has no alpha), `dds.cpp` (DXT1 `hasAlpha=false`, DXT5 `hasAlpha=true`). xoreos is GPLv3 — behavioral reference only, never copy code.
+
+2. **Cutout uses alpha-test + blend + depth-write ON, with `DepthFunc Lequal` scoped to the cutout sub-pass.** The cutout draw (`ModelPreviewGLControl` Pass 1b) enables blend and switches to `Lequal` so overlapping fur cards at equal depth both draw (no dark gaps between mane layers), then restores `Less` so opaque/part-composited geometry (armored humanoids) does not z-fight. Discard floor is 0.1 (engine `glAlphaFunc GL_GREATER 0.1`), keeping soft fur tips. Opaque meshes draw first with blend OFF / `Less`; transparent meshes draw last in a back-to-front sorted, depth-write-OFF pass.
+
+Known remainder (#2588): a body SkinNode that *shares* its DDS texture with a cutout mane classifies Cutout for the whole body and carves black patches where the body UVs hit low-alpha atlas regions — one texture, two alpha meanings by UV region. Candidate fix: skin meshes never Cutout.
 
 ### MdlReader Must Be Thread-Safe (#2510)
 
@@ -212,6 +262,14 @@ Body part textures are derived from the **model name**, not the stored bitmap fi
 Convention: `{basePrefix}_{partType}{number:D3}` (e.g., `pfo0_head001`).
 Human fallback parts use human texture prefix.
 
+### Data-Driven Naming + Resolution Fallback (#2541)
+
+Part/gender/bone naming is resolved through pure, testable helpers rather than inline literals:
+
+- **Gender → flavor** (`CreatureModelResolver.ResolveGenderFlavors`): `gender == 1` → `f`, everything else → `m`. NWN ships only `m`/`f` body-model flavors (no `pb`/`po`/`pn`), so `gender.2da` values 2/3/4 (Both/Other/None) map to `m` and rely on the cross-gender fallback below. (Note: the same rule is also in `Radoub.UI/MannequinPrefix.ForGender` — consolidation tracked in #2570.)
+- **Part resolution chain** (`CreatureModelResolver.ResolvePart`): race-specific → same-gender human (`pXh0`) → **cross-gender race-specific** → cross-gender human. The cross-gender step is new (#2541): a single-variant appearance authored in one gender now resolves when viewed as the other gender instead of rendering a missing limb. Each fallback logs the path taken.
+- **Bone resolution** (`MdlBoneResolver.ResolveByBoneName`, in `Radoub.UI`): exact `_g` convention first (`FindBoneByName`), then a best-match for custom skeletons whose bones are renamed — match a bone whose normalized name (separators/case stripped) **equals** the part stem. Equality, NOT substring containment: `head` must not grab `headband_g`, `tail` must not grab `ponytail`. Returns a null bone (not the composite root) on no match, so the caller logs and falls back deliberately rather than silently grafting at the creature's feet.
+
 ### Seam Overlap Adjustment (#1557)
 
 NWN relies on skeletal deformation for seamless joints. Static rigid mesh preview exposes gaps.
@@ -230,6 +288,10 @@ Measured overlaps by race:
 
 Body part meshes must be reparented to prevent double-transform when applying hierarchy transforms (#1153).
 
+### Preserve Authored Mesh Position (#2161, #2541)
+
+`MdlPartComposer.TryAddBodyPart` must keep the part mesh's **authored local position** when attaching it to a bone — do NOT zero it. MDL dump evidence: `pfh0_head001g` is authored at Z −34mm (and `pmh0_head001g` at +15mm) relative to its part root, while `pmh0_chest001g`/`pmh0_neck001g` are at origin. The old `trimesh.Position = Vector3.Zero` discarded the head offset, lifting the head into a visible gap above the neck (the #2161 root); chest/neck were unaffected because they were already at origin. The MDL is the authority — preserve its offset. Applies to all `MdlTrimeshNode` subtypes (the female head is an `MdlDanglyNode`). The seam nudge then closes only genuine thin overlaps, not a gap the zeroing created.
+
 ### Wings and Tail (#1485)
 
 Wings (`Wings_New` / `wingmodel.2da`) and tail (`Tail_New` / `tailmodel.2da`) are standalone supermodel MDLs named by the 2DA `MODEL` column — not `{prefix}_{part}` body parts. Key facts learned:
@@ -240,6 +302,31 @@ Wings (`Wings_New` / `wingmodel.2da`) and tail (`Tail_New` / `tailmodel.2da`) ar
 - **WING_TAIL_SCALE** (`appearance.2da`, default 1.0) scales the grafted subtree root.
 
 **List discrimination.** `tailmodel.2da` reuses the slot for mounted horses (rows 15-95+, `c_horse*`) and `c_nulltail`. The data-driven filter: a real tail MDL has a top-level node literally named `tail` (wings have `wings`); horses have `horsebody`/`horsetail` (≠ `tail`) and 40+ nodes. `ModelService.HasConnectorNode` + `IsRealAttachment` filter `GetAllTails`/`GetAllWings`. No hardcoded name lists — verified identical on base-game and CEP3 model variants.
+
+### Robe Suppression — data-driven from parts_robe.2da (#2582)
+
+When a robe is equipped, which creature/mannequin body parts it hides is read from
+**`parts_robe.2da` `HIDE*` columns** — exactly like the engine (rollnw `preview_scene.cpp`
+`robe_hides_body_part`; nwnexplorer honors the same per-part flags). A part is hidden iff
+`parts_robe.2da[robePart][HIDE{part}] != 0`. The shared `Radoub.UI/Services/RobePartSuppression`
+(`IsSuppressedByRobe(partType, robePart, gameData)`) owns this; both QM's creature preview
+(`ModelService`) and Relique's armor mannequin (`ItemModelResolver.ResolveArmor`) call it, so a
+robe item never double-renders the arms it already supplies.
+
+This replaced two earlier guesses (#2541/#2582): a hardcoded covered-part set and the
+`RobeArmGeometry` geometry heuristic (both retired). The 2DA is per-robe-per-part, so it handles
+every case from one source — verified against the real table:
+
+| Robe | parts_robe.2da hides | Result |
+|---|---|---|
+| 5 (Dana) | chest, pelvis, belt, shol/shor, legs, shins — NOT arms/hands | creature keeps arms (#2398) |
+| 116 (cloak) | shol, shor only | body renders + cloak |
+| 186 | full body incl. biceps/forearms/hands | robe supplies arms, no duplicates |
+| 1, 2 | nothing | robe trimesh sits over the body (engine behavior) |
+
+`head`/`neck`/`feet` have `HIDE*` columns too and CAN be hidden if a row sets them; only the robe
+node itself is never suppressed. A robe row that hides nothing suppresses nothing — that is the
+engine's behavior (the robe mesh is authored to sit over the body), not a fallback to re-add.
 
 ---
 
@@ -309,6 +396,10 @@ Textures matching `_body`, `_head`, `_neck`, `_hand` patterns render behind armo
 | Wing/tail filter never ran | `SetDisplayService` (starts list population) called before `SetModelService` | Reorder service init; resolve `_modelService` inside the population task | #1485 |
 | Hands/hair/spikes/tongues missing | 30-vertex shared-bitmap skip heuristic hid real parts reusing the body texture | Remove the heuristic; gate on the Render flag only (`MeshVisibility.ShouldRender`) | #2498 |
 | Intermittent exploded/garbled model | Shared `MdlReader` raced by the #1485 background loader corrupted a parse | Per-parse fresh reader (thread-safe `MdlReader.Parse`) | #2510 |
+| ASCII creatures never animate (blinkdog) | ASCII reader skipped animation node bodies (`SkipToEndNode`) → every animation parsed with null `GeometryRoot`, no pose could build | Parse animation `node`/keyframe blocks into `GeometryRoot` (`positionkey`/`orientationkey`/`scalekey`); systemic across all ASCII models incl. supermodels like `canine_a` | #2552 |
+| ASCII creatures animate but body stays frozen | ASCII skin `weights` read bone names as ints (→ slot 0) + unroll didn't remap `BoneWeights` (count mismatch) | Name→slot table (`BoneNodeNames`); remap weights on unroll | #2552 |
+| Placeable state controls missing / states do nothing | `PlaceableModelLoader` skipped supermodel merge, so states inherited from a supermodel (e.g. `tnp_list02`→`tnp_list01`) never surfaced | `SuperModelAnimationMerger` walks the chain; note most stock placeable open/close are no-op single-keyframe stubs so visible change is minimal (engine-driven, not baked) | #2595 |
+| Brazier flame won't turn off in Deactivated | Emitter gate only read the `default` animation birthrate | `EmitterAnimationGate.ShouldRenderForState` reads the selected state's animation (`fire!06` keys birthrate 0 in `off`); `ApplyEmitterStateGate` suppresses per state | #2556 |
 
 ### Normal Source Selection (#2026)
 
@@ -332,15 +423,15 @@ NWN MDL encodes surface smoothing in two incompatible ways. Picking the wrong da
 | handl001 | 28 | 16 | 6 | Smoothgroup bitmasks |
 | footl001 | 32 | 20 | 1 | Stored per-vertex normals |
 
-**Multi-smoothgroup meshes (heads, some extremities):** per-vertex normals stored in the file are unreliable — `pfh0_head001` has ~27% of mirror-pair vertices with stored normals that don't mirror each other; some deltas exceed 1.0 (essentially random directions). These are a 2002-era BioWare compiler artifact from the mirrored-half authoring workflow. Compute from face `PlaneNormal` + `SurfaceId` instead — faces in the same smoothgroup blend, faces in disjoint groups stay hard-edged.
+**Heads (no stored normals):** part-based heads (`pmh0_head*`, `pfh0_head*`) ship with **zero** stored per-vertex normals — the 2002-era BioWare mirrored-half compiler omitted them (where they exist for other meshes they are also unreliable: `pfh0_head001` had ~27% of mirror-pair vertices with non-mirroring stored normals, deltas exceeding 1.0). Compute from face `PlaneNormal` + `SurfaceId` instead — faces in the same smoothgroup blend, faces in disjoint groups stay hard-edged.
 
-**Single-smoothgroup meshes (most body parts):** all faces share `SurfaceId=0x1`. The author encodes intentional hard edges (shoulder/waist/elbow seams) by **duplicating vertices at the same position with different stored normals**. Topology-averaging would flatten those creases — use the stored data as-is.
+**Hands and bodies (valid stored normals):** these carry one valid stored normal per vertex, even when they declare **multiple** smoothgroups. The author encodes intentional hard edges (shoulder/waist/elbow/knuckle seams) by duplicating vertices at the same position with different stored normals. Topology-averaging would flatten those creases — use the stored data as-is.
 
-**Detection rule:** `distinct_smoothgroups > 1` → compute from smoothgroups, otherwise trust stored.
+**Detection rule (#1584):** trust stored normals when `storedNormalCount == vertexCount` (a usable per-vertex set exists); otherwise recompute from smoothgroups. **Keys on stored-normal *presence*, not smoothgroup count.** The earlier rule (`distinct_smoothgroups > 1` → recompute) misfired on hands — `pmh0_handl001` has 6 smoothgroups + 186 valid stored normals and was wrongly recomputed into faceted/streaky shading. Heads still recompute because they have zero stored normals, so the #2026 head fix is preserved unchanged. Decision extracted to the pure, unit-tested `MeshNormalSource.UseStoredNormals(vertexCount, storedNormalCount)` in `Radoub.UI/Controls/`.
 
 **Welding step:** after selecting the normal source, deduplicate face-corners by `(position, normal, UV)` triple so matching corners share a GPU vertex (normal interpolates across the shared edge) while disjoint smoothgroups and UV seams remain split. Equivalent to what Aurora does at load time.
 
-**Implementation:** `SmoothGroupNormals.ComputePerCorner` + `VertexWelder.Build` in `Quartermaster/Controls/`.
+**Implementation:** `MeshNormalSource.UseStoredNormals` (source gate) + `SmoothGroupNormals.ComputePerCorner` + `VertexWelder.Build` in `Radoub.UI/Controls/`.
 
 **Lighting coupling:** NWN textures carry painted-in shading (skin highlights, fabric folds). Strong directional lighting on top of that fights the texture and exposes every low-poly facet. Aurora's own toolset runs with near-full ambient (~0.95) and minimal directional (~0.15); Radoub matches that tuning.
 
@@ -409,4 +500,5 @@ NWN MDL encodes surface smoothing in two incompatible ways. Picking the wrong da
 
 ---
 
-*Page freshness: 2026-06-21*
+*Page freshness: 2026-07-01* <!-- updated by PR #2625 (animation sprint #2622): ASCII MDL reader now parses animation keyframes (was SkipToEndNode → null GeometryRoot) and skin weights by bone NAME not index, with weight remap on split-vertex unroll — fixes blinkdog + every ASCII-format / canine_a-driven creature freezing (#2552). Binary dangly fields read from meshHeaderStart+0x200 (were denormal garbage) + constraints array parsed (#2619); dangly drape at rest is idle-pose-driven (ModelIdlePoseHeuristic auto-plays cpause1), true spring sag deferred to #2626. Reliquary merges supermodel animations (SuperModelAnimationMerger) so placeable states inherited from a supermodel surface (#2595 — note stock open/close are mostly no-op stubs, engine-driven), and emitters gate by selected state (EmitterAnimationGate.ShouldRenderForState / ApplyEmitterStateGate) so the brazier flame turns off in Deactivated (#2556). Loop-all-animations diagnostic added (#2140). Tech-debt: split AppearancePanel.EventHandlers.cs (#2637), share supermodel-merge across QM+Reliquary (#2638). --> <!-- prior: PR #2618 (#2588 shared body+mane texture resolved): ClassifyMesh gained isSkin + isMirrored params. SkinNode (deformable body) never Cutout — Binary→Opaque, Graded→Transparent — so a body sharing a cutout fur/mane atlas (dire tiger N_Tiger_LaoHu02_D) no longer carves black patches on its solid region. Cutout is now a TRUE hard cutout (no blend, opaque queue, depthWrite on, alpha-test 0.5) gated on HasMirroredNormals (handbuilt-doublesided fur/foliage/fence cards per nwn_mdl_webviewer scene_build.js, MIT ref) — replaces the prior blended-cutout hybrid (blend + alpha-test 0.1 + Lequal) that composited low-alpha edge fragments into black triangles. Shader guards normalize(Normal) against zero-length stored normals (NaN→black, dire-tiger Mane 11/166). xoreos: NWN has only Opaque+Transparent, no engine cutout — Cutout is our pragmatic exception for doublesided cards. Remaining dire-tiger items split: #2619 (dangly mane drape — rest-pose flat sliver), #2620 (mirrored-normal heuristic gaps + particle blend-state hygiene)) | prior: PR #2602 (#1584 normal-source gate now keys on stored-normal presence not smoothgroup count — MeshNormalSource.UseStoredNormals; fixes faceted/streaky hands (pmh0_handl001: 6 smoothgroups + 186 valid stored normals was wrongly recomputed); heads (zero stored normals) still recompute so #2026 preserved. Investigation re-scoped #1584: armor too-red is a PLT metal-layer metallic-shading gap → #2603, not gamma. Missing shoulder/belt parts → #2601) | prior: PR #2586 (#2540 hint-less mesh transparency: ClassifyMesh decides by texture type+format not per-pixel heuristic; PLT skin forced Opaque (palette-layer alpha, not transparency — fixes gnome-head carve regression); hint-less Binary→Cutout (fur/mane #2507) + Graded→Transparent (zodiac/celestial #2435); cutout pass = alpha-test 0.1 + blend + depth-write, DepthFunc Lequal scoped to cutout sub-pass only so opaque humanoids don't z-fight; xoreos GPLv3 behavioral ref only. Remainder #2588 shared body+mane texture carves body skin) | prior: PR #2583 (#2582: robe suppression data-driven from parts_robe.2da HIDE* columns; RobePartSuppression moved to shared Radoub.UI; retired RobeArmGeometry heuristic) | PR #2569 (#2541 data-driven gender/part resolution; bone best-match by exact stem; preserve authored part-mesh position #2161) -->
+*Prior freshness: 2026-06-21*

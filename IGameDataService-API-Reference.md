@@ -9,6 +9,7 @@ Core game-data access for the Radoub toolset — cached 2DA tables, TLK strings,
 - [Overview](#overview)
 - [Resource Resolution Chain](#resource-resolution-chain)
 - [2DA Access](#2da-access)
+- [Game Rules](#game-rules)
 - [TLK String Resolution](#tlk-string-resolution)
 - [Resource Access](#resource-access)
 - [Soundset Access](#soundset-access)
@@ -110,6 +111,46 @@ void ClearCache()
 ```
 
 Clears every cached 2DA file. Call it after resource paths change (e.g., a module switch).
+
+---
+
+## Game rules
+
+Default-interface methods (added #2481) that source NWN game mechanics from 2DA so callers do not bake stock-game constants into their logic. Each builds on the 2DA primitives above and falls back to the stock-NWN value when the backing table is unavailable, so a caller always gets a usable answer. `GameDataService` inherits the default implementations; an implementation may override them for caching or custom rulesets.
+
+### GetXpForLevel
+
+```csharp
+uint GetXpForLevel(int level)
+```
+
+Minimum experience required to be a given total character level, read from `exptable.2da` (row = `level - 1`, column `XP`). Falls back to the stock formula `(N-1)*N/2*1000` when the table or cell is missing.
+
+### GetClassHitDie
+
+```csharp
+int GetClassHitDie(int classId)
+```
+
+Hit die size (e.g. 8 for d8) for a class, from `classes.2da` column `HitDie` at the class row. Returns 0 when the table or cell is unavailable (callers treat 0 as "average/unrolled").
+
+### GetSkillCount
+
+```csharp
+int GetSkillCount()
+```
+
+Number of skills in `skills.2da` (custom content such as PRC adds rows past the stock 28). Falls back to 28 when the table is unavailable.
+
+### GetEpicLevelThreshold
+
+```csharp
+int GetEpicLevelThreshold()
+```
+
+Lowest character level considered epic. Fixed at 21 in stock NWN; exposed as an accessor so custom rulesets can override it.
+
+**Consumer:** `BicFile.FromUtcFile(utc, gameData)` uses all four to populate `LvlStatList` (per-level hit die, skill-list length, epic flag) and `Experience` from 2DA instead of hardcoded stock values. Passing no service keeps the stock defaults and logs a one-time warning.
 
 ---
 
@@ -371,4 +412,5 @@ public class PaletteCategory
 
 ---
 
-*Page freshness: 2026-05-24*
+*Page freshness: 2026-06-25* <!-- updated by PR #2600 (#2481): added Game rules section — GetXpForLevel/GetClassHitDie/GetSkillCount/GetEpicLevelThreshold default-interface methods sourcing NWN rules from 2DA with stock fallbacks; consumed by BicFile.FromUtcFile -->
+

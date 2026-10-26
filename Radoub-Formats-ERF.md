@@ -206,6 +206,16 @@ byte[] data = ErfReader.ExtractResource("path/to/large.mod", entry);
 - `ErfWriter` localized-string serialize switched from UTF-8 to Windows-1252 (matches `erf.nim:227-228`).
 - `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)` hoisted into static ctor on both classes.
 
+## Metadata-path localized-string leniency (#2501)
+
+`ReadMetadataOnly` previously read localized strings with `strict: true`, while the full `Read()` path used `strict: false`. Both call the shared `ReadLocalizedStringsCore`.
+
+Community PRC HAKs (`prc_2das.hak`, `prc_textures.hak`, and siblings) declare a localized-string entry whose `StringSize` exceeds the localized-string block the header describes — the entry header's 8 bytes are not accounted for. The strict branch threw `InvalidDataException` on the entry-data bounds check, so `ReadMetadataOnly` failed on archives that `Read()` opened without complaint.
+
+`ReadLocalizedStringsFromBuffer` now passes `strict: false`. Metadata enumeration never consumes localized strings, so the metadata path is now at least as tolerant as `Read()`; the lenient branch appends an empty entry and stops parsing loc strings, leaving resource enumeration (`ReadResourcesFromBuffers`) unaffected.
+
+Regression test builds a valid single-resource HAK via `ErfWriter`, then inflates the `StringSize` field at file offset 164 (`HeaderSize` 160 + 4) — no PRC HAK is shipped in the test data.
+
 ---
 
-*Page freshness: 2026-05-29*
+*Page freshness: 2026-07-20*

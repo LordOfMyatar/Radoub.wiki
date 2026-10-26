@@ -364,5 +364,5 @@ Rather than manually recreating the content, swap roles fixes the node types whi
 
 ---
 
-*Page freshness: 2026-05-24* <!-- verified no changes to Scrap services since 2026-04-19 -->
+*Page freshness: 2026-06-24* <!-- re-verified (PR #2586 post-merge sweep): no changes to Scrap services since 2026-04-19 (git log empty) -->
 

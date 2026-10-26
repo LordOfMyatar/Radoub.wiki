@@ -324,9 +324,36 @@ BIC files represent significant player investment. Always backup before programm
 
 Use these instead of hand-rolling `UtcWriter.Write` + `UtcReader.Read` round-trips when the source might be a `BicFile` — the UTC writer does not emit BIC-only GFF fields and the file would be saved with `FileType='UTC '` regardless of the path extension, which Aurora rejects on load.
 
-For UTC → BIC promotion (e.g. user picks a `.bic` save path with a UTC source), call `BicFile.FromUtcFile(utc)` first, then `CreatureCloning.Save`. `FromUtcFile` initializes BIC-only fields with sensible defaults (Age=25, Experience computed from total level, QBList of 36 empty slots, LvlStatList generated from ClassList).
+For UTC → BIC promotion (e.g. user picks a `.bic` save path with a UTC source), call `BicFile.FromUtcFile(utc, gameData)` first, then `CreatureCloning.Save`. `FromUtcFile` initializes BIC-only fields with sensible defaults (Age=25, Experience computed from total level, QBList of 36 empty slots, LvlStatList generated from ClassList).
+
+### CopyFrom — committing a working copy (#2676)
+
+`UtcFile.CopyFrom(UtcFile source)` replaces every field of the target with the source's while preserving the target instance. Editors that clone a creature, edit the copy, and commit only on success use it so existing references — panels, view models — stay valid.
+
+| Aspect | Behavior |
+|--------|----------|
+| Mechanism | Round-trips the source through the type's own writer/reader, then assigns field by field. `BicFile` overrides `CopyFromCore` to use `BicWriter`/`BicReader`. |
+| Type safety | Source and target must be the same runtime type. A mismatch throws `InvalidOperationException` — conversion is `FromUtcFile`'s job, since it synthesizes Experience and the QuickBar rather than leaving them stale. |
+| Aliasing | The round-tripped intermediate is a private throwaway, so the target takes sole ownership of its lists. Mutating the source after a copy does not reach the target. |
+
+Copy fidelity equals save fidelity by construction, so no hand-maintained field list can drift. The consequence: fields the writer deliberately omits do not survive a copy either. For BIC that means the four blueprint-only fields excluded per Table 2.6.2 — `TemplateResRef`, `Comment`, `ChallengeRating`, `Conversation` — are cleared by a BIC-to-BIC copy. They survive a UTC-to-UTC copy, since the UTC writer emits them. This is pinned by explicit tests rather than left implicit.
+
+Note `UtcFile.DeepCopy()` is **not** a safe clone for BIC sources: it is type-blind, always returns a plain `UtcFile`, and silently drops the player-only fields. Prefer `CreatureCloning.Clone`. Tracked in #2698.
+
+### Engine-accurate conversion via IGameDataService (#2481)
+
+`FromUtcFile(UtcFile utc, IGameDataService? gameData = null)` takes an optional game-data service. When supplied, the generated `Experience` and per-level `LvlStatList` are sourced from 2DA instead of stock-game constants — required for correct level-up data with non-stock classes/content:
+
+| Datum | Source 2DA (via `IGameDataService`) | Stock fallback |
+|-------|-------------------------------------|----------------|
+| Experience for total level | `exptable.2da` (`GetXpForLevel`) | `(N-1)*N/2*1000` |
+| Per-level hit die | `classes.2da` `HitDie` (`GetClassHitDie`) | 5 on level 1 |
+| Skill-list length | `skills.2da` row count (`GetSkillCount`) | 28 |
+| Epic-level flag | epic threshold (`GetEpicLevelThreshold`) | level ≥ 21 |
+
+When `gameData` is null (or can't resolve a class), the stock fallback is used and a one-time warning is logged. Quartermaster passes its live `GameData` service at every conversion call site, so custom-class (PRC/CEP) characters get correct LvlStat hit die and skill counts.
 
 ---
 
-*Page freshness: 2026-05-27* <!-- updated by PR #2275 -->
+*Page freshness: 2026-07-21* <!-- updated by PR #2697 (#2676): documented UtcFile.CopyFrom — commits a working copy into an existing instance (preserves identity for panel references) by round-tripping through the type's own writer/reader; BicFile overrides CopyFromCore for BicWriter/BicReader; exact-type guard throws on cross-type (conversion stays FromUtcFile's job). Copy fidelity == save fidelity, so BicWriter's Table 2.6.2 exclusions (TemplateResRef, Comment, ChallengeRating, Conversation) are cleared by a BIC-to-BIC copy but survive UTC-to-UTC — tested explicitly, not a bug. Also flagged that UtcFile.DeepCopy is type-blind and unsafe for BIC sources (#2698). | prior: PR #2600 (#2481): documented FromUtcFile IGameDataService seam — Experience/LvlStat hit-die/skill-count/epic sourced from 2DA with stock fallbacks | prior: PR #2275 -->
 

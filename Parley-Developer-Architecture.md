@@ -431,13 +431,18 @@ await service.SaveToFileAsync(dialog, "output.dlg");
 
 | Service | Purpose |
 |---------|---------|
-| **ConversationSimulatorViewModel** | Core conversation state and properties (3 partials) |
+| **ConversationSimulatorViewModel** | Core conversation state and properties (4 partials) |
 | **ConversationSimulatorViewModel.ConversationFlow** | StartConversation, AdvanceConversation, SelectReply |
 | **ConversationSimulatorViewModel.CoverageAnalysis** | Path tracking, entry/reply coverage calculation. Builds both a full-subtree reply map (`CollectRepliesUnderNode`) and a direct-child map (`CollectDirectReplies`) per start entry (#482) |
+| **ConversationSimulatorViewModel.Navigation** | Back/Previous button (#2524). Navigation history stack of `NavigationSnapshot`; `GoBack`/`CanGoBack`/`PushNavigationSnapshot`/`ResetNavigationHistory` |
 | **ConversationManager** | Low-level dialog traversal logic |
 | **CoverageTracker** | Persists visited node tracking per dialog file. `GetCoverageStats` returns per-entry direct-child coverage alongside subtree coverage; reports per-entry totals even for never-visited files (0/N not 0/0) (#482) |
 
 The start-entry selection menu shows dual coverage per entry: `(x/y direct, x/y all)`. The 4 TTS toggles (TtsEnabled, TtsRate, AutoSpeak, AutoAdvance) persist via SettingsService/EditorPreferencesService and are restored on simulator reopen (#1570).
+
+Back navigation (#2524): `SelectReply` pushes a `NavigationSnapshot` (`_isSelectingRootEntry`, `_currentEntry`, a copy of `_currentReplies`, `_pathDepth`, `_selectedReplyIndex`, `HasEnded`) before every forward transition; `StartConversation` clears the stack. `GoBack` pops and restores that state, clears ended/loop flags (so a leaf can be re-entered), and rebuilds the display with `_suppressAutoSpeak` set so restore never re-speaks. Coverage is preserved — Back only restores navigation position, it does not un-record visited nodes.
+
+TTS stop/auto-advance coupling (#2523): `ITtsService.Stop()` fires `SpeakCompleted` synchronously on Windows/espeak/say (Piper is silent). `StopSpeaking` — and `GoBack` before its own `Stop()` — arms `_userStoppedSpeaking`, which `OnTtsSpeakCompleted` checks first to suppress auto-advance and clear any pending PC-reply advance. The flag is cleared at each fresh speak so a silent Piper stop can't leave it stuck.
 
 ```mermaid
 sequenceDiagram
@@ -458,10 +463,28 @@ sequenceDiagram
     alt AutoSpeak enabled
         VM->>TTS: Speak(NPC text)
         TTS-->>VM: SpeakCompleted
-        alt AutoAdvance + single reply
-            VM->>VM: SelectReply(0)
+        alt user did not press Stop/Back
+            alt AutoAdvance + single reply
+                VM->>VM: SelectReply(0)
+            end
         end
     end
+```
+
+Back / Stop path:
+
+```mermaid
+sequenceDiagram
+    participant UI as SimulatorWindow
+    participant VM as ConversationSimulatorViewModel
+    participant TTS as ITtsService
+
+    UI->>VM: GoBack()  (or StopSpeaking)
+    VM->>VM: arm _userStoppedSpeaking
+    VM->>TTS: Stop()
+    TTS-->>VM: SpeakCompleted (sync on Win/espeak/say)
+    VM->>VM: suppress auto-advance, clear pending PC-reply
+    VM->>VM: pop NavigationSnapshot, restore state (suppressAutoSpeak)
 ```
 
 ### Text-to-Speech (v0.1.80+)
@@ -1148,5 +1171,5 @@ Find & Replace for single-file and module-wide contexts.
 
 ---
 
-*Page freshness: 2026-06-20* <!-- PR #2519 (#2445 sprint): #482 dual coverage (CollectDirectReplies + per-entry direct/subtree in CoverageTracker); #1570 TTS persistence (4 simulator toggles via SettingsService) + TokenParser.GetSpeechText/SpeechPlaceholders; #2521 PropertyAutoSaveService flush guard (Ctrl+D stale-text capture). PR #2388 (#2382 sprint): #2109 full drag-drop unification; #2357 RadoubSettings path passthrough; #2324 DeleteNodeRecursive typed; #2382 DropZoneHeightService + PropertyFlushGuard. PR #2393 (#2392) TreeRefreshCoordinator lazy-load fix. Prior: PR #2323 (#2260) AddNode rollback, UndoManager O(1) trim, TTS ArgumentList -->
+*Page freshness: 2026-07-20* <!-- PR #2656 (#2655 sprint, #2515): MainWindow.FileHandlers ShowSaveAsDialogAsync now uses shared Radoub.UI SaveBlueprintWindow (Extensions [dlg], Context ParleyScriptBrowserContext built as DialogBrowserController does, DefaultResRef = filename-without-ext or "new_dialog"). Removes the 2025-10-23 hang workaround (FilePickerSaveOptions had been stripped to bare minimum to dodge an OS-picker hang) plus the now-unneeded StorageProvider null-guard and the dead Avalonia.Platform.Storage using. Parley previously had NO module-default save location at all, so this is genuinely new behavior, not merely a workaround removal — ParleyScriptBrowserContext.CurrentFileDirectory falls back to RadoubSettings.CurrentModulePath (incl .mod working-dir resolution), so a brand-new dialog defaults to the module. ValidateFilenameAsync is KEPT as the authoritative post-dialog gate: the dialog validates charset + length<=16 while Parley's check is length-only, so the dialog is a strict superset and a dialog-accepts-then-Parley-rejects path is unreachable. SaveCurrentNodeProperties/SaveDialogAsync/PopulateRecentFilesMenu and the try/catch are unchanged. | prior: PR #2652 (#2524/#2523 sprint): #2524 Back button (ConversationSimulatorViewModel.Navigation partial, NavigationSnapshot history stack, GoBack/CanGoBack, _suppressAutoSpeak on restore, coverage preserved); #2523 TTS Stop halts playback cross-platform (_userStoppedSpeaking armed in StopSpeaking + GoBack, checked in OnTtsSpeakCompleted; Win/espeak/say fire SpeakCompleted sync, Piper silent; flag cleared at fresh speak). PR #2519 (#2445 sprint): #482 dual coverage (CollectDirectReplies + per-entry direct/subtree in CoverageTracker); #1570 TTS persistence (4 simulator toggles via SettingsService) + TokenParser.GetSpeechText/SpeechPlaceholders; #2521 PropertyAutoSaveService flush guard (Ctrl+D stale-text capture). PR #2388 (#2382 sprint): #2109 full drag-drop unification; #2357 RadoubSettings path passthrough; #2324 DeleteNodeRecursive typed; #2382 DropZoneHeightService + PropertyFlushGuard. PR #2393 (#2392) TreeRefreshCoordinator lazy-load fix. Prior: PR #2323 (#2260) AddNode rollback, UndoManager O(1) trim, TTS ArgumentList -->
 
